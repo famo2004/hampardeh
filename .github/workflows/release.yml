@@ -20,8 +20,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  APP_NAME: HamPardeh        # file-name prefix: ASCII letters, digits, hyphen only
-  APP_TITLE: HamPardeh       # human title of the GitHub Release
+  APP_NAME: WMT              # file-name prefix: ASCII letters, digits, hyphen only
+  APP_TITLE: WMT             # human title of the GitHub Release
   GRADLE_VERSION: "8.11.1"
   UNIVERSAL_MAX_MB: "25"     # if universal APK is bigger AND has native libs -> also publish per-ABI APKs
   TAG: ${{ github.event.inputs.tag || github.ref_name }}

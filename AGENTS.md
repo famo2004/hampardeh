@@ -1,4 +1,6 @@
-# AGENTS.md — HamPardeh
+# AGENTS.md — WMT (Watch Movie Together)
+
+> Internal project name / repo / package prefix: `hampardeh` (never rename the package or applicationId).
 
 ## Identity (never change)
 - applicationId: `com.famo2004.hampardeh`
@@ -32,7 +34,7 @@
 - Preferences file `hampardeh_prefs`: `lang`, `client_id`.
 
 ## Decisions taken without asking
-- 2026-12-17: App display name "هم‌پرده" / "HamPardeh", package `com.famo2004.hampardeh` (user let the agent pick the name; package follows the GitHub owner).
+- 2026-12-17: App display name changed to "WMT" (Watch Movie Together) before the first release, at the user's request. Package/repo/internal keys stay `hampardeh` so updates and signing never change.
 - 2026-12-17: Online relay uses the free public EMQX MQTT broker over WebSocket; room messages AES-GCM encrypted with a key derived from the room code. The room code is the shared secret.
 - 2026-12-17: LAN mode does not encrypt traffic (local network only).
 - 2026-12-17: Offline "both phones have the file" is supported by letting the LAN guest pick a local copy; the host always serves the film on local HTTP so the guest can also stream it.

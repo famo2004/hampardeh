@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">هم‌پرده</string>
+    <string name="app_name">WMT</string>
     <string name="home_badge">تماشای دونفره</string>
     <string name="home_tagline">با هم فیلم ببینید، با هم متوقف کنید و هم‌زمان چت کنید.</string>
     <string name="home_online_title">تماشای آنلاین دونفره</string>
@@ -36,7 +36,7 @@
     <string name="watch_copy">کپی کد</string>
     <string name="watch_copied">کد کپی شد</string>
     <string name="watch_share">اشتراک‌گذاری</string>
-    <string name="watch_share_text">بیا با هم در هم‌پرده فیلم ببینیم! کد اتاق: %1$s</string>
+    <string name="watch_share_text">بیا با هم در WMT فیلم ببینیم! کد اتاق: %1$s</string>
     <string name="watch_leave">خروج از اتاق</string>
     <string name="watch_connecting_server">در حال اتصال...</string>
     <string name="watch_waiting_partner">منتظر ورود پارتنرت باش...</string>

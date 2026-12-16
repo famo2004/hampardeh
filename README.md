@@ -1,6 +1,6 @@
-# هم‌پرده (HamPardeh)
+# Watch Movie Together (WMT)
 
-A small Android app for two people to watch a film together in sync and chat in the same room, either online with a direct video link or offline on a local Wi-Fi/hotspot.
+WMT (Watch Movie Together) is a small Android app for two people to watch a film together in sync and chat in the same room, either online with a direct video link or offline on a local Wi-Fi/hotspot.
 
 [Download the latest release](https://github.com/famo2004/hampardeh/releases/latest) · Android 8.0+ · Persian and English
 

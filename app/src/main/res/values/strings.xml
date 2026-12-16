@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">HamPardeh</string>
+    <string name="app_name">WMT</string>
     <string name="home_badge">Watch together</string>
     <string name="home_tagline">Watch a film together, pause together, and chat in real time.</string>
     <string name="home_online_title">Watch together online</string>
@@ -36,7 +36,7 @@
     <string name="watch_copy">Copy code</string>
     <string name="watch_copied">Code copied</string>
     <string name="watch_share">Share</string>
-    <string name="watch_share_text">Let us watch a film together on HamPardeh! Room code: %1$s</string>
+    <string name="watch_share_text">Let us watch a film together on WMT! Room code: %1$s</string>
     <string name="watch_leave">Leave room</string>
     <string name="watch_connecting_server">Connecting...</string>
     <string name="watch_waiting_partner">Waiting for your partner to join...</string>
