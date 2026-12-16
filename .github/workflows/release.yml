@@ -93,10 +93,20 @@ jobs:
           count=0
           for apk in app/build/outputs/apk/release/*.apk; do
             [ -f "$apk" ] || continue
-            got="$("$BT/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ':' | tr 'A-Z' 'a-z')"
-            [ "$got" = "$want" ] || { echo "::error::$apk is signed with an UNEXPECTED key ($got). Updates would break. Aborting."; exit 1; }
-            pkg="$("$BT/aapt2" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
-            [ "$pkg" = "$EXPECTED_APP_ID" ] || { echo "::error::applicationId is '$pkg' but must stay '$EXPECTED_APP_ID'"; exit 1; }
+            certs="$(mktemp)"
+            "$BT/apksigner" verify --print-certs "$apk" > "$certs"
+            got="$(sed -n 's/^.*certificate SHA-256 digest:[[:space:]]*//p' "$certs" | head -1 | tr -d ':\r ' | tr 'A-Z' 'a-z')"
+            if [ "$got" != "$want" ]; then
+              echo "--- apksigner output ---"; cat "$certs"; echo "got=[$got] want=[$want]"
+              rm -f "$certs"; echo "::error::$apk is signed with an UNEXPECTED key ($got). Updates would break. Aborting."; exit 1
+            fi
+            rm -f "$certs"
+            badging="$("$BT/aapt2" dump badging "$apk" 2>/dev/null || true)"
+            pkg="$(printf '%s\n' "$badging" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -1)"
+            if [ "$pkg" != "$EXPECTED_APP_ID" ]; then
+              echo "--- aapt2 badging ---"; printf '%s\n' "$badging" | head -3
+              echo "::error::applicationId is '$pkg' but must stay '$EXPECTED_APP_ID'"; exit 1
+            fi
             count=$((count+1))
           done
           [ "$count" -gt 0 ] || { echo "::error::No APK found"; exit 1; }
