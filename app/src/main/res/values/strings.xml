@@ -1,0 +1,90 @@
+<resources>
+    <string name="app_name">HamPardeh</string>
+    <string name="home_badge">Watch together</string>
+    <string name="home_tagline">Watch a film together, pause together, and chat in real time.</string>
+    <string name="home_online_title">Watch together online</string>
+    <string name="home_online_desc">Make a room, send the code to your partner, and watch the same film together.</string>
+    <string name="home_create_room">Create new room</string>
+    <string name="home_join_room">Join with code</string>
+    <string name="home_online_note">Online messages are encrypted with your room code and relayed through a public MQTT broker (broker.emqx.io). No account is needed.</string>
+    <string name="home_offline_title">Offline on Wi-Fi</string>
+    <string name="home_offline_desc">No internet needed. One phone keeps the film and shares it on the local Wi-Fi. Both phones must be on the same Wi-Fi or hotspot.</string>
+    <string name="home_host_offline">Host the film</string>
+    <string name="home_join_host">Join a host</string>
+    <string name="home_lang_toggle">فارسی</string>
+
+    <string name="dlg_cancel">Cancel</string>
+    <string name="dlg_join_online_title">Join room</string>
+    <string name="dlg_room_code_label">Room code</string>
+    <string name="dlg_join">Join</string>
+    <string name="dlg_code_error">Enter the 8-character room code.</string>
+
+    <string name="dlg_join_lan_title">Join host on Wi-Fi</string>
+    <string name="dlg_host_ip_label">Host IP address</string>
+    <string name="dlg_auto_find">Find host automatically</string>
+    <string name="dlg_finding">Searching...</string>
+    <string name="dlg_not_found">Host not found. Read the IP shown on the host phone and type it here.</string>
+    <string name="dlg_ip_error">Enter the host IP address.</string>
+    <string name="dlg_pick_my_file">I also have the film on this phone</string>
+    <string name="dlg_pick_file">Choose film file</string>
+    <string name="dlg_picked_file">Selected: %1$s</string>
+    <string name="dlg_remove_file">Remove file</string>
+    <string name="dlg_connect">Connect</string>
+    <string name="dlg_lan_help">Connect both phones to the same Wi-Fi, or turn on the hotspot on one phone and connect the other phone to it.</string>
+
+    <string name="watch_room_code">Room code</string>
+    <string name="watch_copy">Copy code</string>
+    <string name="watch_copied">Code copied</string>
+    <string name="watch_share">Share</string>
+    <string name="watch_share_text">Let us watch a film together on HamPardeh! Room code: %1$s</string>
+    <string name="watch_leave">Leave room</string>
+    <string name="watch_connecting_server">Connecting...</string>
+    <string name="watch_waiting_partner">Waiting for your partner to join...</string>
+    <string name="watch_waiting_host">Waiting for the host...</string>
+    <string name="watch_reconnecting">Connection lost. Reconnecting...</string>
+    <string name="watch_connected">Connected</string>
+    <string name="watch_peer_online">Partner is here</string>
+    <string name="watch_peer_offline">Partner is offline</string>
+    <string name="watch_error">Connection error</string>
+    <string name="watch_retry">Try again</string>
+    <string name="watch_lan_closed">Connection closed. Go back and connect again.</string>
+    <string name="watch_host_waiting">Waiting for your partner to connect on Wi-Fi...</string>
+    <string name="watch_host_ready">Host phone IP: %1$s</string>
+    <string name="watch_host_ready_multi">Host phone IPs: %1$s</string>
+    <string name="watch_host_ready_hint">Connect both phones to the same Wi-Fi or hotspot, then choose Join a host on the other phone.</string>
+    <string name="watch_scan_hint_none">Wi-Fi address not found. Turn on Wi-Fi or hotspot, or check the phone Wi-Fi settings.</string>
+
+    <string name="watch_pick_url">Film link</string>
+    <string name="watch_pick_file">Film from phone</string>
+    <string name="watch_change_film">Change film</string>
+    <string name="watch_use_local">Use film on this phone</string>
+    <string name="watch_no_source_host">Choose a film to start.</string>
+    <string name="watch_no_source_guest">Waiting for the host to choose a film...</string>
+    <string name="watch_url_dialog_title">Direct video link</string>
+    <string name="watch_url_hint">https://.../movie.mp4 or .m3u8</string>
+    <string name="watch_url_help">The link must go straight to the video file (MP4 or HLS m3u8), not to a web page.</string>
+    <string name="watch_url_error">Enter a link that starts with http:// or https://</string>
+    <string name="watch_ok">OK</string>
+    <string name="watch_cancel">Cancel</string>
+    <string name="watch_source_url">Direct link</string>
+    <string name="watch_source_local">Phone file</string>
+    <string name="watch_source_lan">Streaming from host phone</string>
+
+    <string name="watch_buffering">Buffering...</string>
+    <string name="watch_play">Play</string>
+    <string name="watch_pause">Pause</string>
+    <string name="watch_back_10">Back 10 seconds</string>
+    <string name="watch_forward_10">Forward 10 seconds</string>
+    <string name="watch_fullscreen">Fullscreen</string>
+    <string name="watch_exit_fullscreen">Exit fullscreen</string>
+    <string name="watch_error_playback">Could not play the film. Check the link or file.</string>
+    <string name="watch_error_playback_detail">The link may open a web page instead of a direct video file, or the format is not supported.</string>
+    <string name="watch_retry_playback">Try again</string>
+
+    <string name="watch_chat_title">Chat</string>
+    <string name="watch_chat_empty">No messages yet. Say hello!</string>
+    <string name="watch_chat_hint">Write a message...</string>
+    <string name="watch_send">Send</string>
+
+    <string name="watch_local_only_online">In online mode only direct links work. For a film on your phone, use offline Wi-Fi mode on the home screen.</string>
+</resources>

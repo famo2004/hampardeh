@@ -1,0 +1,90 @@
+<resources>
+    <string name="app_name">هم‌پرده</string>
+    <string name="home_badge">تماشای دونفره</string>
+    <string name="home_tagline">با هم فیلم ببینید، با هم متوقف کنید و هم‌زمان چت کنید.</string>
+    <string name="home_online_title">تماشای آنلاین دونفره</string>
+    <string name="home_online_desc">یک اتاق بساز، کدش را برای پارتنرت بفرست و با هم یک فیلم ببینید.</string>
+    <string name="home_create_room">ساختن اتاق جدید</string>
+    <string name="home_join_room">ورود با کد</string>
+    <string name="home_online_note">پیام‌های آنلاین با کد اتاق رمزگذاری می‌شوند و از یک میانجی عمومی رد می‌شوند. به هیچ حساب کاربری نیاز نیست.</string>
+    <string name="home_offline_title">آفلاین روی وای‌فای</string>
+    <string name="home_offline_desc">بدون اینترنت. یک گوشی فیلم را دارد و روی وای‌فای محلی برای گوشی دیگر پخش می‌کند. هر دو گوشی باید به یک وای‌فای یا هات‌اسپات وصل باشند.</string>
+    <string name="home_host_offline">میزبانی فیلم</string>
+    <string name="home_join_host">اتصال به میزبان</string>
+    <string name="home_lang_toggle">English</string>
+
+    <string name="dlg_cancel">انصراف</string>
+    <string name="dlg_join_online_title">ورود به اتاق</string>
+    <string name="dlg_room_code_label">کد اتاق</string>
+    <string name="dlg_join">ورود</string>
+    <string name="dlg_code_error">کد ۸ حرفی اتاق را وارد کن.</string>
+
+    <string name="dlg_join_lan_title">اتصال به میزبان روی وای‌فای</string>
+    <string name="dlg_host_ip_label">آی‌پی میزبان</string>
+    <string name="dlg_auto_find">پیدا کردن خودکار میزبان</string>
+    <string name="dlg_finding">در حال جستجو...</string>
+    <string name="dlg_not_found">میزبان پیدا نشد. آی‌پی را از گوشی میزبان بخوان و اینجا بنویس.</string>
+    <string name="dlg_ip_error">آی‌پی میزبان را وارد کن.</string>
+    <string name="dlg_pick_my_file">فیلم را روی این گوشی هم دارم</string>
+    <string name="dlg_pick_file">انتخاب فایل فیلم</string>
+    <string name="dlg_picked_file">انتخاب‌شده: %1$s</string>
+    <string name="dlg_remove_file">حذف فایل</string>
+    <string name="dlg_connect">اتصال</string>
+    <string name="dlg_lan_help">هر دو گوشی را به یک وای‌فای وصل کن، یا روی یک گوشی هات‌اسپات روشن کن و گوشی دیگر را به آن وصل کن.</string>
+
+    <string name="watch_room_code">کد اتاق</string>
+    <string name="watch_copy">کپی کد</string>
+    <string name="watch_copied">کد کپی شد</string>
+    <string name="watch_share">اشتراک‌گذاری</string>
+    <string name="watch_share_text">بیا با هم در هم‌پرده فیلم ببینیم! کد اتاق: %1$s</string>
+    <string name="watch_leave">خروج از اتاق</string>
+    <string name="watch_connecting_server">در حال اتصال...</string>
+    <string name="watch_waiting_partner">منتظر ورود پارتنرت باش...</string>
+    <string name="watch_waiting_host">منتظر میزبان باش...</string>
+    <string name="watch_reconnecting">اتصال قطع شد. دوباره وصل می‌شوم...</string>
+    <string name="watch_connected">متصل</string>
+    <string name="watch_peer_online">پارتنر آنلاین است</string>
+    <string name="watch_peer_offline">پارتنر آفلاین است</string>
+    <string name="watch_error">خطا در اتصال</string>
+    <string name="watch_retry">تلاش دوباره</string>
+    <string name="watch_lan_closed">اتصال بسته شد. برگرد و دوباره وصل شو.</string>
+    <string name="watch_host_waiting">منتظر اتصال پارتنر روی وای‌فای باش...</string>
+    <string name="watch_host_ready">آی‌پی گوشی میزبان: %1$s</string>
+    <string name="watch_host_ready_multi">آی‌پی‌های گوشی میزبان: %1$s</string>
+    <string name="watch_host_ready_hint">هر دو گوشی را به یک وای‌فای یا هات‌اسپات وصل کن، بعد از گوشی دیگر گزینه‌ی اتصال به میزبان را بزن.</string>
+    <string name="watch_scan_hint_none">آی‌پی وای‌فای پیدا نشد. وای‌فای یا هات‌اسپات را روشن کن یا از تنظیمات وای‌فای گوشی نگاه کن.</string>
+
+    <string name="watch_pick_url">لینک فیلم</string>
+    <string name="watch_pick_file">فیلم از گوشی</string>
+    <string name="watch_change_film">تغییر فیلم</string>
+    <string name="watch_use_local">استفاده از فیلم این گوشی</string>
+    <string name="watch_no_source_host">یک فیلم انتخاب کن تا شروع کنیم.</string>
+    <string name="watch_no_source_guest">منتظر انتخاب فیلم توسط میزبان باش...</string>
+    <string name="watch_url_dialog_title">لینک مستقیم فیلم</string>
+    <string name="watch_url_hint">https://.../movie.mp4 یا .m3u8</string>
+    <string name="watch_url_help">لینک باید مستقیم به خود فایل ویدیو برود (MP4 یا HLS)، نه به صفحه‌ی سایت.</string>
+    <string name="watch_url_error">لینکی وارد کن که با http:// یا https:// شروع شود.</string>
+    <string name="watch_ok">تأیید</string>
+    <string name="watch_cancel">انصراف</string>
+    <string name="watch_source_url">لینک مستقیم</string>
+    <string name="watch_source_local">فایل گوشی</string>
+    <string name="watch_source_lan">پخش از گوشی میزبان</string>
+
+    <string name="watch_buffering">در حال بارگذاری...</string>
+    <string name="watch_play">پخش</string>
+    <string name="watch_pause">توقف</string>
+    <string name="watch_back_10">۱۰ ثانیه عقب</string>
+    <string name="watch_forward_10">۱۰ ثانیه جلو</string>
+    <string name="watch_fullscreen">تمام‌صفحه</string>
+    <string name="watch_exit_fullscreen">خروج از تمام‌صفحه</string>
+    <string name="watch_error_playback">فیلم پخش نشد. لینک یا فایل را بررسی کن.</string>
+    <string name="watch_error_playback_detail">ممکن است لینک به‌جای فایل مستقیم ویدیو به یک صفحه برود، یا فرمت فایل پشتیبانی نشود.</string>
+    <string name="watch_retry_playback">تلاش دوباره</string>
+
+    <string name="watch_chat_title">چت</string>
+    <string name="watch_chat_empty">هنوز پیامی نیست. سلام کن!</string>
+    <string name="watch_chat_hint">پیامت را بنویس...</string>
+    <string name="watch_send">ارسال</string>
+
+    <string name="watch_local_only_online">در حالت آنلاین فقط لینک مستقیم کار می‌کند. برای فیلم داخل گوشی از حالت آفلاین روی وای‌فای در صفحه‌ی اصلی استفاده کن.</string>
+</resources>

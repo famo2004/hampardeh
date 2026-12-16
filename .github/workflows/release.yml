@@ -1,0 +1,175 @@
+name: Release
+
+# Builds ONE signed release (no debug build), then publishes a GitHub Release.
+# Trigger: push a tag like v1.2.0 (the tag MUST equal VERSION_NAME in gradle.properties).
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v1.2.0 (must equal VERSION_NAME in gradle.properties)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  APP_NAME: HamPardeh        # file-name prefix: ASCII letters, digits, hyphen only
+  APP_TITLE: HamPardeh       # human title of the GitHub Release
+  GRADLE_VERSION: "8.11.1"
+  UNIVERSAL_MAX_MB: "25"     # if universal APK is bigger AND has native libs -> also publish per-ABI APKs
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate tag, version and notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Bad tag '$TAG' (expected vMAJOR.MINOR.PATCH)"; exit 1; }
+          VERSION="${TAG#v}"
+          FILE_VERSION="$(grep -E '^VERSION_NAME=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')"
+          [ "$VERSION" = "$FILE_VERSION" ] || { echo "::error::Tag $TAG does not match VERSION_NAME=$FILE_VERSION in gradle.properties"; exit 1; }
+          [ -f ".github/release-notes/${TAG}.md" ] || { echo "::error::Missing .github/release-notes/${TAG}.md"; exit 1; }
+          PREV="$(gh release list --limit 100 --json tagName -q '.[].tagName' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vx "$TAG" | sort -V | tail -1 || true)"
+          if [ -n "$PREV" ] && [ "$(printf '%s\n%s\n' "$PREV" "$TAG" | sort -V | tail -1)" != "$TAG" ]; then
+            echo "::error::Version must increase: previous release is $PREV, new tag is $TAG"; exit 1
+          fi
+          echo "Releasing $TAG (previous: ${PREV:-none})"
+
+      - name: Decode signing keystore
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PW: ${{ secrets.KEYSTORE_PASSWORD }}
+          K_ALIAS: ${{ secrets.KEY_ALIAS }}
+          K_PW: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for v in KS_B64 KS_PW K_ALIAS K_PW; do
+            [ -n "${!v}" ] || { echo "::error::Signing secret behind $v is missing - refusing to build an unsigned APK."; exit 1; }
+          done
+          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: Build signed release APKs
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle :app:assembleRelease --build-cache --stacktrace
+
+      - name: Verify signature and app identity
+        env:
+          EXPECTED_SHA256: ${{ vars.SIGNING_CERT_SHA256 }}
+          EXPECTED_APP_ID: ${{ vars.APP_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "$EXPECTED_SHA256" ] || [ -z "$EXPECTED_APP_ID" ]; then
+            echo "::error::Repository variables SIGNING_CERT_SHA256 and APP_ID must be set"; exit 1
+          fi
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          want="$(echo "$EXPECTED_SHA256" | tr -d ': ' | tr 'A-Z' 'a-z')"
+          count=0
+          for apk in app/build/outputs/apk/release/*.apk; do
+            [ -f "$apk" ] || continue
+            got="$("$BT/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ':' | tr 'A-Z' 'a-z')"
+            [ "$got" = "$want" ] || { echo "::error::$apk is signed with an UNEXPECTED key ($got). Updates would break. Aborting."; exit 1; }
+            pkg="$("$BT/aapt2" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+            [ "$pkg" = "$EXPECTED_APP_ID" ] || { echo "::error::applicationId is '$pkg' but must stay '$EXPECTED_APP_ID'"; exit 1; }
+            count=$((count+1))
+          done
+          [ "$count" -gt 0 ] || { echo "::error::No APK found"; exit 1; }
+          echo "Signature and applicationId verified on $count APK(s)."
+
+      - name: Prepare release assets
+        run: |
+          set -euo pipefail
+          SRC=app/build/outputs/apk/release
+          OUT=release-assets
+          mkdir -p "$OUT"
+          ls -lh "$SRC"
+          UNI=""
+          for f in "$SRC/app-universal-release.apk" "$SRC/app-release.apk"; do
+            if [ -f "$f" ]; then UNI="$f"; break; fi
+          done
+          [ -n "$UNI" ] || { echo "::error::No universal APK was produced"; exit 1; }
+          NAME="${APP_NAME}-${TAG}"
+          cp "$UNI" "$OUT/${NAME}-universal.apk"
+          HAS_NATIVE="$(unzip -l "$UNI" | grep -c 'lib/.*\.so$' || true)"
+          SIZE_MB=$(( $(stat -c%s "$UNI") / 1048576 ))
+          echo "universal: ${SIZE_MB} MB, native libs: ${HAS_NATIVE}"
+          if [ "$HAS_NATIVE" -gt 0 ] && [ "$SIZE_MB" -gt "$UNIVERSAL_MAX_MB" ]; then
+            for abi in arm64-v8a armeabi-v7a; do
+              if [ -f "$SRC/app-${abi}-release.apk" ]; then cp "$SRC/app-${abi}-release.apk" "$OUT/${NAME}-${abi}.apk"; fi
+            done
+          fi
+          ( cd "$OUT" && sha256sum ./*.apk | sed 's# \./# #' > SHA256SUMS.txt )
+          {
+            cat ".github/release-notes/${TAG}.md"
+            echo
+            echo "### Which file do I download?"
+            echo
+            echo "| File | Size | Use it on |"
+            echo "|---|---|---|"
+            for f in "$OUT"/*.apk; do
+              b="$(basename "$f")"; s="$(du -h "$f" | cut -f1)"
+              case "$b" in
+                *universal*)   u="Any device (works everywhere)";;
+                *arm64-v8a*)   u="Most phones made after 2017 (64-bit ARM)";;
+                *armeabi-v7a*) u="Older 32-bit ARM phones";;
+                *)             u="-";;
+              esac
+              echo "| \`$b\` | $s | $u |"
+            done
+            echo
+            echo "Verify downloads with \`SHA256SUMS.txt\`."
+          } > "$RUNNER_TEMP/notes.md"
+          ls -lh "$OUT"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+            gh release edit "$TAG" --title "${APP_TITLE} ${TAG}" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "${APP_TITLE} ${TAG}" \
+              --notes-file "$RUNNER_TEMP/notes.md" \
+              --target "$GITHUB_SHA" --latest
+          fi
+
+      - name: Keep R8 mapping file (for de-obfuscating crash traces)
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapping-${{ env.TAG }}
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Remove keystore from runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
