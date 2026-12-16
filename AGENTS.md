@@ -15,7 +15,8 @@
 4. Ask the user before each change batch; report after.
 
 ## Current state
-- Latest release: none yet (v1.0.0 is prepared, tag not pushed yet).
+- Latest release: v1.0.0 (2026-12-17, tag `v1.0.0`). Asset: `WMT-v1.0.0-universal.apk` (2.2 MB).
+- Key backup given to user: yes (2026-12-17) — copies at `~/OpenCode/keys/hampardeh/` and `/sdcard/OpenCode/keys-backup/hampardeh/`.
 - Stack: Kotlin 2.0.21, Compose BOM 2024.12.01, AGP 8.7.3, Gradle 8.11.1, minSdk 26, targetSdk 35.
 - Languages: English (default resources) + Persian (`values-fa`), in-app switch stored in SharedPreferences key `lang` (default `fa`).
 - Fonts: Vazirmatn (SIL OFL 1.1) bundled in `res/font`.
