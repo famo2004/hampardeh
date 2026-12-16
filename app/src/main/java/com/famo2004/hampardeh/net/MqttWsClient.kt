@@ -34,7 +34,10 @@ class MqttWsClient(
     private val closedNotified = AtomicBoolean(false)
 
     fun connect() {
-        val request = Request.Builder().url(url).build()
+        val request = Request.Builder()
+            .url(url)
+            .header("Sec-WebSocket-Protocol", "mqtt")
+            .build()
         ws = http.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 webSocket.send(connectPacket().toByteString())
