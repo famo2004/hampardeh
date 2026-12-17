@@ -82,7 +82,10 @@ fun AppRoot() {
                         prefs.edit().putString("lang", next).apply()
                         lang = next
                     },
-                    onOpenWatch = { cfg -> screen = Screen.Watch(cfg) },
+                    onOpenWatch = { cfg ->
+                        android.util.Log.i("WMT", "open watch mode=${cfg.mode}")
+                        screen = Screen.Watch(cfg)
+                    },
                     onOpenSupport = { screen = Screen.Support }
                 )
                 Screen.Support -> SupportScreen(onBack = { screen = Screen.Home })

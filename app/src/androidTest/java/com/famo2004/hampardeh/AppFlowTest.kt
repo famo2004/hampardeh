@@ -1,6 +1,7 @@
 package com.famo2004.hampardeh
 
 import android.graphics.Bitmap
+import android.util.Log
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.printToString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.famo2004.hampardeh.ui.TestTags
@@ -50,13 +52,21 @@ class AppFlowTest {
     private fun shot(name: String) {
         runCatching {
             advance(200)
-            val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
-            val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-            val dir = ctx.getExternalFilesDir(null) ?: ctx.filesDir
+            val inst = InstrumentationRegistry.getInstrumentation()
+            val bitmap = inst.uiAutomation.takeScreenshot() ?: return@runCatching
+            val ctx = inst.targetContext
+            val dir = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "").apply { mkdirs() }
             FileOutputStream(File(dir, "$name.png")).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
             }
-        }
+            Log.i("WMT_TEST", "shot saved: ${File(dir, "$name.png").absolutePath}")
+        }.onFailure { Log.e("WMT_TEST", "shot failed $name", it) }
+    }
+
+    private fun dumpTree(label: String) {
+        val tree = runCatching { rule.onRoot(useUnmergedTree = true).printToString(maxDepth = 14) }
+            .getOrElse { "printToString failed: $it" }
+        Log.i("WMT_TEST", "TREE $label\n$tree")
     }
 
     @Test
@@ -64,12 +74,15 @@ class AppFlowTest {
         rule.mainClock.autoAdvance = false
         waitForTag(TestTags.HOME_CREATE_ROOM)
         shot("02_home")
-        click(TestTags.HOME_LANG)
-        shot("03_home_lang")
+        dumpTree("HOME")
         click(TestTags.HOME_CREATE_ROOM)
+        advance(2500)
+        shot("03_after_create")
+        dumpTree("AFTER_CREATE")
         waitForTag(TestTags.WATCH_SCREEN)
         advance(1500)
         shot("04_watch_room")
+        dumpTree("WATCH")
         click(TestTags.OPEN_CHAT)
         waitForTag(TestTags.DRAWER_CHAT_TAB)
         shot("05_drawer_chat")
@@ -80,6 +93,8 @@ class AppFlowTest {
         advance(500)
         click(TestTags.WATCH_BACK)
         waitForTag(TestTags.HOME_CREATE_ROOM)
+        click(TestTags.HOME_LANG)
+        shot("04b_home_lang")
         click(TestTags.HOME_JOIN_ROOM)
         waitForTag(TestTags.JOIN_CODE_FIELD)
         shot("07_join_dialog")

@@ -222,6 +222,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     }
 
     init {
+        android.util.Log.i("WMT", "VM init start mode=${config.mode}")
         player.addListener(playerListener)
         runCatching { player.setAudioAttributes(AudioAttributes.DEFAULT, true) }
         player.setHandleAudioBecomingNoisy(true)
@@ -244,6 +245,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                 housekeeping()
             }
         }
+        android.util.Log.i("WMT", "VM init done mode=${config.mode}")
     }
 
     // ------------------------------------------------------------------ transport

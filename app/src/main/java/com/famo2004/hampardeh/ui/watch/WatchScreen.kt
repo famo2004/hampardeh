@@ -179,9 +179,11 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
     val vmResult = remember(config) { runCatching { WatchViewModel(app, config) } }
     val vm = vmResult.getOrNull()
     if (vm == null) {
+        android.util.Log.e("WMT", "Watch init failed", vmResult.exceptionOrNull())
         WatchInitError(onLeave, vmResult.exceptionOrNull()?.message)
         return
     }
+    android.util.Log.i("WMT", "WatchScreen composed")
     DisposableEffect(vm) {
         onDispose { vm.close() }
     }
