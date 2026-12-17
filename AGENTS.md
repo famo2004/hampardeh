@@ -74,3 +74,8 @@
 - Gestures: horizontal swipe = seek, right half vertical = volume, left half vertical = brightness (start value captured on drag start); double tap left/right ±10 s.
 - Home requires non-empty `display_name` for all 4 room entry actions (inline NAME_ERROR).
 - NYI / next: Windows .exe client (separate Electron/Compose Desktop project compatible with MQTT online protocol).
+
+## Desktop (Windows) client — win-v1.0.0 (2026-12-17)
+- `desktop/` is an Electron app (main.js + room.js + preload.js + renderer/{index.html,style.css,app.js}); `room.js` replicates Android's RoomCipher (AES-256-GCM, key SHA-256("hampardeh/v1|CODE"), base64 nopad(iv+ct+tag), topic SHA-256("topic|CODE") first 8 bytes hex) and MQTT-over-WSS (wss://broker.emqx.io:8084/mqtt, subprotocol mqtt).
+- Protocol JSON messages match Android: hello/presence/state/source/sync/tick/chat/full/room_full/bye. Voice/screen messages are not implemented on Windows (People tab shows a note); external SRT/VTT subtitles only.
+- Workflow `.github/workflows/windows.yml` runs node tests + builds a portable exe with electron-builder and publishes release `win-v1.0.0` (asset `WMT-1.0.0-portable.exe`).

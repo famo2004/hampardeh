@@ -80,6 +80,11 @@ The release page includes `SHA256SUMS.txt` if you want to verify the download.
 - Background playback is not a goal; leaving the app can stop the session (screen sharing keeps running as a foreground service until stopped).
 - There is no Windows (.exe) client yet; it is planned as a separate desktop project.
 
+
+## Windows desktop client
+
+A portable Windows client is available from the [Windows release](https://github.com/famo2004/hampardeh/releases/tag/win-v1.0.0) (`WMT-1.0.0-portable.exe`, no installation needed; built from the `desktop/` Electron project). It is compatible with Android online rooms (same encrypted room protocol) and supports: up to 8 people per room, mandatory name, direct MP4/HLS links, synchronized playback/seek/jump-to-time, chat in a right-side panel that shrinks the film, typing pauses the film, desktop notifications, external SRT/VTT subtitles, persistent film library shared over local Wi-Fi, player gestures and Telegram support page. Voice chat and screen sharing are not available in the Windows client yet, and embedded subtitles of local files are not read (use an SRT/VTT file). Build it with the `Windows Build` GitHub Actions workflow.
+
 ## Build
 
 Releases are built and signed by GitHub Actions (`.github/workflows/release.yml`). CI also runs JVM unit tests and a compile gate on every push (`.github/workflows/verify.yml`). For local builds: JDK 17 + Gradle 8.11.1, then `gradle :app:assembleRelease` (unsigned unless you provide `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
