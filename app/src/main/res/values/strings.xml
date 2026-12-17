@@ -176,4 +176,6 @@
     <string name="library_add_failed">Could not save the film. Maybe there is not enough free space.</string>
     <string name="library_guest_hint">In Wi-Fi guest mode the film plays on your phone as your own copy and only controls stay in sync.</string>
     <string name="library_online_hint">A film from the library is shared over the local Wi-Fi; everyone in the room must be on the same Wi-Fi/hotspot to watch it.</string>
+    <string name="home_name_required">Please enter your name first.</string>
+    <string name="rotate_screen">Rotate screen</string>
 </resources>

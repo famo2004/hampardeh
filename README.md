@@ -14,8 +14,9 @@ WMT (Watch Movie Together) is an Android watch-party app for one to eight people
 - **Right-side room panel** – chat and voice/people live in a slide-out panel on the right. It is closed by default so the film gets the whole screen; the chat button shows an unread badge.
 - **Chat notifications** – notification permission is requested on first launch; new chat messages show a notification.
 - **Screen sharing** – share your phone screen with the room (foreground service with a Stop action, H.264 stream).
-- **Player gestures** – swipe right to go forward and swipe left to go backward (with a time preview HUD); swipe up/down on the right side for volume, on the left side for brightness; double-tap right for +10 seconds, left for -10 seconds; tap to show/hide controls.
+- **Player gestures** – swipe right to go forward and swipe left to go backward (with a time preview HUD); swipe up/down on the right half for volume, on the left half for brightness; double-tap right for +10 seconds, left for -10 seconds; tap to show/hide controls. The chat/voice panel sits beside the film and shrinks it instead of covering it.
 - **Subtitles** – choose an embedded subtitle track of the film, turn subtitles off, or add an external `.srt` / `.vtt` subtitle file from the phone (CC button on the player bar or Subtitles in the menu).
+- **Landscape-first UI** – the app starts in landscape; a rotate button switches between landscape and portrait at any time. A display name is required before entering any room.
 - **Film library (upload in the app)** – "Change film" opens a source picker: paste a direct link, upload a film from the phone into the app's private storage (kept for next sessions, delete anytime), or choose a saved film. In Wi-Fi rooms and in online rooms where everyone shares the same Wi-Fi/hotspot, the film is served to everyone over local HTTP.
 - **Jump to time** – enter a time such as `12:34` or `1:05:20` (Persian digits accepted) to seek there.
 - **Offline Wi-Fi mode** – the host phone picks a video from storage and serves it on the local network to up to 7 guests with no internet connection; guests can also pick their own local copy of the film. Chat, voice and screen share work over the local network too.
@@ -77,6 +78,7 @@ The release page includes `SHA256SUMS.txt` if you want to verify the download.
 - External subtitle files (SRT/VTT) are local to the phone that adds them; embedded subtitle tracks inside the film are available to everyone.
 - A message written on the Support page opens Telegram with the text; you still press Send in Telegram to deliver it to `@famo2004`. Replies arrive in your Telegram app, not inside WMT.
 - Background playback is not a goal; leaving the app can stop the session (screen sharing keeps running as a foreground service until stopped).
+- There is no Windows (.exe) client yet; it is planned as a separate desktop project.
 
 ## Build
 

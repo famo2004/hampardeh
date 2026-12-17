@@ -30,4 +30,7 @@ object TestTags {
     const val URL_OK = "url_ok"
     const val TIME_FIELD = "time_field"
     const val TIME_OK = "time_ok"
+    const val NAME_FIELD = "name_field"
+    const val NAME_ERROR = "name_error"
+    const val TOGGLE_ORIENTATION = "toggle_orientation"
 }

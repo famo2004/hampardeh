@@ -176,4 +176,6 @@
     <string name="library_add_failed">فیلم ذخیره نشد. شاید حافظه‌ی کافی نیست.</string>
     <string name="library_guest_hint">در حالت مهمان وای‌فای، فیلم روی گوشی خودت به‌عنوان نسخه‌ی خودت پخش می‌شود و فقط کنترل‌ها همگام می‌مانند.</string>
     <string name="library_online_hint">فیلم کتابخانه از طریق وای‌فای محلی به اشتراک گذاشته می‌شود؛ برای دیدنش همه‌ی افراد اتاق باید روی یک وای‌فای یا هات‌اسپات باشند.</string>
+    <string name="home_name_required">اول نامت را بنویس.</string>
+    <string name="rotate_screen">چرخش صفحه</string>
 </resources>

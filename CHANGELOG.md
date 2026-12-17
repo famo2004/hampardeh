@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.3.0] - 2026-12-17
+
+### Added
+- App opens in landscape by default (Home, Support and room), with a rotate button in the player bar to switch to portrait/landscape at any time.
+- Names are mandatory: creating or joining any room requires a non-empty display name, with an inline error message.
+
+### Changed
+- Volume/brightness gestures rewritten: the right half of the video controls volume and the left half controls brightness, using the value at drag start (no jumpy/failed volume changes); swipe direction is decided after accumulating movement so vertical swipes are not mistaken for seeking.
+- Opening the chat/voice panel now shrinks the film area smoothly (the panel sits beside the video instead of covering it with a dark scrim); the film stays visible and controllable while chatting.
+- Larger, standard 48 dp touch targets for the overlay buttons (subtitles, jump-to-time, rotate); polished home hero banner.
+- Emulator UI test now also checks: landscape start, required name error, room creation after entering a name, and that opening chat shrinks the film area.
+
+### Notes
+- A Windows (.exe) client is not included in this release; it is a separate desktop project planned as the next step.
+
 ## [1.2.0] - 2026-12-17
 
 ### Added

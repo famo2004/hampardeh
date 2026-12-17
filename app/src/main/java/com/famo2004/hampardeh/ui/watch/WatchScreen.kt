@@ -23,6 +23,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -35,6 +36,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -86,6 +88,7 @@ import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.ScreenShare
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.StopScreenShare
@@ -195,7 +198,6 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
     var drawerOpen by remember { mutableStateOf(false) }
     var drawerTab by remember { mutableStateOf(0) }
     var controlsVisible by remember { mutableStateOf(true) }
-    var fullscreen by remember { mutableStateOf(false) }
     var showUrlDialog by remember { mutableStateOf(false) }
     var showTimeDialog by remember { mutableStateOf(false) }
     var showSubtitleDialog by remember { mutableStateOf(false) }
@@ -296,13 +298,19 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
         }
     }
 
-    FullscreenEffect(fullscreen)
-    BackHandler {
-        when {
-            drawerOpen -> drawerOpen = false
-            fullscreen -> fullscreen = false
-            else -> onLeave()
+    val rotateScreen: () -> Unit = {
+        val act = activity
+        if (act != null) {
+            val landscape = act.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            act.requestedOrientation = if (landscape) {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            }
         }
+    }
+    BackHandler {
+        if (drawerOpen) drawerOpen = false else onLeave()
     }
     LaunchedEffect(ui.isPlaying, controlsVisible, drawerOpen, ui.screenShare != null) {
         if (ui.isPlaying && controlsVisible && !drawerOpen && ui.screenShare == null) {
@@ -334,36 +342,59 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
     }
 
     val audioManager = remember(context) { context.getSystemService(AudioManager::class.java) }
-    val adjustBrightness: (Float) -> Unit = { delta ->
-        val act = activity
-        if (act != null) {
+    var dragVolumeStart by remember { mutableStateOf(0) }
+    var dragBrightnessStart by remember { mutableStateOf(0f) }
+    val beginVertical: (Int) -> Unit = { zone ->
+        if (zone == 2) {
+            dragVolumeStart = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
+        } else if (zone == 1) {
             if (brightnessValue < 0f) {
                 val sys = runCatching {
                     Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS)
                 }.getOrDefault(128) / 255f
                 brightnessValue = sys.coerceIn(0.02f, 1f)
             }
-            brightnessValue = (brightnessValue + delta * 1.25f).coerceIn(0.02f, 1f)
-            runCatching {
-                val lp = act.window.attributes
-                lp.screenBrightness = brightnessValue
-                act.window.attributes = lp
-            }
-            hud = GestureHud(GestureKind.Brightness, brightnessValue)
+            dragBrightnessStart = brightnessValue
         }
     }
-    val adjustVolume: (Float) -> Unit = { delta ->
-        val am = audioManager
-        if (am != null) {
-            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-            val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-            val next = (cur + delta * max * 1.25f).roundToInt().coerceIn(0, max)
-            runCatching { am.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0) }
-            hud = GestureHud(GestureKind.Volume, next.toFloat() / max.toFloat())
+    val applyVertical: (Int, Float) -> Unit = { zone, delta ->
+        if (zone == 2) {
+            val am = audioManager
+            if (am != null) {
+                val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                val next = (dragVolumeStart + delta * max).roundToInt().coerceIn(0, max)
+                runCatching { am.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0) }
+                hud = GestureHud(GestureKind.Volume, next.toFloat() / max.toFloat())
+            }
+        } else if (zone == 1) {
+            val act = activity
+            if (act != null) {
+                val next = (dragBrightnessStart + delta).coerceIn(0.02f, 1f)
+                brightnessValue = next
+                runCatching {
+                    val lp = act.window.attributes
+                    lp.screenBrightness = next
+                    act.window.attributes = lp
+                }
+                hud = GestureHud(GestureKind.Brightness, next)
+            }
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black).testTag(TestTags.WATCH_SCREEN)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+        val fullW = maxWidth
+        val sideDrawerW = minOf(340.dp, fullW * 0.38f)
+        val contentW by animateDpAsState(
+            targetValue = if (drawerOpen) fullW - sideDrawerW else fullW,
+            label = "filmWidth"
+        )
+        Box(
+            Modifier
+                .width(contentW)
+                .fillMaxHeight()
+                .align(AbsoluteAlignment.TopLeft)
+                .testTag(TestTags.WATCH_SCREEN)
+        ) {
         // 1. Main content
         val activeShare = ui.screenShare
         when {
@@ -418,7 +449,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
         }
 
         // 3. Gesture layer over the film
-        if (ui.hasSource && activeShare == null && !drawerOpen) {
+        if (ui.hasSource && activeShare == null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -426,8 +457,8 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                         onTap = { controlsVisible = !controlsVisible },
                         onDoubleTapLeft = { vm.skipBy(-10_000L) },
                         onDoubleTapRight = { vm.skipBy(10_000L) },
-                        onBrightnessDelta = adjustBrightness,
-                        onVolumeDelta = adjustVolume,
+                        onVerticalStart = beginVertical,
+                        onVerticalDrag = applyVertical,
                         onSeekStart = { vm.player.currentPosition.coerceAtLeast(0L) },
                         onSeekDrag = { startPos, fraction ->
                             val dur = ui.durationMs.coerceAtLeast(0L)
@@ -485,13 +516,12 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
         ) {
             BottomControls(
                 ui = ui,
-                fullscreen = fullscreen,
                 onToggle = vm::togglePlay,
                 onSeek = vm::seekToPosition,
                 onSkip = vm::skipBy,
                 onJumpTime = { showTimeDialog = true },
                 onOpenSubtitles = { showSubtitleDialog = true },
-                onToggleFullscreen = { fullscreen = !fullscreen }
+                onRotate = rotateScreen
             )
         }
 
@@ -500,27 +530,16 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
             GestureHudView(it, Modifier.align(Alignment.Center))
         }
 
-        // 7. Right-side drawer
-        if (drawerOpen) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.55f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { drawerOpen = false }
-            )
         }
-        val screenWidthDp = LocalConfiguration.current.screenWidthDp.dp
-        val drawerWidth = minOf(360.dp, screenWidthDp * 0.92f)
+
+        // 7. Right-side side panel that shrinks the film instead of covering it
         AnimatedVisibility(
             visible = drawerOpen,
             enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
             exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut(),
             modifier = Modifier
                 .align(AbsoluteAlignment.TopRight)
-                .width(drawerWidth)
+                .width(sideDrawerW)
                 .fillMaxHeight()
         ) {
             DrawerPanel(
@@ -1056,13 +1075,12 @@ private fun StatusPill(text: String) {
 @Composable
 private fun BottomControls(
     ui: WatchUiState,
-    fullscreen: Boolean,
     onToggle: () -> Unit,
     onSeek: (Long) -> Unit,
     onSkip: (Long) -> Unit,
     onJumpTime: () -> Unit,
     onOpenSubtitles: () -> Unit,
-    onToggleFullscreen: () -> Unit
+    onRotate: () -> Unit
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     val duration = ui.durationMs.coerceAtLeast(0L)
@@ -1143,19 +1161,14 @@ private fun BottomControls(
                 }
             }
             Row(modifier = Modifier.align(Alignment.CenterEnd)) {
-                IconButton(onClick = onOpenSubtitles, modifier = Modifier.size(40.dp).testTag(TestTags.OPEN_SUBTITLES)) {
-                    Icon(Icons.Rounded.Subtitles, contentDescription = stringResource(R.string.subtitle_title), tint = Color.White, modifier = Modifier.size(21.dp))
+                IconButton(onClick = onOpenSubtitles, modifier = Modifier.size(48.dp).testTag(TestTags.OPEN_SUBTITLES)) {
+                    Icon(Icons.Rounded.Subtitles, contentDescription = stringResource(R.string.subtitle_title), tint = Color.White, modifier = Modifier.size(24.dp))
                 }
-                IconButton(onClick = onJumpTime, modifier = Modifier.size(40.dp).testTag(TestTags.OPEN_TIME_JUMP)) {
-                    Icon(Icons.Rounded.Timer, contentDescription = stringResource(R.string.time_jump_title), tint = Color.White, modifier = Modifier.size(21.dp))
+                IconButton(onClick = onJumpTime, modifier = Modifier.size(48.dp).testTag(TestTags.OPEN_TIME_JUMP)) {
+                    Icon(Icons.Rounded.Timer, contentDescription = stringResource(R.string.time_jump_title), tint = Color.White, modifier = Modifier.size(24.dp))
                 }
-                IconButton(onClick = onToggleFullscreen, modifier = Modifier.size(40.dp).testTag(TestTags.TOGGLE_FULLSCREEN)) {
-                    Icon(
-                        imageVector = if (fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
-                        contentDescription = stringResource(if (fullscreen) R.string.watch_exit_fullscreen else R.string.watch_fullscreen),
-                        tint = Color.White,
-                        modifier = Modifier.size(21.dp)
-                    )
+                IconButton(onClick = onRotate, modifier = Modifier.size(48.dp).testTag(TestTags.TOGGLE_ORIENTATION)) {
+                    Icon(Icons.Rounded.ScreenRotation, contentDescription = stringResource(R.string.rotate_screen), tint = Color.White, modifier = Modifier.size(24.dp))
                 }
             }
         }
@@ -1832,8 +1845,8 @@ private fun Modifier.videoGestures(
     onTap: () -> Unit,
     onDoubleTapLeft: () -> Unit,
     onDoubleTapRight: () -> Unit,
-    onBrightnessDelta: (Float) -> Unit,
-    onVolumeDelta: (Float) -> Unit,
+    onVerticalStart: (Int) -> Unit,
+    onVerticalDrag: (Int, Float) -> Unit,
     onSeekStart: () -> Long,
     onSeekDrag: (Long, Float) -> Long,
     onSeekEnd: (Long) -> Unit
@@ -1841,8 +1854,8 @@ private fun Modifier.videoGestures(
     val tapState = rememberUpdatedStateCompat(onTap)
     val leftState = rememberUpdatedStateCompat(onDoubleTapLeft)
     val rightState = rememberUpdatedStateCompat(onDoubleTapRight)
-    val brightnessState = rememberUpdatedStateCompat(onBrightnessDelta)
-    val volumeState = rememberUpdatedStateCompat(onVolumeDelta)
+    val verticalStartState = rememberUpdatedStateCompat(onVerticalStart)
+    val verticalDragState = rememberUpdatedStateCompat(onVerticalDrag)
     val seekStartState = rememberUpdatedStateCompat(onSeekStart)
     val seekDragState = rememberUpdatedStateCompat(onSeekDrag)
     val seekEndState = rememberUpdatedStateCompat(onSeekEnd)
@@ -1859,23 +1872,19 @@ private fun Modifier.videoGestures(
             )
         }
         .pointerInput(Unit) {
-            var mode = 0 // 0 = undecided, 1 = horizontal seek, 2 = vertical
-            var verticalZone = 0 // 1 = left (brightness), 2 = right (volume)
+            var mode = 0 // 0 = undecided, 1 = horizontal seek, 3 = vertical
+            var zone = 1 // 1 = left half (brightness), 2 = right half (volume)
             var dxTotal = 0f
+            var dyTotal = 0f
             var seekStart = 0L
             var lastSeekTarget = 0L
             detectDragGestures(
                 onDragStart = { offset ->
                     mode = 0
-                    verticalZone = 0
                     dxTotal = 0f
+                    dyTotal = 0f
                     val w = size.width.toFloat()
-                    verticalZone = when {
-                        w <= 0f -> 0
-                        offset.x <= w * 0.42f -> 1
-                        offset.x >= w * 0.58f -> 2
-                        else -> 0
-                    }
+                    zone = if (w > 0f && offset.x >= w / 2f) 2 else 1
                     seekStart = seekStartState.value.invoke()
                     lastSeekTarget = seekStart
                 },
@@ -1888,16 +1897,17 @@ private fun Modifier.videoGestures(
                     change.consume()
                     val w = size.width.toFloat().coerceAtLeast(1f)
                     val h = size.height.toFloat().coerceAtLeast(1f)
+                    dxTotal += dragAmount.x
+                    dyTotal += dragAmount.y
                     if (mode == 0) {
-                        mode = if (kotlin.math.abs(dragAmount.x) >= kotlin.math.abs(dragAmount.y)) 1 else 2
+                        if (kotlin.math.abs(dxTotal) + kotlin.math.abs(dyTotal) < 2f) return@detectDragGestures
+                        mode = if (kotlin.math.abs(dxTotal) >= kotlin.math.abs(dyTotal)) 1 else 3
+                        if (mode == 3) verticalStartState.value.invoke(zone)
                     }
                     if (mode == 1) {
-                        dxTotal += dragAmount.x
                         lastSeekTarget = seekDragState.value.invoke(seekStart, dxTotal / w)
-                    } else {
-                        val delta = -dragAmount.y / h
-                        if (verticalZone == 1) brightnessState.value.invoke(delta)
-                        else if (verticalZone == 2) volumeState.value.invoke(delta)
+                    } else if (mode == 3) {
+                        verticalDragState.value.invoke(zone, -dyTotal / h * 1.35f)
                     }
                 }
             )

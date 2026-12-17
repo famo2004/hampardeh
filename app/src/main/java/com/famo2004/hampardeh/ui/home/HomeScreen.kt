@@ -92,8 +92,17 @@ fun HomeScreen(
         context.applicationContext.getSharedPreferences("hampardeh_prefs", Context.MODE_PRIVATE)
     }
     var name by remember { mutableStateOf(prefs.getString("display_name", "") ?: "") }
+    var nameError by remember { mutableStateOf(false) }
     var showJoinOnline by remember { mutableStateOf(false) }
     var showJoinLan by remember { mutableStateOf(false) }
+    val hasName: () -> Boolean = {
+        if (name.trim().isEmpty()) {
+            nameError = true
+            false
+        } else {
+            true
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -187,6 +196,12 @@ fun HomeScreen(
                             HeroChip(stringResource(R.string.home_feature_offline))
                         }
                     }
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.16f),
+                        modifier = Modifier.align(Alignment.CenterEnd).size(132.dp)
+                    )
                 }
 
                 // Name card
@@ -199,13 +214,24 @@ fun HomeScreen(
                             onValueChange = {
                                 val next = it.take(24)
                                 name = next
+                                nameError = false
                                 prefs.edit().putString("display_name", next).apply()
                             },
                             label = { Text(stringResource(R.string.home_name_label)) },
                             placeholder = { Text(stringResource(R.string.guest_name)) },
                             singleLine = true,
+                            isError = nameError,
                             shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).testTag(TestTags.NAME_FIELD)
+                        )
+                    }
+                    if (nameError) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.home_name_required),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 54.dp).testTag(TestTags.NAME_ERROR)
                         )
                     }
                 }
@@ -232,20 +258,22 @@ fun HomeScreen(
                     GradientButton(
                         text = stringResource(R.string.home_create_room),
                         onClick = {
-                            onOpenWatch(
-                                WatchConfig(
-                                    mode = WatchMode.ONLINE_HOST,
-                                    roomCode = RoomCodes.generate(),
-                                    displayName = name.trim()
+                            if (hasName()) {
+                                onOpenWatch(
+                                    WatchConfig(
+                                        mode = WatchMode.ONLINE_HOST,
+                                        roomCode = RoomCodes.generate(),
+                                        displayName = name.trim()
+                                    )
                                 )
-                            )
+                            }
                         },
                         icon = Icons.Rounded.Add,
                         modifier = Modifier.fillMaxWidth().testTag(TestTags.HOME_CREATE_ROOM)
                     )
                     Spacer(Modifier.height(10.dp))
                     OutlinedButton(
-                        onClick = { showJoinOnline = true },
+                        onClick = { if (hasName()) showJoinOnline = true },
                         shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
                         modifier = Modifier.fillMaxWidth().height(50.dp).testTag(TestTags.HOME_JOIN_ROOM)
@@ -287,7 +315,9 @@ fun HomeScreen(
                     GradientButton(
                         text = stringResource(R.string.home_host_offline),
                         onClick = {
-                            onOpenWatch(WatchConfig(mode = WatchMode.LAN_HOST, displayName = name.trim()))
+                            if (hasName()) {
+                                onOpenWatch(WatchConfig(mode = WatchMode.LAN_HOST, displayName = name.trim()))
+                            }
                         },
                         icon = Icons.Rounded.Movie,
                         brush = Brush.linearGradient(listOf(BrandCyan, BrandBlue)),
@@ -295,7 +325,7 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(10.dp))
                     OutlinedButton(
-                        onClick = { showJoinLan = true },
+                        onClick = { if (hasName()) showJoinLan = true },
                         shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.2.dp, BrandCyan.copy(alpha = 0.7f)),
                         modifier = Modifier.fillMaxWidth().height(50.dp)
@@ -344,7 +374,9 @@ fun HomeScreen(
             onDismiss = { showJoinOnline = false },
             onJoin = { code ->
                 showJoinOnline = false
-                onOpenWatch(WatchConfig(mode = WatchMode.ONLINE_GUEST, roomCode = code, displayName = name.trim()))
+                if (hasName()) {
+                    onOpenWatch(WatchConfig(mode = WatchMode.ONLINE_GUEST, roomCode = code, displayName = name.trim()))
+                }
             }
         )
     }
@@ -353,7 +385,9 @@ fun HomeScreen(
             onDismiss = { showJoinLan = false },
             onJoin = { cfg ->
                 showJoinLan = false
-                onOpenWatch(cfg.copy(displayName = name.trim()))
+                if (hasName()) {
+                    onOpenWatch(cfg.copy(displayName = name.trim()))
+                }
             }
         )
     }

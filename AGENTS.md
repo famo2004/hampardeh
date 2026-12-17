@@ -15,7 +15,7 @@
 4. Ask the user before each change batch; report after.
 
 ## Current state
-- Latest release: v1.2.0 (2026-12-17, tag `v1.2.0`). Previous: v1.1.0, v1.0.0. Asset: `WMT-v1.2.0-universal.apk` (2.3 MB).
+- Latest release: v1.3.0 (2026-12-17, tag `v1.3.0`). Previous: v1.2.0, v1.1.0, v1.0.0.
 - Testing status: compile gate + JVM unit tests + R8/signed dry-run pass in CI. The app has NOT been run on a real phone by the agent; user tests the APK on two phones.
 - Key backup given to user: yes (2026-12-17) — copies at `~/OpenCode/keys/hampardeh/` and `/sdcard/OpenCode/keys-backup/hampardeh/`.
 - Stack: Kotlin 2.0.21, Compose BOM 2024.12.01, AGP 8.7.3, Gradle 8.11.1, minSdk 26, targetSdk 35.
@@ -67,3 +67,10 @@
 - AppRoot replaces `LocalContext` with `createConfigurationContext(...)`. In activity-compose 1.9.3, `LocalActivityResultRegistryOwner.current` and `LocalOnBackPressedDispatcherOwner.current` fall back to `findOwner(LocalContext.current)`. The configuration context hides the Activity, so every `rememberLauncherForActivityResult` (file pickers, mic permission, screen capture, notification permission in dialogs) and `BackHandler` inside the provider threw `IllegalStateException: No ActivityResultRegistryOwner was provided...` during composition, aborting WatchScreen and dialogs.
 - Fix: AppRoot explicitly provides `LocalActivityResultRegistryOwner provides activity` and `LocalOnBackPressedDispatcherOwner provides activity` alongside the localized LocalContext.
 - Verified by emulator UI test (`.github/workflows/emulator.yml`, `AppFlowTest`): home -> create room (WatchScreen composed) -> chat drawer -> voice tab -> close -> back -> language toggle -> join dialog -> cancel -> support screen -> back. Passed on API 30 x86_64 emulator. Screenshots are saved to app media dir during test.
+
+## v1.3.0 notes (2026-12-17)
+- Manifest activity `screenOrientation="sensorLandscape"`; rotate button switches SENSOR_PORTRAIT/SENSOR_LANDSCAPE. `FullscreenEffect` no longer called.
+- Root room layout is `BoxWithConstraints`: film area width animates to `fullWidth - sideDrawerWidth` when drawer open; drawer aligned `AbsoluteAlignment.TopRight` (no scrim, no overlay).
+- Gestures: horizontal swipe = seek, right half vertical = volume, left half vertical = brightness (start value captured on drag start); double tap left/right ±10 s.
+- Home requires non-empty `display_name` for all 4 room entry actions (inline NAME_ERROR).
+- NYI / next: Windows .exe client (separate Electron/Compose Desktop project compatible with MQTT online protocol).
