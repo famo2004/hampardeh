@@ -15,7 +15,7 @@
 4. Ask the user before each change batch; report after.
 
 ## Current state
-- Latest release: v1.2.0 (2026-12-17, tag `v1.2.0`). Previous: v1.1.0, v1.0.0.
+- Latest release: v1.2.0 (2026-12-17, tag `v1.2.0`). Previous: v1.1.0, v1.0.0. Asset: `WMT-v1.2.0-universal.apk` (2.3 MB).
 - Testing status: compile gate + JVM unit tests + R8/signed dry-run pass in CI. The app has NOT been run on a real phone by the agent; user tests the APK on two phones.
 - Key backup given to user: yes (2026-12-17) — copies at `~/OpenCode/keys/hampardeh/` and `/sdcard/OpenCode/keys-backup/hampardeh/`.
 - Stack: Kotlin 2.0.21, Compose BOM 2024.12.01, AGP 8.7.3, Gradle 8.11.1, minSdk 26, targetSdk 35.
@@ -62,3 +62,8 @@
 - Source picker dialog (`SourceDialog`) is used in all modes: direct link (online), upload to library, or pick saved film. Local films are served via `LanVideoServer` in online rooms too (URL built from first local IPv4); works only on the same Wi-Fi.
 - Test tags are in `ui/TestTags.kt`; Android UI test `app/src/androidTest/.../AppFlowTest.kt` + workflow `emulator.yml` (API 30 x86_64, uploads screenshots to artifact `emulator-shots`).
 - substring caveat: `player.trackSelectionParameters` selection changes are local only; external subtitle files are not shared to peers.
+
+## Root cause of "buttons don't work / room doesn't open" (fixed in v1.2.0)
+- AppRoot replaces `LocalContext` with `createConfigurationContext(...)`. In activity-compose 1.9.3, `LocalActivityResultRegistryOwner.current` and `LocalOnBackPressedDispatcherOwner.current` fall back to `findOwner(LocalContext.current)`. The configuration context hides the Activity, so every `rememberLauncherForActivityResult` (file pickers, mic permission, screen capture, notification permission in dialogs) and `BackHandler` inside the provider threw `IllegalStateException: No ActivityResultRegistryOwner was provided...` during composition, aborting WatchScreen and dialogs.
+- Fix: AppRoot explicitly provides `LocalActivityResultRegistryOwner provides activity` and `LocalOnBackPressedDispatcherOwner provides activity` alongside the localized LocalContext.
+- Verified by emulator UI test (`.github/workflows/emulator.yml`, `AppFlowTest`): home -> create room (WatchScreen composed) -> chat drawer -> voice tab -> close -> back -> language toggle -> join dialog -> cancel -> support screen -> back. Passed on API 30 x86_64 emulator. Screenshots are saved to app media dir during test.
