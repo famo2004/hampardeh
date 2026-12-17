@@ -36,4 +36,11 @@ const expectedTopic = 'hampardeh/v1/' + crypto.createHash('sha256').update('topi
 assert.strictEqual(cipher.topic, expectedTopic);
 assert.ok(/^hampardeh\/v1\/[0-9a-f]{16}$/.test(cipher.topic));
 
+// AI recommender catalogue module
+require('./renderer/ai.js');
+assert.strictEqual(globalThis.WMTWebAI.MOVIES.length, 60);
+const aiRecs = globalThis.WMTWebAI.recommend(new Set(['sci_fi', 'action']), new Set(['sci_fi', 'thriller']), [1]);
+assert.ok(aiRecs.length > 0 && aiRecs[0].score >= 6 && !aiRecs.some(r => r.movie.id === 1));
+assert.deepStrictEqual(globalThis.WMTWebAI.matchLikedIds('Inception, Friends'), [1, 45]);
+
 console.log('desktop tests passed');

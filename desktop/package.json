@@ -1,8 +1,8 @@
 {
   "name": "wmt-desktop",
   "productName": "WMT",
-  "version": "1.1.0",
-  "description": "WMT (Watch Movie Together) desktop client for Windows",
+  "version": "1.1.1",
+  "description": "WMT (Watch Movies Together) desktop client for Windows",
   "main": "main.js",
   "author": "famo2004",
   "license": "UNLICENSED",

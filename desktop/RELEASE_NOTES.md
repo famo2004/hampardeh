@@ -1,10 +1,5 @@
-# WMT Desktop win-v1.1.0 (Windows)
+# WMT Desktop win-v1.1.1 (Windows)
 
-- New WMT app icon and logo.
-- Both have the film mode (each PC plays its own local film; only controls and chat go through the internet).
-- Host can close the room for everyone (`room_closed`), compatible with Android and Web.
-- Recent rooms list on the home screen (rejoin without typing the code).
-- Upload a film to temp.sh or tmpfiles.org and use the returned link in the room; direct button to @catuploadbot on Telegram.
-- Per-device subtitle size and background colour settings (saved locally).
-- Faster sync ticks and less playback latency.
-- In-app DeepSeek window for film ideas (solve the captcha yourself; no external browser).
+- WMT = Watch Movies Together: name corrected across the app and documentation.
+- The AI film picker is now complete on Windows: choose favourite genres for you and your partner, add liked films, get offline suggestions from the 60-title catalogue, and open DeepSeek in the in-app window (you solve the captcha yourself).
+- Includes all win-v1.1.0 features: both-have-the-film mode, room closing for everyone, recent rooms, upload-to-link (temp.sh / tmpfiles.org), Telegram bot hand-off, subtitle size/background, faster sync and the new WMT brand.

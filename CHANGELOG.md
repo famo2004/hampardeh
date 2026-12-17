@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.0.1] - 2026-12-17
+### Fixed
+- Corrected the WMT full name to "Watch Movies Together" in the app and documentation.
+- Completed all UI translations for all 33 selectable languages.
+- Cleaned SHA256SUMS formatting for release files.
+
+### Added
+- Persian description, features list and an all-versions download box in the GitHub README.
+- Offline AI film recommender added to the Windows desktop client and the Web PWA.
+
 ## [2.0.0] - 2026-12-17
 ### Added
 - New WMT logo, adaptive launcher icons (all densities), new white notification icon with purple accent colour.

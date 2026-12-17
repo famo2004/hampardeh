@@ -18,5 +18,10 @@ const { generateCode, normalizeCode, prettyCode, RoomCipher } = global.WMTWebRoo
   assert.strictEqual(await new RoomCipher('ABCD2346').decrypt(enc), null);
   await cipher.ready;
   assert.strictEqual(cipher.topic, 'hampardeh/v1/' + require('crypto').createHash('sha256').update('topic|ABCD2345').digest('hex').slice(0, 16));
+  require('./ai.js');
+  assert.strictEqual(global.WMTWebAI.MOVIES.length, 60);
+  const recs = global.WMTWebAI.recommend(new Set(['animation', 'family']), new Set(['animation', 'comedy']), []);
+  assert.ok(recs.length > 0);
+  assert.deepStrictEqual(global.WMTWebAI.matchLikedIds('Inception, Friends'), [1, 45]);
   console.log('web tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });

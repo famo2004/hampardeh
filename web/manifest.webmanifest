@@ -1,5 +1,5 @@
 {
-  "name": "WMT — Watch Movie Together",
+  "name": "WMT — Watch Movies Together",
   "short_name": "WMT",
   "description": "Watch films together online with chat, sync and subtitles (web/PWA).",
   "start_url": "./index.html",

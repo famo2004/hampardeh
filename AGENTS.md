@@ -1,4 +1,4 @@
-# AGENTS.md — WMT (Watch Movie Together)
+# AGENTS.md — WMT (Watch Movies Together)
 
 > Internal project name / repo / package prefix: `hampardeh` (never rename the package or applicationId).
 
@@ -15,8 +15,9 @@
 4. Ask the user before each change batch; report after.
 
 ## Current state
-- Latest release: v2.0.0 (2026-12-17, tag `v2.0.0`). Previous: v1.4.0, v1.3.0, v1.2.0, v1.1.0, v1.0.0.
-- Latest desktop release: win-v1.1.0 (`WMT-1.1.0-portable.exe`). Previous: win-v1.0.0.
+- Latest release: v2.0.1 (2026-12-17, tag `v2.0.1`). Previous: v2.0.0, v1.4.0, v1.3.0, v1.2.0, v1.1.0, v1.0.0.
+- Latest desktop release: win-v1.1.1 (`WMT-1.1.1-portable.exe`). Previous: win-v1.1.0, win-v1.0.0.
+- WMT full name: **Watch Movies Together** (use this everywhere; do not write "Watch Movie Together").
 - Web PWA: https://famo2004.github.io/wmt/ (source in `web/`, deployed by `.github/workflows/pages.yml`; Pages build type = workflow).
 - Testing status: compile gate + JVM unit tests + R8/signed dry-run pass in CI. The app has NOT been run on a real phone by the agent; user tests the APK on two phones.
 - Key backup given to user: yes (2026-12-17) — copies at `~/OpenCode/keys/hampardeh/` and `/sdcard/OpenCode/keys-backup/hampardeh/`.
@@ -48,7 +49,7 @@
 - Tests: `app/src/test/java/com/famo2004/hampardeh/{TimeUtilsTest,RoomCryptoTest}.kt`, run by `gradle :app:testDebugUnitTest` in verify.yml.
 
 ## Decisions taken without asking
-- 2026-12-17: App display name changed to "WMT" (Watch Movie Together) before the first release, at the user's request. Package/repo/internal keys stay `hampardeh` so updates and signing never change.
+- 2026-12-17: App display name changed to "WMT" (Watch Movies Together) before the first release, at the user's request. Package/repo/internal keys stay `hampardeh` so updates and signing never change.
 - 2026-12-17: Online relay uses the free public EMQX MQTT broker over WebSocket; room messages AES-GCM encrypted with a key derived from the room code. The room code is the shared secret.
 - 2026-12-17: LAN mode does not encrypt traffic (local network only).
 - 2026-12-17: Offline "both phones have the file" is supported by letting the LAN guest pick a local copy; the host always serves the film on local HTTP so the guest can also stream it.
@@ -96,3 +97,10 @@
 - Web PWA `web/`: WebCrypto AES-GCM + browser MQTT WebSocket (`web/room.js`), UI in `web/app.js`; PWA manifest + service worker; test `web/test.js`.
 - Optional VirusTotal step in release.yml/windows.yml uses `scripts/vt_scan.sh` and secret `VIRUSTOTAL_API_KEY` (not configured yet, so skipped); releases include SHA256SUMS.txt.
 - Emulator test passed on API 30 after language dialog + AI screen updates; dry-run signed release passed; v2.0.0 APK SHA256: `377abd9207ba4b649bc6a93ff4bd17fee89162548e3d6a1f3d5220c7e20a58d3`; win-v1.1.0 exe SHA256: `d1c19cff54184bd55190cf41fccb505821f5da6c0f0b5c3bd9465bf12a8f1f81`.
+
+## v2.0.1 notes (2026-12-17)
+- Corrected full name to "Watch Movies Together" in app strings, README, web manifest, desktop package and AGENTS.
+- All 33 languages in `res/values-xx/strings.xml` now cover every string (manual keys kept; missing keys filled via `scripts/translate_strings.py` using the public Google Translate web endpoint; re-runnable).
+- Desktop `renderer/ai.js` and web `ai.js` hold the offline recommender catalogue (generated from `AiRecommender.kt`); desktop and web AI dialogs use it. Desktop still opens DeepSeek in a child BrowserWindow; web opens chat.deepseek.com in a new tab.
+- GitHub repo description (Persian, WMT = Watch Movies Together), homepage and topics set via API; README has a Persian description, feature list and an all-versions download box.
+- Desktop version 1.1.1; release notes `win-v1.1.1.md`; Android notes `v2.0.1.md`.

@@ -103,7 +103,7 @@
     <string name="home_name_label">Your name</string>
     <string name="home_support_desc">Chat with us on Telegram (@famo2004)</string>
     <string name="home_support_title">Support</string>
-    <string name="home_watch_together">Watch Movie Together</string>
+    <string name="home_watch_together">Watch Movies Together</string>
     <string name="notif_channel_messages">Room messages</string>
     <string name="notif_channel_messages_desc">New chat messages from your room</string>
     <string name="notif_channel_screenshare">Screen sharing</string>

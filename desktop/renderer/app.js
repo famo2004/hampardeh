@@ -1013,7 +1013,68 @@
     toast('اتاق برای همه بسته شد.');
     leaveRoom();
   });
-  if ($('btn-ai')) $('btn-ai').addEventListener('click', () => wmt.openDeepSeek());
+  // AI film picker (offline recommender + in-app DeepSeek window)
+  const aiMy = new Set(JSON.parse(localStorage.getItem('wmt_ai_my') || '[]'));
+  const aiPartner = new Set(JSON.parse(localStorage.getItem('wmt_ai_partner') || '[]'));
+  function renderAiChips() {
+    const AI = window.WMTWebAI;
+    if (!AI) return;
+    const build = (el, set) => {
+      el.innerHTML = '';
+      for (const g of AI.GENRES) {
+        const b = document.createElement('button');
+        b.className = 'chip' + (set.has(g) ? ' on' : '');
+        b.textContent = AI.GENRE_FA[g] || g;
+        b.addEventListener('click', () => { if (set.has(g)) set.delete(g); else set.add(g); saveAi(); renderAiChips(); });
+        el.appendChild(b);
+      }
+    };
+    build($('ai-my-genres'), aiMy);
+    build($('ai-partner-genres'), aiPartner);
+  }
+  function saveAi() {
+    localStorage.setItem('wmt_ai_my', JSON.stringify(Array.from(aiMy)));
+    localStorage.setItem('wmt_ai_partner', JSON.stringify(Array.from(aiPartner)));
+    localStorage.setItem('wmt_ai_liked', $('ai-liked').value || '');
+  }
+  function runAiRecommend() {
+    const AI = window.WMTWebAI;
+    if (!AI) return;
+    saveAi();
+    const likedIds = AI.matchLikedIds($('ai-liked').value);
+    const recs = AI.recommend(aiMy, aiPartner, likedIds);
+    const box = $('ai-results');
+    box.innerHTML = '';
+    if (!recs.length) {
+      const d = document.createElement('div');
+      d.className = 'muted small';
+      d.textContent = 'چند ژانر انتخاب کن تا پیشنهاد بدهیم.';
+      box.appendChild(d);
+      return;
+    }
+    for (const r of recs) {
+      const m = r.movie;
+      const d = document.createElement('div');
+      d.className = 'ai-result';
+      const b = document.createElement('b');
+      b.textContent = m.title + ' (' + m.year + ')';
+      const sm = document.createElement('small');
+      sm.textContent = (m.type === 'series' ? 'سریال' : 'فیلم') + ' · ' + m.genres.map(g => AI.GENRE_FA[g] || g).join('، ');
+      const p2 = document.createElement('p');
+      p2.textContent = m.descFa;
+      d.appendChild(b); d.appendChild(sm); d.appendChild(p2);
+      box.appendChild(d);
+    }
+  }
+  if ($('btn-ai')) $('btn-ai').addEventListener('click', () => {
+    $('ai-liked').value = localStorage.getItem('wmt_ai_liked') || '';
+    $('ai-results').innerHTML = '';
+    renderAiChips();
+    showModal('dialog-ai', true);
+  });
+  if ($('ai-recommend')) $('ai-recommend').addEventListener('click', runAiRecommend);
+  if ($('ai-close')) $('ai-close').addEventListener('click', () => { saveAi(); showModal('dialog-ai', false); });
+  if ($('ai-deepseek')) $('ai-deepseek').addEventListener('click', () => wmt.openDeepSeek());
   async function doUpload(service) {
     const status = $('upload-status');
     status.textContent = 'انتخاب فایل...';
