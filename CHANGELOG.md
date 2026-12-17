@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.2.0] - 2026-12-17
+
+### Added
+- Horizontal swipe on the video: swipe right to go forward, swipe left to go backward, with a live time preview HUD; double-tap right/left still jumps ±10 s and vertical swipes on the right/left control volume/brightness.
+- Subtitles: detect and choose embedded subtitle tracks (including HLS/local files), turn subtitles off, or add an external SRT/VTT subtitle file from the phone. CC button in the player bar and "Subtitles" in the menu.
+- Film library ("upload"): copy a film from the phone into the app's private storage (persists across sessions), play it later without picking it again, delete saved films. In Wi-Fi/LAN rooms and in online rooms where everyone is on the same Wi-Fi/hotspot, the library film is served to everyone over local HTTP.
+- New app logo: blue/purple gradient adaptive icon with a film-frame + play mark, and a matching splash logo.
+- Microphone quick button directly in the room top bar.
+- Android instrumentation test for the main flow (home → create room → drawer → voice tab → back → join dialog → support → back) and an Emulator Test GitHub Actions workflow.
+
+### Changed
+- "Change film" now opens a source picker dialog: direct link, upload to library, or pick from the saved library.
+- Online rooms can now share a local film over the local network too (requires all members on the same Wi-Fi/hotspot).
+- Local file picker works in online rooms as well, not only in Wi-Fi mode.
+
 ## [1.1.0] - 2026-12-17
 
 ### Added

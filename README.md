@@ -14,7 +14,9 @@ WMT (Watch Movie Together) is an Android watch-party app for one to eight people
 - **Right-side room panel** – chat and voice/people live in a slide-out panel on the right. It is closed by default so the film gets the whole screen; the chat button shows an unread badge.
 - **Chat notifications** – notification permission is requested on first launch; new chat messages show a notification.
 - **Screen sharing** – share your phone screen with the room (foreground service with a Stop action, H.264 stream).
-- **Player gestures** – swipe up/down on the right side for volume, on the left side for brightness; double-tap right for +10 seconds, left for -10 seconds; tap to show/hide controls.
+- **Player gestures** – swipe right to go forward and swipe left to go backward (with a time preview HUD); swipe up/down on the right side for volume, on the left side for brightness; double-tap right for +10 seconds, left for -10 seconds; tap to show/hide controls.
+- **Subtitles** – choose an embedded subtitle track of the film, turn subtitles off, or add an external `.srt` / `.vtt` subtitle file from the phone (CC button on the player bar or Subtitles in the menu).
+- **Film library (upload in the app)** – "Change film" opens a source picker: paste a direct link, upload a film from the phone into the app's private storage (kept for next sessions, delete anytime), or choose a saved film. In Wi-Fi rooms and in online rooms where everyone shares the same Wi-Fi/hotspot, the film is served to everyone over local HTTP.
 - **Jump to time** – enter a time such as `12:34` or `1:05:20` (Persian digits accepted) to seek there.
 - **Offline Wi-Fi mode** – the host phone picks a video from storage and serves it on the local network to up to 7 guests with no internet connection; guests can also pick their own local copy of the film. Chat, voice and screen share work over the local network too.
 - **Support page** – a chat-style screen linked to Telegram `@famo2004`; it can open Telegram with your message pre-filled and can copy/send the last error report.
@@ -70,6 +72,9 @@ The release page includes `SHA256SUMS.txt` if you want to verify the download.
 - In Wi-Fi mode the host phone must keep the app open in the foreground (the screen may need to stay on) to serve the film.
 - If the host phone's local address is hidden by the system, the IP list may be empty; you can read the IP from the phone's Wi-Fi settings instead. Automatic discovery uses UDP broadcast and may not work on every network; typing the IP always works.
 - The brightness gesture changes the brightness of this app's window only and resets when you leave the room.
+- Saving a film in the library copies it into the app's private storage, using extra phone storage; the copy is removed when the app is uninstalled.
+- Sharing a local/library film inside an online room only works when all members are on the same Wi-Fi/hotspot. Watching a local film over the internet without uploading is not possible without a media server; use a direct link for that.
+- External subtitle files (SRT/VTT) are local to the phone that adds them; embedded subtitle tracks inside the film are available to everyone.
 - A message written on the Support page opens Telegram with the text; you still press Send in Telegram to deliver it to `@famo2004`. Replies arrive in your Telegram app, not inside WMT.
 - Background playback is not a goal; leaving the app can stop the session (screen sharing keeps running as a foreground service until stopped).
 
@@ -80,12 +85,12 @@ Releases are built and signed by GitHub Actions (`.github/workflows/release.yml`
 ## Tech stack
 
 - Kotlin 2.0.21, Jetpack Compose (BOM 2024.12.01), Material 3
-- AndroidX Media3 1.5.1 (ExoPlayer, HLS, PlayerView)
+- AndroidX Media3 1.5.1 (ExoPlayer, HLS, PlayerView, subtitles via SubtitleConfiguration and track selection)
 - OkHttp 4.12.0 with a small built-in MQTT-over-WebSocket client
 - MediaCodec / AudioRecord / AudioTrack for AAC voice streaming
 - MediaProjection + MediaCodec H.264 for screen sharing
 - Local HTTP video server with Range support and TCP/UDP LAN sync implemented with standard Java sockets
-- JUnit 4.13.2 for JVM unit tests
+- JUnit 4.13.2 for JVM unit tests, Compose UI Test + AndroidX Test Runner for the emulator UI test workflow (`.github/workflows/emulator.yml`)
 
 ## Credits
 

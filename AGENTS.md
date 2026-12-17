@@ -15,7 +15,7 @@
 4. Ask the user before each change batch; report after.
 
 ## Current state
-- Latest release: v1.1.0 (2026-12-17, tag `v1.1.0`). Previous: v1.0.0.
+- Latest release: v1.2.0 (2026-12-17, tag `v1.2.0`). Previous: v1.1.0, v1.0.0.
 - Testing status: compile gate + JVM unit tests + R8/signed dry-run pass in CI. The app has NOT been run on a real phone by the agent; user tests the APK on two phones.
 - Key backup given to user: yes (2026-12-17) — copies at `~/OpenCode/keys/hampardeh/` and `/sdcard/OpenCode/keys-backup/hampardeh/`.
 - Stack: Kotlin 2.0.21, Compose BOM 2024.12.01, AGP 8.7.3, Gradle 8.11.1, minSdk 26, targetSdk 35.
@@ -56,3 +56,9 @@
 - v1.1.0 batch (2026-12-17): blue/purple theme, screen share, voice chat, typing/mic pauses film, chat notifications + startup permission, chat closed by default, up to 8 people per room, pro UI redesign, investigate Create Room button, support page linked to Telegram @famo2004, right-side drawer for chat/voice, volume/brightness/double-tap gestures, jump to timestamp. All implemented in v1.1.0; runtime behavior still to be confirmed by user on real phones.
 - Support page currently opens Telegram with the text (no bot backend); replies stay in Telegram. If the user provides a bot token/backend later, in-app two-way support chat could be added.
 - Real-device testing checklist: create room (button), join with code, 3+ peers, voice both ways, typing pause, screen share, notifications, gestures, time jump, LAN host with 2+ guests, support/Telegram deep link.
+
+## v1.2.0 notes (2026-12-17)
+- Added horizontal swipe seek, subtitles (embedded track selection + external SRT/VTT via MediaItem.SubtitleConfiguration), persistent film library (`data/FilmLibrary.kt`, files in `filesDir/films`, metadata `films.json`), new adaptive gradient logo + splash layer, quick mic button in top bar.
+- Source picker dialog (`SourceDialog`) is used in all modes: direct link (online), upload to library, or pick saved film. Local films are served via `LanVideoServer` in online rooms too (URL built from first local IPv4); works only on the same Wi-Fi.
+- Test tags are in `ui/TestTags.kt`; Android UI test `app/src/androidTest/.../AppFlowTest.kt` + workflow `emulator.yml` (API 30 x86_64, uploads screenshots to artifact `emulator-shots`).
+- substring caveat: `player.trackSelectionParameters` selection changes are local only; external subtitle files are not shared to peers.

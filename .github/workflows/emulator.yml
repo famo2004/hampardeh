@@ -32,7 +32,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Build debug and test APKs
-        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest --build-cache --stacktrace
+        run: |
+          gradle :app:assembleDebug :app:assembleDebugAndroidTest --build-cache --stacktrace
+          find app/build/outputs -name '*.apk' -print || true
 
       - name: Run emulator and UI tests
         uses: reactivecircus/android-emulator-runner@v2
@@ -43,23 +45,7 @@ jobs:
           profile: pixel_4
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
-          script: |
-            set +e
-            mkdir -p shots
-            APK=$(ls app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null | head -1)
-            [ -z "$APK" ] && APK=$(ls app/build/outputs/apk/debug/*universal*.apk 2>/dev/null | head -1)
-            [ -z "$APK" ] && APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
-            echo "APK=$APK"
-            adb install -r "$APK"
-            adb logcat -c
-            gradle :app:connectedDebugAndroidTest --stacktrace
-            TEST_EXIT=$?
-            adb logcat -d -t 1500 > shots/logcat.txt
-            adb shell ls /sdcard/Android/data/com.famo2004.hampardeh/files/ > shots/files.txt 2>&1
-            for f in $(adb shell ls /sdcard/Android/data/com.famo2004.hampardeh/files/ 2>/dev/null | tr -d '\r'); do
-              adb pull "/sdcard/Android/data/com.famo2004.hampardeh/files/$f" "shots/$f" || true
-            done
-            exit $TEST_EXIT
+          script: bash scripts/emulator_test.sh
 
       - uses: actions/upload-artifact@v4
         if: always()
