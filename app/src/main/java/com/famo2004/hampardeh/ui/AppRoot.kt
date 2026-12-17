@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -67,13 +70,10 @@ fun AppRoot() {
         }
     }
 
-    CompositionLocalProvider(
-        LocalContext provides localizedContext,
-        LocalConfiguration provides config,
-        LocalLayoutDirection provides if (lang == "fa") LayoutDirection.Rtl else LayoutDirection.Ltr
-    ) {
+    var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+    val direction = if (lang == "fa") LayoutDirection.Rtl else LayoutDirection.Ltr
+    val content: @Composable () -> Unit = {
         AppTheme {
-            var screen by remember { mutableStateOf<Screen>(Screen.Home) }
             when (val current = screen) {
                 Screen.Home -> HomeScreen(
                     lang = lang,
@@ -95,5 +95,27 @@ fun AppRoot() {
                 )
             }
         }
+    }
+    // Replacing LocalContext with a configuration context hides the Activity from
+    // LocalActivityResultRegistryOwner / LocalOnBackPressedDispatcherOwner lookups,
+    // so those owners must be provided explicitly (otherwise every launcher/BackHandler
+    // inside the app throws "No ActivityResultRegistryOwner ...").
+    val activity = baseContext as? ComponentActivity
+    if (activity != null) {
+        CompositionLocalProvider(
+            LocalContext provides localizedContext,
+            LocalConfiguration provides config,
+            LocalLayoutDirection provides direction,
+            LocalActivityResultRegistryOwner provides activity,
+            LocalOnBackPressedDispatcherOwner provides activity,
+            content = content
+        )
+    } else {
+        CompositionLocalProvider(
+            LocalContext provides localizedContext,
+            LocalConfiguration provides config,
+            LocalLayoutDirection provides direction,
+            content = content
+        )
     }
 }

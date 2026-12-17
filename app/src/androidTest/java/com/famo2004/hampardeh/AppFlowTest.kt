@@ -26,6 +26,7 @@ class AppFlowTest {
 
     private fun advance(ms: Long = 300) {
         runCatching { rule.mainClock.advanceTimeBy(ms) }
+            .onFailure { Log.e("WMT_TEST", "advance failed", it) }
         Thread.sleep(60)
     }
 
@@ -55,7 +56,7 @@ class AppFlowTest {
             val inst = InstrumentationRegistry.getInstrumentation()
             val bitmap = inst.uiAutomation.takeScreenshot() ?: return@runCatching
             val ctx = inst.targetContext
-            val dir = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "").apply { mkdirs() }
+            val dir = File(ctx.getExternalMediaDirs().firstOrNull() ?: ctx.filesDir, "").apply { mkdirs() }
             FileOutputStream(File(dir, "$name.png")).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
             }
@@ -74,15 +75,12 @@ class AppFlowTest {
         rule.mainClock.autoAdvance = false
         waitForTag(TestTags.HOME_CREATE_ROOM)
         shot("02_home")
-        dumpTree("HOME")
         click(TestTags.HOME_CREATE_ROOM)
         advance(2500)
         shot("03_after_create")
-        dumpTree("AFTER_CREATE")
         waitForTag(TestTags.WATCH_SCREEN)
         advance(1500)
         shot("04_watch_room")
-        dumpTree("WATCH")
         click(TestTags.OPEN_CHAT)
         waitForTag(TestTags.DRAWER_CHAT_TAB)
         shot("05_drawer_chat")

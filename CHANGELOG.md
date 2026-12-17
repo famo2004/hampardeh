@@ -10,6 +10,10 @@
 - Microphone quick button directly in the room top bar.
 - Android instrumentation test for the main flow (home → create room → drawer → voice tab → back → join dialog → support → back) and an Emulator Test GitHub Actions workflow.
 
+### Fixed
+- Root cause of dead buttons / rooms not opening: replacing `LocalContext` with a configuration context hid the Activity from `LocalActivityResultRegistryOwner` / `LocalOnBackPressedDispatcherOwner`, so `rememberLauncherForActivityResult` and `BackHandler` threw an `IllegalStateException` and aborted the room screen. Both owners are now provided explicitly in `AppRoot`.
+- Emulator UI test workflow now runs via `scripts/emulator_test.sh` and saves screenshots to the app media directory.
+
 ### Changed
 - "Change film" now opens a source picker dialog: direct link, upload to library, or pick from the saved library.
 - Online rooms can now share a local film over the local network too (requires all members on the same Wi-Fi/hotspot).
