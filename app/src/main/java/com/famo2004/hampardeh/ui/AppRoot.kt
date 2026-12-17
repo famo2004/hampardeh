@@ -22,9 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.ContextCompat
-import com.famo2004.hampardeh.ui.ai.AiScreen
 import com.famo2004.hampardeh.ui.home.HomeScreen
-import com.famo2004.hampardeh.ui.support.SupportScreen
 import com.famo2004.hampardeh.ui.theme.AppTheme
 import com.famo2004.hampardeh.ui.watch.WatchConfig
 import com.famo2004.hampardeh.ui.watch.WatchScreen
@@ -33,9 +31,7 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 
 sealed interface Screen {
-    data object Home : Screen
-    data object Support : Screen
-    data object Ai : Screen
+    data object Tabs : Screen
     data class Watch(val config: WatchConfig) : Screen
 }
 
@@ -73,13 +69,32 @@ fun AppRoot() {
         }
     }
 
-    var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+    var screen by remember { mutableStateOf<Screen>(Screen.Tabs) }
+    var tab by remember { mutableStateOf(0) }
+    var tabHistory by remember { mutableStateOf(listOf<Int>()) }
     val direction = if (AppLanguages.isRtl(lang)) LayoutDirection.Rtl else LayoutDirection.Ltr
+    val selectTab: (Int) -> Unit = { next ->
+        if (next != tab) {
+            tabHistory = (tabHistory + tab).takeLast(20)
+            tab = next
+        }
+    }
+    val backInTabs: () -> Unit = {
+        if (tabHistory.isNotEmpty()) {
+            tab = tabHistory.last()
+            tabHistory = tabHistory.dropLast(1)
+        } else if (tab != 0) {
+            tab = 0
+        }
+    }
     val content: @Composable () -> Unit = {
         AppTheme {
             when (val current = screen) {
-                Screen.Home -> HomeScreen(
+                Screen.Tabs -> MainTabs(
                     lang = lang,
+                    tab = tab,
+                    onTabSelected = selectTab,
+                    onBack = backInTabs,
                     onSetLang = { next ->
                         prefs.edit().putString("lang", next).apply()
                         lang = next
@@ -92,15 +107,11 @@ fun AppRoot() {
                     onOpenWatch = { cfg ->
                         android.util.Log.i("WMT", "open watch mode=${cfg.mode}")
                         screen = Screen.Watch(cfg)
-                    },
-                    onOpenSupport = { screen = Screen.Support },
-                    onOpenAi = { screen = Screen.Ai }
+                    }
                 )
-                Screen.Support -> SupportScreen(onBack = { screen = Screen.Home })
-                Screen.Ai -> AiScreen(lang = lang, onBack = { screen = Screen.Home })
                 is Screen.Watch -> WatchScreen(
                     config = current.config,
-                    onLeave = { screen = Screen.Home }
+                    onLeave = { screen = Screen.Tabs }
                 )
             }
         }

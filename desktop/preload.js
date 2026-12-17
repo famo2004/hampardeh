@@ -23,5 +23,8 @@ contextBridge.exposeInMainWorld('wmt', {
   copyText: (text) => ipcRenderer.invoke('app:copy', text),
   openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),
   openDeepSeek: () => ipcRenderer.invoke('app:openDeepSeek'),
+  checkUpdate: () => ipcRenderer.invoke('app:checkUpdate'),
+  downloadUpdate: (url) => ipcRenderer.invoke('app:downloadUpdate', url),
+  onUpdateDownloaded: (cb) => ipcRenderer.on('update:downloaded', (_e, name) => cb(name)),
   getInfo: () => ipcRenderer.invoke('app:info')
 });

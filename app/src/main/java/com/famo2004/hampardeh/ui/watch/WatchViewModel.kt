@@ -99,6 +99,8 @@ data class ScreenShareUi(
 
 data class SubtitleTrackUi(val groupIndex: Int, val label: String, val selected: Boolean)
 
+data class PendingGuestUi(val id: String, val name: String)
+
 private data class ExternalSub(val uri: String, val mime: String, val name: String)
 
 data class WatchUiState(
@@ -131,7 +133,13 @@ data class WatchUiState(
     val uploadUrl: String? = null,
     val uploadError: Boolean = false,
     val subtitleSizeSp: Float = 18f,
-    val subtitleBgArgb: Int = 0xCC000000.toInt()
+    val subtitleBgArgb: Int = 0xCC000000.toInt(),
+    val subtitleOpacity: Float = 0.8f,
+    val subtitleTextArgb: Int = 0xFFFFFFFF.toInt(),
+    val subtitleBold: Boolean = false,
+    val approved: Boolean = true,
+    val joinRejected: Boolean = false,
+    val pendingGuests: List<PendingGuestUi> = emptyList()
 )
 
 class WatchViewModel(private val app: Application, val config: WatchConfig) {
@@ -163,7 +171,11 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         WatchUiState(
             participants = listOf(ParticipantUi(clientId, myName, isMe = true, isMaster = true, micOn = false, online = true)),
             subtitleSizeSp = prefs.getFloat("sub_size", 18f).coerceIn(10f, 40f),
-            subtitleBgArgb = prefs.getInt("sub_bg", 0xCC000000.toInt())
+            subtitleBgArgb = prefs.getInt("sub_bg", 0xCC000000.toInt()),
+            subtitleOpacity = prefs.getFloat("sub_opacity", 0.8f).coerceIn(0f, 1f),
+            subtitleTextArgb = prefs.getInt("sub_text", 0xFFFFFFFF.toInt()),
+            subtitleBold = prefs.getBoolean("sub_bold", false),
+            approved = isHost
         )
     )
     val ui: StateFlow<WatchUiState> = _ui.asStateFlow()
@@ -185,6 +197,11 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
 
     private val peers = LinkedHashMap<String, Peer>()
     private val blockedIds = HashSet<String>()
+    private val pending = LinkedHashMap<String, PendingPeer>()
+    private var joinHostId: String? = null
+    @Volatile private var approvedLocal = isHost
+
+    private class PendingPeer(val id: String, var name: String, var lastSeen: Long)
     @Volatile private var typingLocal = false
     @Volatile private var micLocal = false
     private var lastHelloAt = 0L
@@ -305,6 +322,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         .put("role", if (isHost) "host" else "guest")
         .put("mic", micLocal)
         .put("typing", typingLocal)
+        .put("pending", !approvedLocal)
 
     private fun send(json: JSONObject) {
         if (closed) return
@@ -443,8 +461,49 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         if (from in blockedIds) return
         val now = SystemClock.elapsedRealtime()
         val msgName = json.optString("name").trim()
+        if (!isHost) {
+            when (type) {
+                "join_pending" -> {
+                    if (joinHostId == null) joinHostId = from
+                    return
+                }
+                "join_ok" -> {
+                    if (joinHostId != null && joinHostId != from && peers[from] == null) return
+                    joinHostId = from
+                    if (!approvedLocal) {
+                        approvedLocal = true
+                        val hostName = msgName.ifBlank { app.getString(R.string.voice_badge_host) }
+                        if (!peers.containsKey(from)) {
+                            peers[from] = Peer(from, hostName, now)
+                        }
+                        send(buildHello())
+                        updateParticipantsUi()
+                        _ui.update { it.copy(approved = true, joinRejected = false) }
+                    }
+                    return
+                }
+                "join_reject" -> {
+                    _ui.update { it.copy(joinRejected = true, approved = false) }
+                    return
+                }
+            }
+            if (!approvedLocal) return
+        }
         var peer = peers[from]
         if (peer == null) {
+            if (isHost) {
+                val pend = pending[from]
+                if (pend == null) {
+                    val fallback = if (json.optString("role") == "host") app.getString(R.string.voice_badge_host) else app.getString(R.string.guest_name)
+                    pending[from] = PendingPeer(from, msgName.ifBlank { fallback }, now)
+                    send(JSONObject().put("t", "join_pending").put("to", from).put("name", myName).put("role", "host"))
+                    updatePendingUi()
+                } else {
+                    pend.lastSeen = now
+                    if (msgName.isNotBlank()) pend.name = msgName
+                }
+                return
+            }
             if (peers.size >= SyncPolicy.MAX_PARTICIPANTS - 1) {
                 blockedIds.add(from)
                 if (to.isEmpty()) {
@@ -643,6 +702,15 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                     .put("pos", player.currentPosition.coerceAtLeast(0L))
                     .put("playing", wantsToPlay())
             )
+        }
+        if (pending.isNotEmpty()) {
+            val itp = pending.values.iterator()
+            var pendChanged = false
+            while (itp.hasNext()) {
+                val p = itp.next()
+                if (now - p.lastSeen > 120_000L) { itp.remove(); pendChanged = true }
+            }
+            if (pendChanged) updatePendingUi()
         }
         val typingNow = peers.values.filter { it.typing && it.typingUntil > now }.map { it.name }
         if (typingNow != _ui.value.typingNames) _ui.update { it.copy(typingNames = typingNow) }
@@ -1303,6 +1371,35 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         }
     }
 
+    private fun updatePendingUi() {
+        _ui.update { it.copy(pendingGuests = pending.values.map { p -> PendingGuestUi(p.id, p.name) }) }
+    }
+
+    fun approveGuest(id: String) {
+        if (closed || !isHost) return
+        val p = pending.remove(id) ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (peers.size >= SyncPolicy.MAX_PARTICIPANTS - 1) {
+            send(JSONObject().put("t", "join_reject").put("to", id).put("name", myName))
+            updatePendingUi()
+            return
+        }
+        val peer = Peer(id, p.name.ifBlank { app.getString(R.string.guest_name) }, now)
+        peers[id] = peer
+        ChatNotifier.notifyMember(app, peer.name, true)
+        send(JSONObject().put("t", "join_ok").put("to", id).put("name", myName).put("role", "host"))
+        sendStateTo(id)
+        updatePendingUi()
+        updateParticipantsUi()
+    }
+
+    fun rejectGuest(id: String) {
+        if (closed || !isHost) return
+        pending.remove(id) ?: return
+        send(JSONObject().put("t", "join_reject").put("to", id).put("name", myName))
+        updatePendingUi()
+    }
+
     fun closeRoomForAll() {
         if (closed || !isHost) return
         runCatching { link?.send(JSONObject().put("t", "room_closed").put("from", clientId).put("name", myName)) }
@@ -1350,6 +1447,22 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     fun setSubtitleBg(argb: Int) {
         prefs.edit().putInt("sub_bg", argb).apply()
         _ui.update { it.copy(subtitleBgArgb = argb) }
+    }
+
+    fun setSubtitleOpacity(value: Float) {
+        val v = value.coerceIn(0f, 1f)
+        prefs.edit().putFloat("sub_opacity", v).apply()
+        _ui.update { it.copy(subtitleOpacity = v) }
+    }
+
+    fun setSubtitleTextColor(argb: Int) {
+        prefs.edit().putInt("sub_text", argb).apply()
+        _ui.update { it.copy(subtitleTextArgb = argb) }
+    }
+
+    fun setSubtitleBold(on: Boolean) {
+        prefs.edit().putBoolean("sub_bold", on).apply()
+        _ui.update { it.copy(subtitleBold = on) }
     }
 
     fun close() {

@@ -30,6 +30,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -75,6 +77,7 @@ import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
@@ -116,6 +119,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -199,6 +203,11 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
         onDispose { vm.close() }
     }
     val ui by vm.ui.collectAsStateWithLifecycle()
+    if (!vm.isHost && !ui.approved) {
+        BackHandler { onLeave() }
+        WaitingApprovalScreen(ui = ui, config = vm.config, onLeave = onLeave)
+        return
+    }
     val clipboard = LocalClipboardManager.current
     val mode = vm.config.mode
     val onlineMode = mode == WatchMode.ONLINE_HOST || mode == WatchMode.ONLINE_GUEST
@@ -215,8 +224,8 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
     var pendingPickForUpload by remember { mutableStateOf(false) }
     var uploadUri by remember { mutableStateOf<Uri?>(null) }
     var uploadName by remember { mutableStateOf("film.mp4") }
-    var uploadService by remember { mutableStateOf(FileUploader.SERVICE_TEMPSH) }
     var moreExpanded by remember { mutableStateOf(false) }
+    var pendingDismissed by remember { mutableStateOf(false) }
     var hud by remember { mutableStateOf<GestureHud?>(null) }
     var brightnessValue by remember { mutableFloatStateOf(-1f) }
 
@@ -375,6 +384,9 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
     LaunchedEffect(ui.roomFull) {
         if (ui.roomFull) controlsVisible = true
     }
+    LaunchedEffect(ui.pendingGuests.map { it.id }) {
+        if (ui.pendingGuests.isNotEmpty()) pendingDismissed = false
+    }
     DisposableEffect(Unit) {
         onDispose {
             val act = activity ?: return@onDispose
@@ -456,14 +468,24 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                 update = { pv ->
                     val sv = pv.subtitleView
                     if (sv != null) {
+                        val baseBg = ui.subtitleBgArgb
+                        val baseAlpha = android.graphics.Color.alpha(baseBg)
+                        val finalAlpha = ((baseAlpha / 255f) * ui.subtitleOpacity * 255f).toInt().coerceIn(0, 255)
+                        val bgColor = android.graphics.Color.argb(
+                            finalAlpha,
+                            android.graphics.Color.red(baseBg),
+                            android.graphics.Color.green(baseBg),
+                            android.graphics.Color.blue(baseBg)
+                        )
+                        val tf = if (ui.subtitleBold) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
                         sv.setStyle(
                             CaptionStyleCompat(
-                                ui.subtitleBgArgb,
-                                android.graphics.Color.WHITE,
+                                bgColor,
+                                ui.subtitleTextArgb,
                                 android.graphics.Color.TRANSPARENT,
                                 CaptionStyleCompat.EDGE_TYPE_OUTLINE,
                                 android.graphics.Color.BLACK,
-                                null
+                                tf
                             )
                         )
                         sv.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, ui.subtitleSizeSp)
@@ -594,6 +616,39 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
 
         }
 
+        // 6b. Prominent typing banner at the top (visible even when controls/chat are closed)
+        AnimatedVisibility(
+            visible = ui.typingNames.isNotEmpty(),
+            enter = fadeIn() + slideInVertically(initialOffsetY = { -it }),
+            exit = fadeOut() + slideOutVertically(targetOffsetY = { -it }),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 62.dp, start = 12.dp, end = 12.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = Color(0xFF7C3AED).copy(alpha = 0.94f),
+                contentColor = Color.White,
+                tonalElevation = 4.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.drawer_typing, ui.typingNames.joinToString("، ")),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
         // 7. Right-side side panel that shrinks the film instead of covering it
         AnimatedVisibility(
             visible = drawerOpen,
@@ -666,15 +721,13 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
         UploadDialog(
             ui = ui,
             fileName = if (uploadUri != null) uploadName else null,
-            service = uploadService,
-            onServiceChange = { uploadService = it },
             onPickFile = {
                 pendingPickForUpload = true
                 picker.launch(arrayOf("video/*"))
             },
             onStart = {
                 val u = uploadUri
-                if (u != null) vm.uploadFilmAndSetSource(u, uploadName, uploadService)
+                if (u != null) vm.uploadFilmAndSetSource(u, uploadName, FileUploader.SERVICE)
             },
             onCopy = { url -> copyText(url) },
             onOpenBot = openTelegramBot,
@@ -692,7 +745,10 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
             onAddFile = { subtitlePicker.launch(arrayOf("*/*")) },
             onRemoveExternal = vm::removeExternalSubtitle,
             onSetSize = vm::setSubtitleSize,
-            onSetBg = vm::setSubtitleBg
+            onSetBg = vm::setSubtitleBg,
+            onSetOpacity = vm::setSubtitleOpacity,
+            onSetTextColor = vm::setSubtitleTextColor,
+            onSetBold = vm::setSubtitleBold
         )
     }
     if (showUrlDialog) {
@@ -714,6 +770,63 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
             }
         )
     }
+    if (vm.isHost && ui.pendingGuests.isNotEmpty() && !pendingDismissed) {
+        PendingGuestsDialog(
+            guests = ui.pendingGuests,
+            onAllow = vm::approveGuest,
+            onReject = vm::rejectGuest,
+            onClose = { pendingDismissed = true }
+        )
+    }
+}
+
+@Composable
+private fun PendingGuestsDialog(
+    guests: List<PendingGuestUi>,
+    onAllow: (String) -> Unit,
+    onReject: (String) -> Unit,
+    onClose: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        shape = MaterialTheme.shapes.large,
+        title = { Text(stringResource(R.string.join_requests_title, guests.size)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                guests.forEach { g ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = g.name,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { onAllow(g.id) }) {
+                            Text(stringResource(R.string.join_allow), color = MaterialTheme.colorScheme.primary)
+                        }
+                        TextButton(onClick = { onReject(g.id) }) {
+                            Text(stringResource(R.string.join_reject), color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onClose) { Text(stringResource(R.string.join_requests_close)) }
+        }
+    )
 }
 
 // ------------------------------------------------------------------------------------------------ layers
@@ -2250,7 +2363,10 @@ private fun SubtitleDialog(
     onAddFile: () -> Unit,
     onRemoveExternal: () -> Unit,
     onSetSize: (Float) -> Unit,
-    onSetBg: (Int) -> Unit
+    onSetBg: (Int) -> Unit,
+    onSetOpacity: (Float) -> Unit,
+    onSetTextColor: (Int) -> Unit,
+    onSetBold: (Boolean) -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2377,6 +2493,74 @@ private fun SubtitleDialog(
                         }
                     }
                 }
+                Text(
+                    text = stringResource(R.string.subtitle_opacity) + "  " + (ui.subtitleOpacity * 100).toInt() + "٪",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Slider(
+                    value = ui.subtitleOpacity,
+                    onValueChange = { onSetOpacity(it) },
+                    valueRange = 0f..1f,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = stringResource(R.string.subtitle_text_color),
+                    style = MaterialTheme.typography.labelMedium
+                )
+                val textOptions = listOf(
+                    0xFFFFFFFF.toInt() to R.string.subtitle_color_white,
+                    0xFFFFFF00.toInt() to R.string.subtitle_color_yellow,
+                    0xFF22D3EE.toInt() to R.string.subtitle_color_cyan,
+                    0xFF4ADE80.toInt() to R.string.subtitle_color_green,
+                    0xFFFB923C.toInt() to R.string.subtitle_color_orange,
+                    0xFFF472B6.toInt() to R.string.subtitle_color_pink
+                )
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    textOptions.forEach { (argb, labelRes) ->
+                        val selectedColor = ui.subtitleTextArgb == argb
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (selectedColor) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            contentColor = if (selectedColor) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable { onSetTextColor(argb) }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(12.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(argb))
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(labelRes),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.subtitle_bold),
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(checked = ui.subtitleBold, onCheckedChange = { onSetBold(it) })
+                }
             }
         },
         confirmButton = {
@@ -2390,8 +2574,6 @@ private fun SubtitleDialog(
 private fun UploadDialog(
     ui: WatchUiState,
     fileName: String?,
-    service: String,
-    onServiceChange: (String) -> Unit,
     onPickFile: () -> Unit,
     onStart: () -> Unit,
     onCopy: (String) -> Unit,
@@ -2420,30 +2602,21 @@ private fun UploadDialog(
                     modifier = Modifier.fillMaxWidth(),
                     height = 46.dp
                 )
-                Text(
-                    text = stringResource(R.string.upload_service_label),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                listOf(FileUploader.SERVICE_TEMPSH, FileUploader.SERVICE_TMPFILES).forEach { svc ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                            .clickable(enabled = !ui.uploadBusy) { onServiceChange(svc) }
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(selected = service == svc, onClick = { onServiceChange(svc) }, enabled = !ui.uploadBusy)
-                        Column(Modifier.weight(1f)) {
-                            Text(svc, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                text = stringResource(if (svc == FileUploader.SERVICE_TEMPSH) R.string.upload_tempsh_note else R.string.upload_tmpfiles_note),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        Text(
+                            text = FileUploader.SERVICE,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = stringResource(R.string.upload_pomf_note),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
                 if (ui.uploadBusy) {

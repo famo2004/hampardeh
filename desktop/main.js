@@ -135,12 +135,11 @@ function uploadToHost(filePath, service) {
     const boundary = '----WMT' + crypto.randomBytes(8).toString('hex');
     const safeName = path.basename(filePath).replace(/"/g, '');
     const header = Buffer.from(
-      `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${safeName}"\r\n` +
+      `--${boundary}\r\nContent-Disposition: form-data; name="files[]"; filename="${safeName}"\r\n` +
       `Content-Type: application/octet-stream\r\n\r\n`, 'utf8');
     const footer = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8');
     const total = header.length + stat.size + footer.length;
-    const isTmpfiles = service === 'tmpfiles.org';
-    const url = isTmpfiles ? 'https://tmpfiles.org/api/v1/upload' : 'https://temp.sh/upload';
+    const url = 'https://pomf2.lain.la/upload.php';
     const req = https.request(url, {
       method: 'POST',
       headers: {
@@ -157,18 +156,12 @@ function uploadToHost(filePath, service) {
           resolve({ ok: false, error: 'HTTP ' + res.statusCode });
           return;
         }
-        if (isTmpfiles) {
-          try {
-            const j = JSON.parse(text);
-            const raw = (j && j.data && j.data.url) || '';
-            if (!raw) { resolve({ ok: false, error: 'no url' }); return; }
-            resolve({ ok: true, url: raw.replace('tmpfiles.org/', 'tmpfiles.org/dl/'), service });
-          } catch (e) { resolve({ ok: false, error: 'bad response' }); }
-        } else {
-          const line = text.split(/\r?\n/).find(l => /^https?:\/\//.test(l.trim()));
-          if (line) resolve({ ok: true, url: line.trim(), service });
-          else resolve({ ok: false, error: 'no url' });
-        }
+        try {
+          const j = JSON.parse(text);
+          const raw = (j && j.files && j.files[0] && j.files[0].url) || '';
+          if (!raw) { resolve({ ok: false, error: 'no url' }); return; }
+          resolve({ ok: true, url: raw, service: 'pomf2.lain.la' });
+        } catch (e) { resolve({ ok: false, error: 'bad response' }); }
       });
     });
     req.on('error', (e) => resolve({ ok: false, error: String(e.message || e) }));
@@ -197,10 +190,99 @@ ipcMain.handle('upload:file', async (_e, service) => {
   return Object.assign({ canceled: false }, result);
 });
 
+const WMT_ANDROID_VERSION = '2.0.2';
+
+function isNewerVersion(remote, current) {
+  const r = String(remote || '0.0.0').split('.').map(x => parseInt(x, 10) || 0);
+  const c = String(current || '0.0.0').split('.').map(x => parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(r.length, c.length); i++) {
+    const rv = r[i] || 0, cv = c[i] || 0;
+    if (rv !== cv) return rv > cv;
+  }
+  return false;
+}
+
+function httpsGetJson(url) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, {
+      headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'WMT-Desktop' }
+    }, (res) => {
+      if (res.statusCode < 200 || res.statusCode >= 300) { res.resume(); reject(new Error('HTTP ' + res.statusCode)); return; }
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => {
+        try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
+        catch (e) { reject(e); }
+      });
+    });
+    req.on('error', reject);
+    req.setTimeout(15000, () => req.destroy(new Error('timeout')));
+  });
+}
+
+ipcMain.handle('app:checkUpdate', async () => {
+  try {
+    const releases = await httpsGetJson('https://api.github.com/repos/famo2004/wmt/releases?per_page=30');
+    let androidVer = '0.0.0', androidTag = '', apkUrl = null;
+    let winVer = '0.0.0', winTag = '', winUrl = null;
+    for (const rel of (Array.isArray(releases) ? releases : [])) {
+      if (!rel || rel.draft) continue;
+      const tag = rel.tag || '';
+      const assets = Array.isArray(rel.assets) ? rel.assets : [];
+      let firstApk = null, universalApk = null, firstExe = null;
+      for (const a of assets) {
+        const name = String(a.name || '').toLowerCase();
+        const url = a.browser_download_url || '';
+        if (name.endsWith('.apk')) { if (!firstApk) firstApk = url; if (name.includes('universal')) universalApk = url; }
+        if (name.endsWith('.exe') && !firstExe) firstExe = url;
+      }
+      const am = /^v(\d+\.\d+\.\d+)$/.exec(tag);
+      if (am && (universalApk || firstApk) && isNewerVersion(am[1], androidVer)) {
+        androidVer = am[1]; androidTag = tag; apkUrl = universalApk || firstApk;
+      }
+      const wm = /^win-v(\d+\.\d+\.\d+)$/.exec(tag);
+      if (wm && firstExe && isNewerVersion(wm[1], winVer)) {
+        winVer = wm[1]; winTag = tag; winUrl = firstExe;
+      }
+    }
+    const curWin = app.getVersion();
+    const updateAvailable = isNewerVersion(androidVer, WMT_ANDROID_VERSION) || isNewerVersion(winVer, curWin);
+    return {
+      updateAvailable, androidVersion: androidVer, androidTag, apkUrl,
+      windowsVersion: winVer, windowsTag: winTag, windowsUrl: winUrl,
+      webUrl: 'https://famo2004.github.io/wmt/'
+    };
+  } catch (e) {
+    return { updateAvailable: false, error: String(e.message || e) };
+  }
+});
+
+ipcMain.handle('app:downloadUpdate', async (_e, url) => {
+  try {
+    if (!url) return false;
+    win.webContents.downloadURL(String(url));
+    return true;
+  } catch (_) { return false; }
+});
+
 app.whenReady().then(() => {
   try { app.setAppUserModelId('com.famo2004.wmt.desktop'); } catch (_) {}
   initLibrary();
   createWindow();
+  try {
+    win.webContents.session.on('will-download', (_ev, item) => {
+      try {
+        const dir = app.getPath('downloads');
+        item.setSavePath(path.join(dir, item.getFilename()));
+        item.once('done', (_e, state) => {
+          if (state === 'completed') {
+            try { if (Notification.isSupported()) new Notification({ title: 'WMT', body: 'Download complete: ' + item.getFilename() }).show(); } catch (_) {}
+            sendToRenderer('update:downloaded', item.getFilename());
+          }
+        });
+      } catch (_) {}
+    });
+  } catch (_) {}
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

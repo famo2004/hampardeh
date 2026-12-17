@@ -9,14 +9,18 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.NoiseSuppressor
 import android.os.Handler
 import android.os.HandlerThread
 import java.nio.ByteBuffer
 
 /**
  * Live voice chat over the room transport.
- * - Capture: AudioRecord (16 kHz mono PCM16) -> MediaCodec AAC-LC encoder (~32 ms frames).
- * - Playback: one MediaCodec AAC decoder + AudioTrack per remote speaker.
+ * - Capture: AudioRecord (48 kHz mono PCM16, voice-communication source with echo/noise reduction)
+ *   -> MediaCodec AAC-LC encoder (1024-sample frames, ~21 ms at 48 kbps) for low delay.
+ * - Playback: one MediaCodec AAC decoder + low-latency AudioTrack per remote speaker, non-blocking writes
+ *   so a slow speaker never delays other voices or the network loop.
  * Callbacks onConfig/onFrame/onCaptureStopped/onError are called from background threads.
  */
 class VoiceChat(
@@ -26,9 +30,10 @@ class VoiceChat(
     private val onError: (String) -> Unit
 ) {
     companion object {
-        const val SAMPLE_RATE = 16000
-        const val CHUNK_SAMPLES = 512 // 32 ms
-        const val FRAME_US = 32_000L
+        const val SAMPLE_RATE = 48000
+        const val CHUNK_SAMPLES = 1024 // 21.3 ms (one AAC-LC frame)
+        const val FRAME_US = 21_333L
+        const val BIT_RATE = 48000
     }
 
     private val rxThread = HandlerThread("wmt-voice-rx").apply { start() }
@@ -107,6 +112,8 @@ class VoiceChat(
         var record: AudioRecord? = null
         var encoder: MediaCodec? = null
         var initialized = false
+        var aec: AcousticEchoCanceler? = null
+        var ns: NoiseSuppressor? = null
         try {
             val minBuf = AudioRecord.getMinBufferSize(
                 SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
@@ -115,23 +122,32 @@ class VoiceChat(
                 onError("audio init failed")
                 return
             }
-            val rec = AudioRecord(
-                MediaRecorder.AudioSource.MIC,
+            fun openRecord(source: Int): AudioRecord = AudioRecord(
+                source,
                 SAMPLE_RATE,
                 AudioFormat.CHANNEL_IN_MONO,
                 AudioFormat.ENCODING_PCM_16BIT,
                 maxOf(minBuf * 2, 8192)
             )
+            var rec = openRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
+            if (rec.state != AudioRecord.STATE_INITIALIZED) {
+                runCatching { rec.release() }
+                rec = openRecord(MediaRecorder.AudioSource.MIC)
+            }
             if (rec.state != AudioRecord.STATE_INITIALIZED) {
                 rec.release()
                 onError("microphone unavailable")
                 return
             }
             record = rec
+            aec = if (AcousticEchoCanceler.isAvailable()) runCatching { AcousticEchoCanceler.create(rec.audioSessionId) }.getOrNull() else null
+            runCatching { aec?.enabled = true }
+            ns = if (NoiseSuppressor.isAvailable()) runCatching { NoiseSuppressor.create(rec.audioSessionId) }.getOrNull() else null
+            runCatching { ns?.enabled = true }
             val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, SAMPLE_RATE, 1).apply {
                 setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
-                setInteger(MediaFormat.KEY_BIT_RATE, 32000)
-                setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 8192)
+                setInteger(MediaFormat.KEY_BIT_RATE, BIT_RATE)
+                setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384)
             }
             val enc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
             enc.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
@@ -193,6 +209,10 @@ class VoiceChat(
             if (!released && micActive) onError(e.message ?: "voice capture error")
         } finally {
             micActive = false
+            runCatching { aec?.release() }
+            runCatching { ns?.release() }
+            aec = null
+            ns = null
             runCatching { record?.stop() }
             runCatching { record?.release() }
             runCatching { encoder?.stop() }
@@ -275,8 +295,9 @@ class VoiceChat(
                             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                             .build()
                     )
-                    .setBufferSizeInBytes(maxOf(minBuf * 2, 8192))
+                    .setBufferSizeInBytes(maxOf(minBuf, 4096))
                     .setTransferMode(AudioTrack.MODE_STREAM)
+                    .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
                     .build()
                 tr.play()
                 if (muted) tr.setVolume(0f)
@@ -294,6 +315,27 @@ class VoiceChat(
             val dec = decoder ?: return
             val tr = track ?: return
             try {
+                val info = MediaCodec.BufferInfo()
+                fun drain() {
+                    while (true) {
+                        val outIdx = dec.dequeueOutputBuffer(info, 0)
+                        if (outIdx == MediaCodec.INFO_TRY_AGAIN_LATER) break
+                        if (outIdx < 0) continue
+                        if (info.size > 0) {
+                            val outBuf = dec.getOutputBuffer(outIdx)
+                            if (outBuf != null) {
+                                outBuf.position(info.offset)
+                                outBuf.limit(info.offset + info.size)
+                                val pcm = ByteArray(info.size)
+                                outBuf.get(pcm)
+                                // Non-blocking write: if the buffer is full, skip rather than build up delay.
+                                runCatching { tr.write(pcm, 0, pcm.size, AudioTrack.WRITE_NON_BLOCKING) }
+                            }
+                        }
+                        dec.releaseOutputBuffer(outIdx, false)
+                    }
+                }
+                drain()
                 val inIdx = dec.dequeueInputBuffer(0)
                 if (inIdx >= 0) {
                     val buf = dec.getInputBuffer(inIdx)
@@ -307,23 +349,7 @@ class VoiceChat(
                         dec.queueInputBuffer(inIdx, 0, 0, 0, 0)
                     }
                 }
-                val info = MediaCodec.BufferInfo()
-                while (true) {
-                    val outIdx = dec.dequeueOutputBuffer(info, 0)
-                    if (outIdx == MediaCodec.INFO_TRY_AGAIN_LATER) break
-                    if (outIdx < 0) continue
-                    if (info.size > 0) {
-                        val outBuf = dec.getOutputBuffer(outIdx)
-                        if (outBuf != null) {
-                            outBuf.position(info.offset)
-                            outBuf.limit(info.offset + info.size)
-                            val pcm = ByteArray(info.size)
-                            outBuf.get(pcm)
-                            runCatching { tr.write(pcm, 0, pcm.size) }
-                        }
-                    }
-                    dec.releaseOutputBuffer(outIdx, false)
-                }
+                drain()
             } catch (e: Exception) {
                 errorSink(e.message ?: "voice decode error")
                 release()

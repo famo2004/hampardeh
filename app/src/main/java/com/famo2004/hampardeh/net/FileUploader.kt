@@ -7,21 +7,19 @@ import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
-import okhttp3.RequestBody.Companion.toRequestBody
 import okio.BufferedSink
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 /**
- * Uploads a phone film to a free anonymous host and returns a direct playback link.
- * Supported services (both reachable from Iran without an account):
- *  - temp.sh  : multipart POST https://temp.sh/upload, files up to 4 GB, expire after 3 days.
- *  - tmpfiles.org : multipart POST https://tmpfiles.org/api/v1/upload, smaller files.
- * pixeldrain needs an account/API key, so it is offered through the Telegram bot hand-off.
+ * Uploads a phone film to a free anonymous host and returns a DIRECT playback link.
+ * pomf2.lain.la is reachable without an account and serves real files with Range/seek support
+ * (Content-Type video/mp4), so ExoPlayer/desktop/web can all play it directly. Limit ~1 GiB.
+ * (temp.sh / tmpfiles.org return HTML pages instead of direct video files, so they were removed.)
  */
 object FileUploader {
-    const val SERVICE_TEMPSH = "temp.sh"
-    const val SERVICE_TMPFILES = "tmpfiles.org"
+    const val SERVICE = "pomf2.lain.la"
+    private const val UPLOAD_URL = "https://pomf2.lain.la/upload.php"
 
     data class UploadResult(val url: String, val service: String)
 
@@ -37,12 +35,12 @@ object FileUploader {
         context: Context,
         uri: Uri,
         name: String,
-        service: String,
+        service: String = SERVICE,
         onProgress: (Float) -> Unit = {},
         onResult: (Result<UploadResult>) -> Unit
     ) {
         Thread {
-            val result = runCatching { doUpload(context, uri, name, service, onProgress) }
+            val result = runCatching { doUpload(context, uri, name, onProgress) }
             onResult(result)
         }.start()
     }
@@ -51,7 +49,6 @@ object FileUploader {
         context: Context,
         uri: Uri,
         name: String,
-        service: String,
         onProgress: (Float) -> Unit
     ): UploadResult {
         val resolver = context.applicationContext.contentResolver
@@ -61,29 +58,23 @@ object FileUploader {
         val body = ProgressUriBody(resolver, uri, mime.toMediaType(), size, onProgress)
         val multipart = MultipartBody.Builder()
             .setType(MultipartBody.FORM)
-            .addFormDataPart("file", safeName, body)
+            .addFormDataPart("files[]", safeName, body)
             .build()
-        return if (service == SERVICE_TMPFILES) {
-            val req = Request.Builder().url("https://tmpfiles.org/api/v1/upload").post(multipart).build()
-            client.newCall(req).execute().use { resp ->
-                val text = resp.body?.string().orEmpty()
-                if (!resp.isSuccessful) error("HTTP ${resp.code}")
-                val json = JSONObject(text)
-                val raw = json.optJSONObject("data")?.optString("url").orEmpty()
-                if (raw.isBlank()) error("tmpfiles: no url")
-                // API returns https://tmpfiles.org/123/file.mp4; direct download link needs /dl/.
-                val direct = raw.replace("tmpfiles.org/", "tmpfiles.org/dl/")
-                UploadResult(direct, service)
-            }
-        } else {
-            val req = Request.Builder().url("https://temp.sh/upload").post(multipart).build()
-            client.newCall(req).execute().use { resp ->
-                val text = resp.body?.string().orEmpty().trim()
-                if (!resp.isSuccessful) error("HTTP ${resp.code}")
-                val url = text.lines().firstOrNull { it.startsWith("http://") || it.startsWith("https://") }?.trim()
-                    ?: error("temp.sh: no url")
-                UploadResult(url, service)
-            }
+        val req = Request.Builder()
+            .url(UPLOAD_URL)
+            .header("User-Agent", "WMT-Android")
+            .header("Accept", "application/json")
+            .post(multipart)
+            .build()
+        client.newCall(req).execute().use { resp ->
+            val text = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            val json = JSONObject(text)
+            if (!json.optBoolean("success", true)) error("upload rejected")
+            val files = json.optJSONArray("files")
+            val url = files?.optJSONObject(0)?.optString("url").orEmpty()
+            if (url.isBlank()) error("pomf2: no url")
+            return UploadResult(url, SERVICE)
         }
     }
 
@@ -113,7 +104,7 @@ object FileUploader {
                     if (n <= 0) break
                     sink.write(buf, 0, n)
                     done += n
-                    if (total > 0 && done - lastEmit > total / 100 || done - lastEmit > 512 * 1024) {
+                    if (total > 0 && (done - lastEmit > total / 100 || done - lastEmit > 512 * 1024)) {
                         lastEmit = done
                         onProgress((done.toFloat() / total.toFloat()).coerceIn(0f, 1f))
                     }

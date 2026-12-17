@@ -2,6 +2,7 @@ package com.famo2004.hampardeh.ui.home
 
 import android.content.Context
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -29,7 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.History
@@ -37,7 +37,7 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SupportAgent
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
@@ -53,6 +53,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,6 +89,8 @@ import com.famo2004.hampardeh.ui.theme.BrandCyan
 import com.famo2004.hampardeh.ui.theme.brandGradient
 import com.famo2004.hampardeh.ui.watch.WatchConfig
 import com.famo2004.hampardeh.ui.watch.WatchMode
+import com.famo2004.hampardeh.update.UpdateChecker
+import com.famo2004.hampardeh.update.UpdateInfo
 import com.famo2004.hampardeh.util.AppLanguages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -98,9 +101,7 @@ fun HomeScreen(
     lang: String,
     onSetLang: (String) -> Unit,
     onToggleLang: () -> Unit,
-    onOpenWatch: (WatchConfig) -> Unit,
-    onOpenSupport: () -> Unit,
-    onOpenAi: () -> Unit
+    onOpenWatch: (WatchConfig) -> Unit
 ) {
     val context = LocalContext.current
     val prefs = remember(context) {
@@ -113,6 +114,41 @@ fun HomeScreen(
     var showJoinLan by remember { mutableStateOf(false) }
     var showLangDialog by remember { mutableStateOf(false) }
     var recent by remember { mutableStateOf(RoomHistory.load(context)) }
+    val currentVersion = remember(context) { UpdateChecker.currentVersion(context) }
+    var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
+    var checkingUpdate by remember { mutableStateOf(false) }
+    val updateScope = rememberCoroutineScope()
+    val updateAvailable = updateInfo != null && UpdateChecker.isNewer(updateInfo!!.androidVersion, currentVersion)
+    val handleUpdateInfo: (UpdateInfo?, Boolean) -> Unit = { info, manual ->
+        if (info == null) {
+            if (manual) Toast.makeText(context, R.string.update_check_failed, Toast.LENGTH_SHORT).show()
+        } else {
+            val newer = UpdateChecker.isNewer(info.androidVersion, currentVersion)
+            if (newer) {
+                updateInfo = info
+                runCatching { UpdateChecker.notifyIfNeeded(context, info) }
+                val dismissed = prefs.getString("update_dialog_dismissed", "")
+                if (dismissed != info.androidTag || manual) showUpdateDialog = true
+            } else if (manual) {
+                Toast.makeText(context, R.string.update_up_to_date, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        val info = withContext(Dispatchers.IO) { runCatching { UpdateChecker.fetch() }.getOrNull() }
+        handleUpdateInfo(info, false)
+    }
+    val checkForUpdates: () -> Unit = {
+        if (!checkingUpdate) {
+            checkingUpdate = true
+            updateScope.launch {
+                val info = withContext(Dispatchers.IO) { runCatching { UpdateChecker.fetch() }.getOrNull() }
+                checkingUpdate = false
+                handleUpdateInfo(info, true)
+            }
+        }
+    }
     val hasName: () -> Boolean = {
         if (name.trim().isEmpty()) {
             nameError = true
@@ -227,6 +263,66 @@ fun HomeScreen(
                         alpha = 0.18f,
                         modifier = Modifier.align(Alignment.CenterEnd).size(120.dp)
                     )
+                }
+
+                // Update card
+                if (updateAvailable) {
+                    val info = updateInfo!!
+                    SoftCard {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconBadge(Icons.Rounded.SystemUpdate, MaterialTheme.colorScheme.primary, size = 40.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.update_available_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = stringResource(R.string.update_available_text, info.androidVersion),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        GradientButton(
+                            text = stringResource(R.string.update_download_apk),
+                            onClick = { UpdateChecker.downloadApk(context, info) },
+                            icon = Icons.Rounded.SystemUpdate,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            val winUrl = info.windowsUrl
+                            if (!winUrl.isNullOrBlank()) {
+                                OutlinedButton(
+                                    onClick = { UpdateChecker.openUrl(context, winUrl) },
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.weight(1f).heightIn(min = 46.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.update_download_windows),
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = { UpdateChecker.openUrl(context, info.webUrl) },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 46.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.update_download_web),
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // Name card
@@ -451,56 +547,26 @@ fun HomeScreen(
                     }
                 }
 
-                // AI film picker card
-                SoftCard(onClick = onOpenAi, modifier = Modifier.testTag(TestTags.HOME_AI)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconBadge(Icons.Rounded.AutoAwesome, MaterialTheme.colorScheme.tertiary)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.home_ai_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = stringResource(R.string.home_ai_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                OutlinedButton(
+                    onClick = checkForUpdates,
+                    enabled = !checkingUpdate,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp).testTag(TestTags.HOME_CHECK_UPDATE)
+                ) {
+                    if (checkingUpdate) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                    } else {
+                        Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
                     }
+                    Text(
+                        text = stringResource(R.string.update_check),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center
+                    )
                 }
-
-                // Support card
-                SoftCard(onClick = onOpenSupport, modifier = Modifier.testTag(TestTags.HOME_SUPPORT)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconBadge(Icons.Rounded.SupportAgent, MaterialTheme.colorScheme.secondary)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.home_support_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = stringResource(R.string.home_support_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
                 Spacer(Modifier.height(6.dp))
             }
         }
@@ -542,6 +608,61 @@ fun HomeScreen(
                 if (hasName()) {
                     openWatch(cfg.copy(displayName = name.trim()))
                 }
+            }
+        )
+    }
+    if (showUpdateDialog && updateInfo != null) {
+        val info = updateInfo!!
+        val dismissUpdate: () -> Unit = {
+            showUpdateDialog = false
+            prefs.edit().putString("update_dialog_dismissed", info.androidTag).apply()
+        }
+        AlertDialog(
+            onDismissRequest = dismissUpdate,
+            shape = MaterialTheme.shapes.large,
+            title = { Text(stringResource(R.string.update_available_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.update_available_text, info.androidVersion))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        val winUrl = info.windowsUrl
+                        if (!winUrl.isNullOrBlank()) {
+                            OutlinedButton(
+                                onClick = { UpdateChecker.openUrl(context, winUrl) },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.update_download_windows),
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = { UpdateChecker.openUrl(context, info.webUrl) },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.update_download_web),
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    dismissUpdate()
+                    UpdateChecker.downloadApk(context, info)
+                }) { Text(stringResource(R.string.update_download_apk)) }
+            },
+            dismissButton = {
+                TextButton(onClick = dismissUpdate) { Text(stringResource(R.string.update_later)) }
             }
         )
     }
