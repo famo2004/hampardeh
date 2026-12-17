@@ -135,7 +135,10 @@ jobs:
               if [ -f "$SRC/app-${abi}-release.apk" ]; then cp "$SRC/app-${abi}-release.apk" "$OUT/${NAME}-${abi}.apk"; fi
             done
           fi
-          ( cd "$OUT" && sha256sum ./*.apk | sed 's# \./# #' > SHA256SUMS.txt )
+          : > "$OUT/SHA256SUMS.txt"
+          for f in "$OUT"/*.apk; do
+            echo "$(sha256sum "$f" | cut -d' ' -f1)  $(basename "$f")" >> "$OUT/SHA256SUMS.txt"
+          done
           {
             cat ".github/release-notes/${TAG}.md"
             echo
