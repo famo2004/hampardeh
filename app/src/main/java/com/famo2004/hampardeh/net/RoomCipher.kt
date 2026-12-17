@@ -1,8 +1,8 @@
 package com.famo2004.hampardeh.net
 
-import android.util.Base64
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -47,11 +47,11 @@ class RoomCipher(code: String) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
         val ct = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
-        return Base64.encodeToString(iv + ct, Base64.NO_WRAP)
+        return Base64.getEncoder().withoutPadding().encodeToString(iv + ct)
     }
 
     fun decrypt(encoded: String): String? = try {
-        val all = Base64.decode(encoded, Base64.NO_WRAP)
+        val all = Base64.getDecoder().decode(encoded)
         if (all.size < 13) {
             null
         } else {

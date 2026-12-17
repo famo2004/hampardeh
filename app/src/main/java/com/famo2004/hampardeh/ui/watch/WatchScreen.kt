@@ -1,16 +1,36 @@
 package com.famo2004.hampardeh.ui.watch
 
+import android.Manifest
 import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
+import android.graphics.SurfaceTexture
+import android.media.AudioManager
+import android.media.projection.MediaProjectionManager
+import android.os.SystemClock
+import android.provider.Settings
+import android.view.Surface
+import android.view.TextureView
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,74 +38,102 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MicOff
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.ScreenShare
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.StopScreenShare
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,47 +141,121 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.famo2004.hampardeh.R
 import com.famo2004.hampardeh.net.RoomCodes
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.famo2004.hampardeh.screenshare.ScreenShareService
+import com.famo2004.hampardeh.ui.components.GradientButton
+import com.famo2004.hampardeh.ui.components.IconBadge
+import com.famo2004.hampardeh.ui.theme.brandGradient
+import com.famo2004.hampardeh.util.formatTimeMs
+import com.famo2004.hampardeh.util.parseTimestampToMs
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class GestureKind { Volume, Brightness }
+private data class GestureHud(val kind: GestureKind, val value: Float)
+
 @Composable
 fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
     val activity = remember(view) { view.context.findActivity() }
     val app = remember(context) { context.applicationContext as Application }
-    val vm = remember(config) { WatchViewModel(app, config) }
+    val vmResult = remember(config) { runCatching { WatchViewModel(app, config) } }
+    val vm = vmResult.getOrNull()
+    if (vm == null) {
+        WatchInitError(onLeave, vmResult.exceptionOrNull()?.message)
+        return
+    }
     DisposableEffect(vm) {
         onDispose { vm.close() }
     }
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val clipboard = LocalClipboardManager.current
+    val mode = vm.config.mode
+    val onlineMode = mode == WatchMode.ONLINE_HOST || mode == WatchMode.ONLINE_GUEST
 
+    var drawerOpen by remember { mutableStateOf(false) }
+    var drawerTab by remember { mutableStateOf(0) }
+    var controlsVisible by remember { mutableStateOf(true) }
     var fullscreen by remember { mutableStateOf(false) }
     var showUrlDialog by remember { mutableStateOf(false) }
+    var showTimeDialog by remember { mutableStateOf(false) }
+    var moreExpanded by remember { mutableStateOf(false) }
+    var hud by remember { mutableStateOf<GestureHud?>(null) }
+    var brightnessValue by remember { mutableFloatStateOf(-1f) }
+
+    fun toast(text: String) {
+        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.onLocalFilePicked(uri)
     }
     val launchFilePicker: () -> Unit = { picker.launch(arrayOf("video/*")) }
 
-    FullscreenEffect(fullscreen)
-    BackHandler {
-        if (fullscreen) fullscreen = false else onLeave()
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) vm.setMicOn(true)
+        else Toast.makeText(context, R.string.voice_mic_denied, Toast.LENGTH_LONG).show()
+    }
+    val projectionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val data = result.data
+        if (result.resultCode == Activity.RESULT_OK && data != null) {
+            runCatching { ScreenShareService.start(context, result.resultCode, data) }
+                .onFailure { Toast.makeText(context, R.string.share_screen_error, Toast.LENGTH_LONG).show() }
+        }
     }
 
-    val mode = config.mode
-    val clipboard = LocalClipboardManager.current
-    val prettyCode = RoomCodes.pretty(config.roomCode)
+    val startMic: () -> Unit = {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            vm.setMicOn(true)
+        } else {
+            micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+    val toggleMic: () -> Unit = {
+        val micOn = ui.participants.firstOrNull { it.isMe }?.micOn == true
+        if (micOn) vm.setMicOn(false) else startMic()
+    }
+    val startScreenShare: () -> Unit = {
+        if (ui.screenShare != null) {
+            toast(context.getString(R.string.share_screen_busy))
+        } else if (!ui.iAmSharingScreen) {
+            val mpm = context.getSystemService(MediaProjectionManager::class.java)
+            if (mpm != null) {
+                runCatching { projectionLauncher.launch(mpm.createScreenCaptureIntent()) }
+                    .onFailure { toast(context.getString(R.string.share_screen_error)) }
+            }
+        }
+    }
+    val stopScreenShare: () -> Unit = { ScreenShareService.stop(context) }
+    val openChat: () -> Unit = {
+        drawerTab = 0
+        drawerOpen = true
+        controlsVisible = true
+        vm.clearUnread()
+    }
+    val openVoice: () -> Unit = {
+        drawerTab = 1
+        drawerOpen = true
+        controlsVisible = true
+    }
+    val pickSource: () -> Unit = {
+        when (mode) {
+            WatchMode.ONLINE_HOST, WatchMode.ONLINE_GUEST -> showUrlDialog = true
+            WatchMode.LAN_HOST, WatchMode.LAN_GUEST -> launchFilePicker()
+        }
+    }
     val copyCode: () -> Unit = {
-        clipboard.setText(AnnotatedString(prettyCode))
-        Toast.makeText(context, context.getString(R.string.watch_copied), Toast.LENGTH_SHORT).show()
+        clipboard.setText(AnnotatedString(RoomCodes.pretty(vm.config.roomCode)))
+        toast(context.getString(R.string.watch_copied))
+    }
+    val copyText: (String) -> Unit = { text ->
+        clipboard.setText(AnnotatedString(text))
+        toast(context.getString(R.string.watch_copied))
     }
     val shareCode: () -> Unit = {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, context.getString(R.string.watch_share_text, prettyCode))
+            putExtra(Intent.EXTRA_TEXT, context.getString(R.string.watch_share_text, RoomCodes.pretty(vm.config.roomCode)))
         }
         val chooser = Intent.createChooser(send, null)
         if (activity != null) {
@@ -144,91 +266,240 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
         }
     }
 
-    val onTopAction: () -> Unit = {
-        when (mode) {
-            WatchMode.ONLINE_HOST, WatchMode.ONLINE_GUEST -> showUrlDialog = true
-            WatchMode.LAN_HOST, WatchMode.LAN_GUEST -> launchFilePicker()
+    FullscreenEffect(fullscreen)
+    BackHandler {
+        when {
+            drawerOpen -> drawerOpen = false
+            fullscreen -> fullscreen = false
+            else -> onLeave()
         }
     }
-    val actionIcon = when (mode) {
-        WatchMode.LAN_HOST, WatchMode.LAN_GUEST -> Icons.Rounded.Movie
-        else -> Icons.Rounded.Link
+    LaunchedEffect(ui.isPlaying, controlsVisible, drawerOpen) {
+        if (ui.isPlaying && controlsVisible && !drawerOpen) {
+            delay(4200)
+            controlsVisible = false
+        }
+    }
+    LaunchedEffect(hud) {
+        if (hud != null) {
+            delay(1300)
+            hud = null
+        }
+    }
+    LaunchedEffect(ui.roomFull) {
+        if (ui.roomFull) controlsVisible = true
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            val act = activity ?: return@onDispose
+            runCatching {
+                val lp = act.window.attributes
+                lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                act.window.attributes = lp
+            }
+        }
     }
 
-    if (fullscreen) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
-        ) {
-            VideoSurface(
-                vm = vm,
-                ui = ui,
-                fullscreen = true,
-                onToggleFullscreen = { fullscreen = false },
-                onPickUrl = { showUrlDialog = true },
-                onPickFile = launchFilePicker,
+    val audioManager = remember(context) { context.getSystemService(AudioManager::class.java) }
+    val adjustBrightness: (Float) -> Unit = { delta ->
+        val act = activity
+        if (act != null) {
+            if (brightnessValue < 0f) {
+                val sys = runCatching {
+                    Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS)
+                }.getOrDefault(128) / 255f
+                brightnessValue = sys.coerceIn(0.02f, 1f)
+            }
+            brightnessValue = (brightnessValue + delta * 1.25f).coerceIn(0.02f, 1f)
+            runCatching {
+                val lp = act.window.attributes
+                lp.screenBrightness = brightnessValue
+                act.window.attributes = lp
+            }
+            hud = GestureHud(GestureKind.Brightness, brightnessValue)
+        }
+    }
+    val adjustVolume: (Float) -> Unit = { delta ->
+        val am = audioManager
+        if (am != null) {
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val next = (cur + delta * max * 1.25f).roundToInt().coerceIn(0, max)
+            runCatching { am.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0) }
+            hud = GestureHud(GestureKind.Volume, next.toFloat() / max.toFloat())
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        // 1. Main content
+        val activeShare = ui.screenShare
+        when {
+            activeShare != null -> RemoteScreenLayer(vm, activeShare, Modifier.fillMaxSize())
+            ui.hasSource -> AndroidView(
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        useController = false
+                        player = vm.player
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        setShutterBackgroundColor(android.graphics.Color.BLACK)
+                    }
+                },
                 modifier = Modifier.fillMaxSize()
             )
+            else -> EmptyRoomLayer(ui, vm, onPickSource, onCopyCode, onShareCode, copyText, Modifier.fillMaxSize())
         }
-    } else {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.app_name)) },
-                    navigationIcon = {
-                        IconButton(onClick = onLeave) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.watch_leave)
-                            )
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = onTopAction) {
-                            Icon(
-                                imageVector = actionIcon,
-                                contentDescription = stringResource(R.string.watch_change_film)
-                            )
-                        }
+
+        // 2. Player error card
+        if (ui.hasSource && ui.playbackError && activeShare == null) {
+            Surface(
+                color = Color.Black.copy(alpha = 0.86f),
+                contentColor = Color.White,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.align(Alignment.Center).padding(20.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = Color(0xFFFCA5A5), modifier = Modifier.size(30.dp))
+                    Text(
+                        text = stringResource(R.string.watch_error_playback),
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = stringResource(R.string.watch_error_playback_detail),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.75f),
+                        textAlign = TextAlign.Center
+                    )
+                    TextButton(
+                        onClick = vm::retryPlayback,
+                        colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
+                    ) {
+                        Text(stringResource(R.string.watch_retry_playback))
                     }
-                )
+                }
             }
-        ) { padding ->
-            Column(
+        }
+
+        // 3. Gesture layer over the film
+        if (ui.hasSource && activeShare == null && !drawerOpen) {
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
-                    .imePadding()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(16f / 9f)
-                        .background(Color.Black)
-                ) {
-                    VideoSurface(
-                        vm = vm,
-                        ui = ui,
-                        fullscreen = false,
-                        onToggleFullscreen = { fullscreen = true },
-                        onPickUrl = { showUrlDialog = true },
-                        onPickFile = launchFilePicker,
-                        modifier = Modifier.fillMaxSize()
+                    .videoGestures(
+                        onTap = { controlsVisible = !controlsVisible },
+                        onDoubleTapLeft = { vm.skipBy(-10_000L) },
+                        onDoubleTapRight = { vm.skipBy(10_000L) },
+                        onBrightnessDelta = adjustBrightness,
+                        onVolumeDelta = adjustVolume
                     )
+            )
+        }
+
+        // 4. Top overlay
+        AnimatedVisibility(
+            visible = controlsVisible || !ui.isPlaying || drawerOpen,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter)
+        ) {
+            TopOverlay(
+                ui = ui,
+                vm = vm,
+                moreExpanded = moreExpanded,
+                onMoreExpandedChange = { moreExpanded = it },
+                onBack = { onLeave() },
+                onOpenChat = openChat,
+                onOpenVoice = openVoice,
+                onCopyCode = copyCode,
+                onCopyText = copyText,
+                onPickSource = pickSource,
+                onJumpTime = { showTimeDialog = true },
+                onShareScreen = startScreenShare,
+                onStopShare = stopScreenShare,
+                onRetryConnection = vm::retryConnection,
+                onLeave = onLeave
+            )
+        }
+
+        // 5. Bottom playback controls
+        AnimatedVisibility(
+            visible = (controlsVisible || !ui.isPlaying || drawerOpen) && ui.hasSource && activeShare == null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            BottomControls(
+                ui = ui,
+                fullscreen = fullscreen,
+                onToggle = vm::togglePlay,
+                onSeek = vm::seekToPosition,
+                onSkip = vm::skipBy,
+                onJumpTime = { showTimeDialog = true },
+                onToggleFullscreen = { fullscreen = !fullscreen }
+            )
+        }
+
+        // 6. Gesture HUD
+        hud?.let {
+            GestureHudView(it, Modifier.align(Alignment.Center))
+        }
+
+        // 7. Right-side drawer
+        if (drawerOpen) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { drawerOpen = false }
+            )
+        }
+        val screenWidthDp = LocalConfiguration.current.screenWidthDp.dp
+        val drawerWidth = minOf(360.dp, screenWidthDp * 0.92f)
+        AnimatedVisibility(
+            visible = drawerOpen,
+            enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
+            exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut(),
+            modifier = Modifier
+                .align(AbsoluteAlignment.TopRight)
+                .width(drawerWidth)
+                .fillMaxHeight()
+        ) {
+            DrawerPanel(
+                ui = ui,
+                vm = vm,
+                tab = drawerTab,
+                onTabChange = { tab ->
+                    drawerTab = tab
+                    if (tab == 0) vm.clearUnread()
+                },
+                onClose = { drawerOpen = false },
+                onSendChat = vm::sendChat,
+                onTyping = vm::notifyTyping,
+                onStopTyping = vm::stopTyping,
+                onToggleMic = toggleMic,
+                onStartShare = startScreenShare,
+                onStopShare = stopScreenShare
+            )
+        }
+
+        // 8. Room-full dialog
+        if (ui.roomFull) {
+            AlertDialog(
+                onDismissRequest = onLeave,
+                shape = MaterialTheme.shapes.large,
+                title = { Text(stringResource(R.string.room_full_title)) },
+                text = { Text(stringResource(R.string.room_full_text)) },
+                confirmButton = {
+                    TextButton(onClick = onLeave) { Text(stringResource(R.string.room_full_ok)) }
                 }
-                ConnectionSection(
-                    ui = ui,
-                    vm = vm,
-                    onCopyCode = { copyCode() },
-                    onShareCode = { shareCode() }
-                )
-                ChatSection(
-                    ui = ui,
-                    onSend = vm::sendChat,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            )
         }
     }
 
@@ -241,161 +512,451 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
             }
         )
     }
+    if (showTimeDialog) {
+        TimeJumpDialog(
+            durationMs = ui.durationMs,
+            onDismiss = { showTimeDialog = false },
+            onJump = { ms ->
+                showTimeDialog = false
+                vm.seekToPosition(ms)
+            }
+        )
+    }
+}
+
+// ------------------------------------------------------------------------------------------------ layers
+
+@Composable
+private fun WatchInitError(onLeave: () -> Unit, message: String?) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(52.dp))
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.watch_init_error_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        if (!message.isNullOrBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.height(18.dp))
+        GradientButton(text = stringResource(R.string.watch_retry), onClick = onLeave, icon = Icons.Rounded.Refresh)
+    }
 }
 
 @Composable
-private fun VideoSurface(
-    vm: WatchViewModel,
+private fun RemoteScreenLayer(vm: WatchViewModel, share: ScreenShareUi, modifier: Modifier = Modifier) {
+    Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
+        AndroidView(
+            factory = { ctx ->
+                TextureView(ctx).apply {
+                    surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                        override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
+                            vm.attachScreenSurface(Surface(st))
+                        }
+
+                        override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, width: Int, height: Int) = Unit
+
+                        override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                            vm.attachScreenSurface(null)
+                            return true
+                        }
+
+                        override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
+                    }
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio((share.width.toFloat() / share.height.toFloat()).coerceIn(0.3f, 3f))
+        )
+        Surface(
+            color = Color.Black.copy(alpha = 0.65f),
+            contentColor = Color.White,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 62.dp)
+        ) {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.ScreenShare, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.share_screen_active_by, share.senderName),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyRoomLayer(
     ui: WatchUiState,
-    fullscreen: Boolean,
-    onToggleFullscreen: () -> Unit,
-    onPickUrl: () -> Unit,
-    onPickFile: () -> Unit,
+    vm: WatchViewModel,
+    onPickSource: () -> Unit,
+    onCopyCode: () -> Unit,
+    onShareCode: () -> Unit,
+    onCopyText: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier.background(Color.Black)) {
-        if (ui.hasSource) {
-            AndroidView(
-                factory = { ctx ->
-                    PlayerView(ctx).apply {
-                        useController = false
-                        player = vm.player
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                        setShutterBackgroundColor(android.graphics.Color.BLACK)
-                    }
-                },
-                modifier = Modifier.fillMaxSize()
+    val mode = vm.config.mode
+    Box(
+        modifier = modifier
+            .background(Brush.verticalGradient(listOf(Color(0xFF070C1E), Color(0xFF101A45), Color(0xFF24105A))))
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 24.dp, vertical = 84.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(76.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(brandGradient()),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(46.dp))
+            }
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                color = Color.White,
+                fontWeight = FontWeight.Bold
             )
-            VideoControls(
-                ui = ui,
-                fullscreen = fullscreen,
-                onToggle = vm::togglePlay,
-                onSeek = vm::seekToPosition,
-                onSkip = vm::skipBy,
-                onToggleFullscreen = onToggleFullscreen
+            if (mode == WatchMode.ONLINE_HOST || mode == WatchMode.ONLINE_GUEST) {
+                Text(
+                    text = RoomCodes.pretty(vm.config.roomCode),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 3.sp
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SmallGlassButton(text = stringResource(R.string.watch_copy), icon = Icons.Rounded.ContentCopy, onClick = onCopyCode)
+                    SmallGlassButton(text = stringResource(R.string.watch_share), icon = Icons.Rounded.Share, onClick = onShareCode)
+                }
+            }
+            if (mode == WatchMode.LAN_HOST && ui.hostIps.isNotEmpty()) {
+                SmallGlassButton(
+                    text = stringResource(R.string.watch_host_ready, "\u202A${ui.hostIps.first()}\u202C"),
+                    icon = Icons.Rounded.Wifi,
+                    onClick = { onCopyText(ui.hostIps.first()) }
+                )
+            }
+            val prompt = when (mode) {
+                WatchMode.ONLINE_HOST -> stringResource(R.string.watch_no_source_host)
+                WatchMode.ONLINE_GUEST -> stringResource(R.string.watch_no_source_guest)
+                WatchMode.LAN_HOST -> stringResource(R.string.watch_no_source_host)
+                WatchMode.LAN_GUEST -> stringResource(R.string.watch_no_source_guest)
+            }
+            Text(
+                text = prompt,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.82f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 12.dp)
             )
-            if (ui.playbackError) {
-                Surface(
-                    color = Color.Black.copy(alpha = 0.84f),
-                    contentColor = Color.White,
-                    shape = MaterialTheme.shapes.medium,
+            if (mode == WatchMode.LAN_HOST) {
+                GradientButton(
+                    text = stringResource(R.string.watch_pick_file),
+                    onClick = onPickSource,
+                    icon = Icons.Rounded.Movie,
+                    modifier = Modifier.fillMaxWidth(0.86f)
+                )
+            } else if (mode == WatchMode.ONLINE_HOST || mode == WatchMode.ONLINE_GUEST) {
+                GradientButton(
+                    text = stringResource(R.string.watch_pick_url),
+                    onClick = onPickSource,
+                    icon = Icons.Rounded.Link,
+                    modifier = Modifier.fillMaxWidth(0.86f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmallGlassButton(text: String, icon: ImageVector, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Color.White.copy(alpha = 0.14f),
+        contentColor = Color.White,
+        modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(text, color = Color.White, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------------ overlays
+
+@Composable
+private fun TopOverlay(
+    ui: WatchUiState,
+    vm: WatchViewModel,
+    moreExpanded: Boolean,
+    onMoreExpandedChange: (Boolean) -> Unit,
+    onBack: () -> Unit,
+    onOpenChat: () -> Unit,
+    onOpenVoice: () -> Unit,
+    onCopyCode: () -> Unit,
+    onCopyText: (String) -> Unit,
+    onPickSource: () -> Unit,
+    onJumpTime: () -> Unit,
+    onShareScreen: () -> Unit,
+    onStopShare: () -> Unit,
+    onRetryConnection: () -> Unit,
+    onLeave: () -> Unit
+) {
+    val mode = vm.config.mode
+    val online = mode == WatchMode.ONLINE_HOST || mode == WatchMode.ONLINE_GUEST
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.Black.copy(alpha = 0.82f), Color.Black.copy(alpha = 0.38f), Color.Transparent)
+                )
+            )
+            .statusBarsPadding()
+            .padding(horizontal = 6.dp, vertical = 4.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.watch_leave),
+                    tint = Color.White
+                )
+            }
+            if (online) {
+                Row(
                     modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(12.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .clickable(onClick = onCopyCode)
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(if (ui.conn == ConnState.CONNECTED) Color(0xFF34D399) else Color(0xFFFBBF24))
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = RoomCodes.pretty(vm.config.roomCode),
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp
+                    )
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            val count = ui.participants.size.coerceAtLeast(1)
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = 0.14f))
+                    .clickable(onClick = onOpenVoice)
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.People, contentDescription = stringResource(R.string.watch_people_label), tint = Color.White, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = "\u202A$count/8\u202C",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Box {
+                IconButton(onClick = onOpenChat) {
+                    Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = stringResource(R.string.watch_chat_title), tint = Color.White)
+                }
+                if (ui.unreadCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 6.dp, end = 6.dp)
+                            .size(18.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFEF4444)),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = stringResource(R.string.watch_error_playback),
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.Center
+                            text = if (ui.unreadCount > 9) "9+" else ui.unreadCount.toString(),
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
                         )
-                        TextButton(
-                            onClick = vm::retryPlayback,
-                            colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
-                        ) {
-                            Text(stringResource(R.string.watch_retry_playback))
+                    }
+                }
+            }
+            Box {
+                IconButton(onClick = { onMoreExpandedChange(true) }) {
+                    Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.watch_more), tint = Color.White)
+                }
+                DropdownMenu(expanded = moreExpanded, onDismissRequest = { onMoreExpandedChange(false) }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.watch_change_film)) },
+                        leadingIcon = { Icon(if (mode == WatchMode.LAN_HOST || mode == WatchMode.LAN_GUEST) Icons.Rounded.Movie else Icons.Rounded.Link, contentDescription = null) },
+                        onClick = {
+                            onMoreExpandedChange(false)
+                            onPickSource()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.time_jump_title)) },
+                        leadingIcon = { Icon(Icons.Rounded.Timer, contentDescription = null) },
+                        onClick = {
+                            onMoreExpandedChange(false)
+                            onJumpTime()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(if (ui.iAmSharingScreen) R.string.share_screen_stop else R.string.share_screen)) },
+                        leadingIcon = { Icon(if (ui.iAmSharingScreen) Icons.Rounded.StopScreenShare else Icons.Rounded.ScreenShare, contentDescription = null) },
+                        enabled = ui.iAmSharingScreen || ui.screenShare == null,
+                        onClick = {
+                            onMoreExpandedChange(false)
+                            if (ui.iAmSharingScreen) onStopShare() else onShareScreen()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.drawer_voice_people)) },
+                        leadingIcon = { Icon(Icons.Rounded.Mic, contentDescription = null) },
+                        onClick = {
+                            onMoreExpandedChange(false)
+                            onOpenVoice()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.watch_leave)) },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null) },
+                        onClick = {
+                            onMoreExpandedChange(false)
+                            onLeave()
+                        }
+                    )
+                }
+            }
+        }
+        RoomStatus(ui, vm, onCopyText, onRetryConnection)
+    }
+}
+
+@Composable
+private fun RoomStatus(
+    ui: WatchUiState,
+    vm: WatchViewModel,
+    onCopyText: (String) -> Unit,
+    onRetryConnection: () -> Unit
+) {
+    val mode = vm.config.mode
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (mode == WatchMode.LAN_HOST && ui.hostIps.isNotEmpty()) {
+            val ip = ui.hostIps.first()
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color.White.copy(alpha = 0.14f),
+                contentColor = Color.White,
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { onCopyText(ip) }
+            ) {
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Wifi, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.watch_host_ready, "\u202A$ip\u202C"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White
+                    )
+                }
+            }
+        }
+        when (ui.conn) {
+            ConnState.CONNECTING -> StatusPill(stringResource(R.string.watch_connecting_server))
+            ConnState.RECONNECTING -> StatusPill(stringResource(R.string.watch_reconnecting))
+            ConnState.WAITING_PEER -> {
+                val text = when (mode) {
+                    WatchMode.ONLINE_HOST -> stringResource(R.string.watch_waiting_partner)
+                    WatchMode.ONLINE_GUEST, WatchMode.LAN_GUEST -> stringResource(R.string.watch_waiting_host)
+                    WatchMode.LAN_HOST -> stringResource(R.string.watch_host_waiting)
+                }
+                StatusPill(text)
+            }
+            ConnState.CONNECTED -> Unit
+            ConnState.ERROR -> {
+                Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFF7F1D1D).copy(alpha = 0.88f), contentColor = Color.White) {
+                    Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(if (mode == WatchMode.LAN_GUEST) R.string.watch_lan_closed else R.string.watch_error),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (mode == WatchMode.LAN_GUEST || mode == WatchMode.LAN_HOST) {
+                            TextButton(
+                                onClick = onRetryConnection,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                            ) {
+                                Text(stringResource(R.string.watch_retry), color = Color.White)
+                            }
                         }
                     }
                 }
             }
-        } else {
-            EmptySource(
-                ui = ui,
-                mode = vm.config.mode,
-                onPickUrl = onPickUrl,
-                onPickFile = onPickFile
-            )
         }
     }
 }
 
 @Composable
-private fun EmptySource(
-    ui: WatchUiState,
-    mode: WatchMode,
-    onPickUrl: () -> Unit,
-    onPickFile: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Movie,
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.7f),
-            modifier = Modifier.size(36.dp)
-        )
-        Spacer(Modifier.height(8.dp))
-        when (mode) {
-            WatchMode.ONLINE_HOST -> {
-                Text(
-                    text = stringResource(R.string.watch_no_source_host),
-                    color = Color.White.copy(alpha = 0.88f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(8.dp))
-                Button(onClick = onPickUrl) {
-                    Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.watch_pick_url))
-                }
-            }
-            WatchMode.LAN_HOST -> {
-                Text(
-                    text = stringResource(R.string.watch_no_source_host),
-                    color = Color.White.copy(alpha = 0.88f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(8.dp))
-                Button(onClick = onPickFile) {
-                    Icon(Icons.Rounded.Movie, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.watch_pick_file))
-                }
-            }
-            WatchMode.ONLINE_GUEST -> {
-                Text(
-                    text = stringResource(R.string.watch_no_source_guest),
-                    color = Color.White.copy(alpha = 0.88f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(8.dp))
-                Button(onClick = onPickUrl) {
-                    Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.watch_pick_url))
-                }
-            }
-            WatchMode.LAN_GUEST -> {
-                Text(
-                    text = stringResource(R.string.watch_no_source_guest),
-                    color = Color.White.copy(alpha = 0.88f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center
-                )
-            }
+private fun StatusPill(text: String) {
+    Surface(shape = RoundedCornerShape(12.dp), color = Color.White.copy(alpha = 0.14f), contentColor = Color.White) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(modifier = Modifier.size(12.dp), color = Color.White, strokeWidth = 2.dp)
+            Spacer(Modifier.width(6.dp))
+            Text(text, color = Color.White, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
 
 @Composable
-private fun VideoControls(
+private fun BottomControls(
     ui: WatchUiState,
     fullscreen: Boolean,
     onToggle: () -> Unit,
     onSeek: (Long) -> Unit,
     onSkip: (Long) -> Unit,
+    onJumpTime: () -> Unit,
     onToggleFullscreen: () -> Unit
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
@@ -404,71 +965,23 @@ private fun VideoControls(
     val rawPos = dragging?.toLong() ?: ui.positionMs
     val shownPos = if (duration > 0) rawPos.coerceIn(0L, duration) else 0L
 
-    Box(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.align(Alignment.Center),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            IconButton(
-                onClick = { onSkip(-10_000L) },
-                modifier = Modifier.size(44.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Replay10,
-                    contentDescription = stringResource(R.string.watch_back_10),
-                    tint = Color.White,
-                    modifier = Modifier.size(30.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.9f))
                 )
-            }
-            Surface(
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.45f),
-                modifier = Modifier.size(58.dp)
-            ) {
-                IconButton(onClick = onToggle, modifier = Modifier.fillMaxSize()) {
-                    if (ui.isBuffering && ui.isPlaying) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(28.dp),
-                            color = Color.White,
-                            strokeWidth = 3.dp
-                        )
-                    } else {
-                        Icon(
-                            imageVector = if (ui.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = stringResource(
-                                if (ui.isPlaying) R.string.watch_pause else R.string.watch_play
-                            ),
-                            tint = Color.White,
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
-                }
-            }
-            IconButton(
-                onClick = { onSkip(10_000L) },
-                modifier = Modifier.size(44.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Forward10,
-                    contentDescription = stringResource(R.string.watch_forward_10),
-                    tint = Color.White,
-                    modifier = Modifier.size(30.dp)
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))
-                    )
-                )
-                .padding(horizontal = 10.dp, vertical = 2.dp)
-        ) {
+            )
+            .navigationBarsPadding()
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = "\u202A${formatTimeMs(shownPos)}\u202C",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White
+            )
             Slider(
                 value = shownPos.toFloat().coerceIn(0f, sliderMax),
                 onValueChange = { dragging = it },
@@ -478,40 +991,61 @@ private fun VideoControls(
                 },
                 valueRange = 0f..sliderMax,
                 enabled = duration > 0,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
                 colors = SliderDefaults.colors(
                     thumbColor = Color.White,
-                    activeTrackColor = MaterialTheme.colorScheme.primary,
-                    inactiveTrackColor = Color.White.copy(alpha = 0.35f)
+                    activeTrackColor = Color(0xFF60A5FA),
+                    inactiveTrackColor = Color.White.copy(alpha = 0.3f)
                 )
             )
+            Text(
+                text = "\u202A${formatTimeMs(duration)}\u202C",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.82f)
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(64.dp)) {
             Row(
+                modifier = Modifier.align(Alignment.Center),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+                horizontalArrangement = Arrangement.spacedBy(26.dp)
             ) {
-                Text(
-                    text = "\u202A${formatTime(shownPos)}\u202C",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "\u202A${formatTime(duration)}\u202C",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.8f)
-                )
-                Spacer(Modifier.weight(1f))
-                IconButton(
-                    onClick = onToggleFullscreen,
-                    modifier = Modifier.size(36.dp)
+                IconButton(onClick = { onSkip(-10_000L) }, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Rounded.Replay10, contentDescription = stringResource(R.string.watch_back_10), tint = Color.White, modifier = Modifier.size(30.dp))
+                }
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(brandGradient())
+                        .clickable(role = Role.Button, onClick = onToggle),
+                    contentAlignment = Alignment.Center
                 ) {
+                    if (ui.isBuffering && ui.isPlaying) {
+                        CircularProgressIndicator(modifier = Modifier.size(26.dp), color = Color.White, strokeWidth = 3.dp)
+                    } else {
+                        Icon(
+                            imageVector = if (ui.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = stringResource(if (ui.isPlaying) R.string.watch_pause else R.string.watch_play),
+                            tint = Color.White,
+                            modifier = Modifier.size(34.dp)
+                        )
+                    }
+                }
+                IconButton(onClick = { onSkip(10_000L) }, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Rounded.Forward10, contentDescription = stringResource(R.string.watch_forward_10), tint = Color.White, modifier = Modifier.size(30.dp))
+                }
+            }
+            Row(modifier = Modifier.align(Alignment.CenterEnd)) {
+                IconButton(onClick = onJumpTime, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Rounded.Timer, contentDescription = stringResource(R.string.time_jump_title), tint = Color.White, modifier = Modifier.size(21.dp))
+                }
+                IconButton(onClick = onToggleFullscreen, modifier = Modifier.size(40.dp)) {
                     Icon(
                         imageVector = if (fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
-                        contentDescription = stringResource(
-                            if (fullscreen) R.string.watch_exit_fullscreen else R.string.watch_fullscreen
-                        ),
+                        contentDescription = stringResource(if (fullscreen) R.string.watch_exit_fullscreen else R.string.watch_fullscreen),
                         tint = Color.White,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(21.dp)
                     )
                 }
             }
@@ -520,200 +1054,188 @@ private fun VideoControls(
 }
 
 @Composable
-private fun ConnectionSection(
-    ui: WatchUiState,
-    vm: WatchViewModel,
-    onCopyCode: () -> Unit,
-    onShareCode: () -> Unit
-) {
-    val mode = vm.config.mode
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        if (mode == WatchMode.ONLINE_HOST || mode == WatchMode.ONLINE_GUEST) {
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.watch_room_code),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
-                        )
-                        Text(
-                            text = RoomCodes.pretty(vm.config.roomCode),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                    IconButton(onClick = onCopyCode) {
-                        Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = stringResource(R.string.watch_copy),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                    IconButton(onClick = onShareCode) {
-                        Icon(
-                            imageVector = Icons.Rounded.Share,
-                            contentDescription = stringResource(R.string.watch_share),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-            }
-        }
-
-        when (ui.conn) {
-            ConnState.CONNECTING -> StatusRow(
-                text = stringResource(R.string.watch_connecting_server),
-                spinner = true
-            )
-            ConnState.RECONNECTING -> StatusRow(
-                text = stringResource(R.string.watch_reconnecting),
-                spinner = true
-            )
-            ConnState.WAITING_PEER -> {
-                when (mode) {
-                    WatchMode.ONLINE_HOST -> StatusRow(
-                        text = stringResource(R.string.watch_waiting_partner),
-                        spinner = true
-                    )
-                    WatchMode.ONLINE_GUEST, WatchMode.LAN_GUEST -> StatusRow(
-                        text = stringResource(R.string.watch_waiting_host),
-                        spinner = true
-                    )
-                    WatchMode.LAN_HOST -> LanHostInfo(ui.hostIps)
-                }
-            }
-            ConnState.CONNECTED -> Unit
-            ConnState.ERROR -> ErrorRow(vm)
-        }
-    }
-}
-
-@Composable
-private fun StatusRow(text: String, spinner: Boolean) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(vertical = 2.dp)
-    ) {
-        if (spinner) {
-            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-            Spacer(Modifier.width(8.dp))
-        }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun LanHostInfo(ips: List<String>) {
+private fun GestureHudView(hud: GestureHud, modifier: Modifier = Modifier) {
     Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = Color.Black.copy(alpha = 0.8f),
+        contentColor = Color.White
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            if (ips.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.watch_scan_hint_none),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            } else {
-                Text(
-                    text = stringResource(R.string.watch_host_ready, "\u202A${ips.first()}\u202C"),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                if (ips.size > 1) {
-                    Text(
-                        text = stringResource(
-                            R.string.watch_host_ready_multi,
-                            ips.joinToString("  ") { "\u202A$it\u202C" }
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.watch_host_ready_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(14.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.watch_host_waiting),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ErrorRow(vm: WatchViewModel) {
-    val mode = vm.config.mode
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.errorContainer,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.width(210.dp).padding(horizontal = 18.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
-                imageVector = Icons.Rounded.ErrorOutline,
+                imageVector = if (hud.kind == GestureKind.Volume) Icons.Rounded.VolumeUp else Icons.Rounded.Brightness6,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onErrorContainer
+                tint = Color.White,
+                modifier = Modifier.size(30.dp)
             )
-            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.White.copy(alpha = 0.25f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(hud.value.coerceIn(0f, 1f))
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(brandGradient())
+                )
+            }
             Text(
-                text = stringResource(
-                    if (mode == WatchMode.LAN_GUEST) R.string.watch_lan_closed else R.string.watch_error
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.weight(1f)
+                text = "${(hud.value.coerceIn(0f, 1f) * 100).roundToInt()}%",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White,
+                fontWeight = FontWeight.Bold
             )
-            if (mode == WatchMode.LAN_GUEST) {
-                TextButton(onClick = vm::retryConnection) {
-                    Text(stringResource(R.string.watch_retry))
+            Text(
+                text = stringResource(if (hud.kind == GestureKind.Volume) R.string.gesture_volume else R.string.gesture_brightness),
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.82f)
+            )
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------------ drawer
+
+@Composable
+private fun DrawerPanel(
+    ui: WatchUiState,
+    vm: WatchViewModel,
+    tab: Int,
+    onTabChange: (Int) -> Unit,
+    onClose: () -> Unit,
+    onSendChat: (String) -> Unit,
+    onTyping: () -> Unit,
+    onStopTyping: () -> Unit,
+    onToggleMic: () -> Unit,
+    onStartShare: () -> Unit,
+    onStopShare: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp),
+        shadowElevation = 18.dp
+    ) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.drawer_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = stringResource(R.string.drawer_subtitle, RoomCodes.pretty(vm.config.roomCode).ifBlank { stringResource(R.string.app_name) }, ui.participants.size),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.drawer_close))
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                DrawerTab(
+                    selected = tab == 0,
+                    icon = Icons.Rounded.ChatBubbleOutline,
+                    text = stringResource(R.string.drawer_chat),
+                    badge = ui.unreadCount,
+                    onClick = { onTabChange(0) },
+                    modifier = Modifier.weight(1f)
+                )
+                DrawerTab(
+                    selected = tab == 1,
+                    icon = Icons.Rounded.Mic,
+                    text = stringResource(R.string.drawer_voice_people),
+                    badge = 0,
+                    onClick = { onTabChange(1) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            if (tab == 0) {
+                ChatPanel(ui, onSendChat, onTyping, onStopTyping, Modifier.weight(1f))
+            } else {
+                VoicePanel(ui, onToggleMic, onStartShare, onStopShare, Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun ChatSection(
+private fun DrawerTab(
+    selected: Boolean,
+    icon: ImageVector,
+    text: String,
+    badge: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(14.dp)
+    val bg = if (selected) {
+        brandGradient()
+    } else {
+        Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant))
+    }
+    val fg = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier = modifier
+            .height(42.dp)
+            .clip(shape)
+            .background(bg)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = text,
+            color = fg,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (badge > 0) {
+            Spacer(Modifier.width(4.dp))
+            Box(
+                modifier = Modifier.size(18.dp).clip(CircleShape).background(Color(0xFFEF4444)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (badge > 9) "9+" else badge.toString(),
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatPanel(
     ui: WatchUiState,
-    onSend: (String) -> Unit,
+    onSendChat: (String) -> Unit,
+    onTyping: () -> Unit,
+    onStopTyping: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var draft by remember { mutableStateOf("") }
@@ -723,67 +1245,62 @@ private fun ChatSection(
             listState.animateScrollToItem(ui.messages.size - 1)
         }
     }
-    Column(modifier = modifier.fillMaxWidth()) {
-        HorizontalDivider()
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    LaunchedEffect(draft) {
+        if (draft.isNotEmpty()) {
+            onTyping()
+            delay(2500)
+            onStopTyping()
+        } else {
+            onStopTyping()
+        }
+    }
+    val sendDraft: () -> Unit = {
+        val text = draft.trim()
+        if (text.isNotEmpty()) {
+            draft = ""
+            onSendChat(text)
+        }
+    }
+    Column(modifier.fillMaxWidth()) {
+        if (ui.typingNames.isNotEmpty()) {
             Text(
-                text = stringResource(R.string.watch_chat_title),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f)
-            )
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (ui.peerOnline) Color(0xFF2EB872) else MaterialTheme.colorScheme.outline
-                    )
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = stringResource(
-                    if (ui.peerOnline) R.string.watch_peer_online else R.string.watch_peer_offline
-                ),
+                text = stringResource(R.string.drawer_typing, ui.typingNames.joinToString(", ")),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
         }
         if (ui.messages.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.watch_chat_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(24.dp)
+                ) {
+                    IconBadge(Icons.Rounded.ChatBubbleOutline, MaterialTheme.colorScheme.primary, size = 52.dp)
+                    Text(
+                        text = stringResource(R.string.watch_chat_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         } else {
             LazyColumn(
                 state = listState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(items = ui.messages, key = { it.id }) { msg ->
                     ChatBubble(msg)
                 }
             }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.Bottom
         ) {
             OutlinedTextField(
@@ -792,30 +1309,26 @@ private fun ChatSection(
                 placeholder = { Text(stringResource(R.string.watch_chat_hint)) },
                 modifier = Modifier.weight(1f),
                 maxLines = 4,
-                shape = MaterialTheme.shapes.large,
+                shape = RoundedCornerShape(20.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = {
-                    if (draft.isNotBlank()) {
-                        val text = draft
-                        draft = ""
-                        onSend(text)
-                    }
-                })
+                keyboardActions = KeyboardActions(onSend = { sendDraft() })
             )
             Spacer(Modifier.width(8.dp))
-            FilledIconButton(
-                onClick = {
-                    if (draft.isNotBlank()) {
-                        val text = draft
-                        draft = ""
-                        onSend(text)
-                    }
-                },
-                enabled = draft.isNotBlank()
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (draft.isNotBlank()) brandGradient()
+                        else Brush.linearGradient(listOf(Color(0xFF9AA3C7), Color(0xFF9AA3C7)))
+                    )
+                    .clickable(enabled = draft.isNotBlank(), role = Role.Button, onClick = sendDraft),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.Send,
-                    contentDescription = stringResource(R.string.watch_send)
+                    contentDescription = stringResource(R.string.watch_send),
+                    tint = Color.White
                 )
             }
         }
@@ -835,25 +1348,24 @@ private fun ChatBubble(msg: ChatMessage) {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     val time = remember(msg.timeMs) {
-        SimpleDateFormat("HH:mm", Locale.US).format(Date(msg.timeMs))
+        java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(msg.timeMs))
     }
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = if (msg.mine) Alignment.End else Alignment.Start
     ) {
-        Surface(
-            color = bubbleColor,
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.widthIn(max = 320.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-            ) {
-                Text(
-                    text = msg.text,
-                    color = textColor,
-                    style = MaterialTheme.typography.bodyMedium
-                )
+        if (!msg.mine) {
+            Text(
+                text = msg.senderName,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.secondary,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 6.dp, bottom = 2.dp)
+            )
+        }
+        Surface(color = bubbleColor, shape = RoundedCornerShape(18.dp), modifier = Modifier.widthIn(max = 290.dp)) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Text(text = msg.text, color = textColor, style = MaterialTheme.typography.bodyMedium)
                 Text(
                     text = "\u202A$time\u202C",
                     color = textColor.copy(alpha = 0.65f),
@@ -866,14 +1378,212 @@ private fun ChatBubble(msg: ChatMessage) {
 }
 
 @Composable
-private fun UrlDialog(
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit
+private fun VoicePanel(
+    ui: WatchUiState,
+    onToggleMic: () -> Unit,
+    onStartShare: () -> Unit,
+    onStopShare: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val micOn = ui.participants.firstOrNull { it.isMe }?.micOn == true
+    Column(
+        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // Microphone card
+        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(82.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (micOn) Brush.linearGradient(listOf(Color(0xFFEF4444), Color(0xFFB91C1C)))
+                            else brandGradient()
+                        )
+                        .clickable(role = Role.Button, onClick = onToggleMic),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (micOn) Icons.Rounded.Mic else Icons.Rounded.MicOff,
+                        contentDescription = stringResource(if (micOn) R.string.voice_mic_off else R.string.voice_mic_on),
+                        tint = Color.White,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+                Text(
+                    text = stringResource(if (micOn) R.string.voice_mic_off else R.string.voice_mic_on),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = stringResource(R.string.voice_mic_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = stringResource(R.string.voice_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+
+        // Screen share card
+        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(Icons.Rounded.ScreenShare, MaterialTheme.colorScheme.secondary, size = 40.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.share_screen),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        val stateText = when {
+                            ui.screenShare != null -> stringResource(R.string.share_screen_active_by, ui.screenShare.senderName)
+                            ui.iAmSharingScreen -> stringResource(R.string.share_screen_on)
+                            else -> stringResource(R.string.share_screen_desc)
+                        }
+                        Text(
+                            text = stateText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                if (ui.iAmSharingScreen) {
+                    GradientButton(
+                        text = stringResource(R.string.share_screen_stop),
+                        onClick = onStopShare,
+                        icon = Icons.Rounded.StopScreenShare,
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 46.dp,
+                        brush = Brush.linearGradient(listOf(Color(0xFFEF4444), Color(0xFFB91C1C)))
+                    )
+                } else {
+                    GradientButton(
+                        text = stringResource(R.string.share_screen),
+                        onClick = onStartShare,
+                        icon = Icons.Rounded.ScreenShare,
+                        enabled = ui.screenShare == null,
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 46.dp
+                    )
+                    if (ui.screenShare != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.share_screen_busy),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
+        // People list
+        Text(
+            text = stringResource(R.string.voice_people_title, ui.participants.size, 8),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ui.participants.forEach { p ->
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (p.isMe) brandGradient()
+                                    else Brush.linearGradient(listOf(Color(0xFF0891B2), Color(0xFF4F46E5)))
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = p.name.trim().take(1).uppercase().ifEmpty { "?" },
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = p.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                if (p.isMe) {
+                                    Spacer(Modifier.width(6.dp))
+                                    MiniTag(stringResource(R.string.voice_badge_you), MaterialTheme.colorScheme.primary)
+                                }
+                                if (p.isMaster) {
+                                    Spacer(Modifier.width(4.dp))
+                                    MiniTag(stringResource(R.string.voice_badge_host), MaterialTheme.colorScheme.tertiary)
+                                }
+                            }
+                            Text(
+                                text = stringResource(if (p.micOn) R.string.voice_badge_mic else R.string.voice_badge_muted),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = if (p.micOn) Icons.Rounded.Mic else Icons.Rounded.MicOff,
+                            contentDescription = null,
+                            tint = if (p.micOn) Color(0xFF22C55E) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniTag(text: String, color: Color) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(color.copy(alpha = 0.16f))
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    ) {
+        Text(text = text, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+// ------------------------------------------------------------------------------------------------ dialogs
+
+@Composable
+private fun UrlDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var url by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.large,
         title = { Text(stringResource(R.string.watch_url_dialog_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -886,6 +1596,7 @@ private fun UrlDialog(
                     placeholder = { Text(stringResource(R.string.watch_url_hint)) },
                     maxLines = 3,
                     isError = error,
+                    shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -906,11 +1617,7 @@ private fun UrlDialog(
         confirmButton = {
             TextButton(onClick = {
                 val t = url.trim()
-                if (t.startsWith("http://") || t.startsWith("https://")) {
-                    onConfirm(t)
-                } else {
-                    error = true
-                }
+                if (t.startsWith("http://") || t.startsWith("https://")) onConfirm(t) else error = true
             }) { Text(stringResource(R.string.watch_ok)) }
         },
         dismissButton = {
@@ -920,30 +1627,147 @@ private fun UrlDialog(
 }
 
 @Composable
+private fun TimeJumpDialog(durationMs: Long, onDismiss: () -> Unit, onJump: (Long) -> Unit) {
+    var input by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf(false) }
+    val submit: () -> Unit = {
+        val ms = parseTimestampToMs(input)
+        if (ms == null) {
+            error = true
+        } else {
+            onJump(ms)
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.large,
+        title = { Text(stringResource(R.string.time_jump_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.time_jump_help),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = {
+                        input = it.take(12)
+                        error = false
+                    },
+                    placeholder = { Text(stringResource(R.string.time_jump_hint)) },
+                    singleLine = true,
+                    isError = error,
+                    shape = RoundedCornerShape(14.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (error) {
+                    Text(
+                        text = stringResource(R.string.time_jump_invalid),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (durationMs > 0) {
+                    Text(
+                        text = "\u202A${formatTimeMs(durationMs)}\u202C",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = submit) { Text(stringResource(R.string.watch_ok)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_cancel)) }
+        }
+    )
+}
+
+// ------------------------------------------------------------------------------------------------ helpers
+
+@Composable
+private fun Modifier.videoGestures(
+    onTap: () -> Unit,
+    onDoubleTapLeft: () -> Unit,
+    onDoubleTapRight: () -> Unit,
+    onBrightnessDelta: (Float) -> Unit,
+    onVolumeDelta: (Float) -> Unit
+): Modifier {
+    val tapState = rememberUpdatedStateCompat(onTap)
+    val leftState = rememberUpdatedStateCompat(onDoubleTapLeft)
+    val rightState = rememberUpdatedStateCompat(onDoubleTapRight)
+    val brightnessState = rememberUpdatedStateCompat(onBrightnessDelta)
+    val volumeState = rememberUpdatedStateCompat(onVolumeDelta)
+    return this
+        .pointerInput(Unit) {
+            detectTapGestures(
+                onTap = { tapState.value() },
+                onDoubleTap = { offset ->
+                    val w = size.width.toFloat()
+                    if (w > 0f) {
+                        if (offset.x >= w / 2f) rightState.value() else leftState.value()
+                    }
+                }
+            )
+        }
+        .pointerInput(Unit) {
+            var zone = 0 // 1 = left (brightness), 2 = right (volume)
+            detectVerticalDragGestures(
+                onDragStart = { offset ->
+                    val w = size.width.toFloat()
+                    zone = when {
+                        w <= 0f -> 0
+                        offset.x <= w * 0.38f -> 1
+                        offset.x >= w * 0.62f -> 2
+                        else -> 0
+                    }
+                },
+                onDragEnd = { zone = 0 },
+                onDragCancel = { zone = 0 },
+                onVerticalDrag = { change, dragAmount ->
+                    change.consume()
+                    if (zone == 0) return@detectVerticalDragGestures
+                    val h = size.height.toFloat().coerceAtLeast(1f)
+                    val delta = -dragAmount / h
+                    if (zone == 1) brightnessState.value(delta) else volumeState.value(delta)
+                }
+            )
+        }
+}
+
+@Composable
+private fun <T> rememberUpdatedStateCompat(value: T) = androidx.compose.runtime.rememberUpdatedState(value)
+
+@Composable
 private fun FullscreenEffect(fullscreen: Boolean) {
     val view = LocalView.current
     val activity = remember(view) { view.context.findActivity() }
+    var hadFullscreen by remember { mutableStateOf(false) }
     DisposableEffect(fullscreen, activity) {
         val act = activity
         if (act != null) {
             val controller = WindowInsetsControllerCompat(act.window, act.window.decorView)
             if (fullscreen) {
+                hadFullscreen = true
                 act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 controller.systemBarsBehavior =
                     WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 controller.hide(WindowInsetsCompat.Type.systemBars())
-            } else {
+            } else if (hadFullscreen) {
                 act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 controller.show(WindowInsetsCompat.Type.systemBars())
             }
         }
         onDispose {
-            if (act != null) {
+            if (fullscreen && act != null) {
                 WindowInsetsControllerCompat(act.window, act.window.decorView)
                     .show(WindowInsetsCompat.Type.systemBars())
-                if (fullscreen) {
-                    act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                }
+                act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }
         }
     }
@@ -961,16 +1785,4 @@ private fun Context.findActivity(): Activity? {
         ctx = ctx.baseContext
     }
     return null
-}
-
-private fun formatTime(ms: Long): String {
-    val totalSeconds = (ms / 1000).coerceAtLeast(0L)
-    val h = totalSeconds / 3600
-    val m = (totalSeconds % 3600) / 60
-    val s = totalSeconds % 60
-    return if (h > 0) {
-        String.format(Locale.US, "%d:%02d:%02d", h, m, s)
-    } else {
-        String.format(Locale.US, "%02d:%02d", m, s)
-    }
 }

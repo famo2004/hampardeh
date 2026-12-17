@@ -6,12 +6,15 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.Surface
+import android.widget.Toast
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.famo2004.hampardeh.R
 import com.famo2004.hampardeh.net.LanGuestLink
 import com.famo2004.hampardeh.net.LanHostLink
 import com.famo2004.hampardeh.net.LanVideoServer
@@ -21,6 +24,12 @@ import com.famo2004.hampardeh.net.LocalVideo
 import com.famo2004.hampardeh.net.OnlineLink
 import com.famo2004.hampardeh.net.RoomLink
 import com.famo2004.hampardeh.net.queryLocalVideo
+import com.famo2004.hampardeh.notify.ChatNotifier
+import com.famo2004.hampardeh.screenshare.RemoteScreenDecoder
+import com.famo2004.hampardeh.screenshare.ScreenShareHub
+import com.famo2004.hampardeh.screenshare.ScreenShareService
+import com.famo2004.hampardeh.util.SyncPolicy
+import com.famo2004.hampardeh.voice.VoiceChat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,8 +43,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.util.Base64
 import java.util.UUID
-import kotlin.math.abs
 
 enum class WatchMode { ONLINE_HOST, ONLINE_GUEST, LAN_HOST, LAN_GUEST }
 
@@ -45,14 +54,37 @@ data class WatchConfig(
     val hostIp: String = "",
     val hostPort: Int = 8765,
     val localCopyUri: String? = null,
-    val localCopyName: String? = null
+    val localCopyName: String? = null,
+    val displayName: String = ""
 )
 
 enum class ConnState { CONNECTING, WAITING_PEER, CONNECTED, RECONNECTING, ERROR }
 
 data class SourceUi(val title: String, val isLocalFile: Boolean, val streamedFromHost: Boolean)
 
-data class ChatMessage(val id: Long, val mine: Boolean, val text: String, val timeMs: Long)
+data class ChatMessage(
+    val id: Long,
+    val mine: Boolean,
+    val text: String,
+    val timeMs: Long,
+    val senderName: String
+)
+
+data class ParticipantUi(
+    val id: String,
+    val name: String,
+    val isMe: Boolean,
+    val isMaster: Boolean,
+    val micOn: Boolean,
+    val online: Boolean
+)
+
+data class ScreenShareUi(
+    val senderId: String,
+    val senderName: String,
+    val width: Int,
+    val height: Int
+)
 
 data class WatchUiState(
     val conn: ConnState = ConnState.CONNECTING,
@@ -66,11 +98,18 @@ data class WatchUiState(
     val durationMs: Long = 0L,
     val messages: List<ChatMessage> = emptyList(),
     val playbackError: Boolean = false,
-    val hostIps: List<String> = emptyList()
+    val hostIps: List<String> = emptyList(),
+    val participants: List<ParticipantUi> = emptyList(),
+    val unreadCount: Int = 0,
+    val typingNames: List<String> = emptyList(),
+    val iAmSharingScreen: Boolean = false,
+    val screenShare: ScreenShareUi? = null,
+    val roomFull: Boolean = false
 )
 
 class WatchViewModel(private val app: Application, val config: WatchConfig) {
     val isHost: Boolean = config.mode == WatchMode.ONLINE_HOST || config.mode == WatchMode.LAN_HOST
+    val myName: String = config.displayName.trim().ifBlank { app.getString(R.string.guest_name) }
     val player: ExoPlayer = ExoPlayer.Builder(app).build()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -86,22 +125,41 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         }
     }
 
-    private val _ui = MutableStateFlow(WatchUiState())
+    private val _ui = MutableStateFlow(
+        WatchUiState(
+            participants = listOf(ParticipantUi(clientId, myName, isMe = true, isMaster = true, micOn = false, online = true))
+        )
+    )
     val ui: StateFlow<WatchUiState> = _ui.asStateFlow()
 
-    private var link: RoomLink? = null
+    @Volatile private var link: RoomLink? = null
     private var videoServer: LanVideoServer? = null
     private var transportReady = false
     private var everReady = false
-    private var peerOnline = false
-    private var lastPeerSeen = 0L
     private var closed = false
 
-    // What the host sends to the guest as the current source.
+    private class Peer(
+        val id: String,
+        var name: String,
+        var lastSeen: Long,
+        var micOn: Boolean = false,
+        var typing: Boolean = false,
+        var typingUntil: Long = 0L
+    )
+
+    private val peers = LinkedHashMap<String, Peer>()
+    private val blockedIds = HashSet<String>()
+    @Volatile private var typingLocal = false
+    @Volatile private var micLocal = false
+    private var lastHelloAt = 0L
+    private var lastTickAt = 0L
+    private var lastTypingPresenceAt = 0L
+
+    // Source selection
     private var currentKind: String? = null // "url" or "lan"
     private var currentUrl: String? = null
     private var currentTitle: String? = null
-    private var lastHostSource: JSONObject? = null // guest side: last source received from the host
+    private var currentSourceJson: JSONObject? = null
 
     // LAN state
     private var lanGuestHostIp: String? = null
@@ -115,6 +173,14 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     private var lastLocalActionAt = 0L
     private var lastRemoteSeekAt = 0L
     private var nextMessageId = 1L
+
+    // Voice / screen share
+    private var voice: VoiceChat? = null
+    private var voiceSeq = 0L
+    private var incomingScreen: RemoteScreenDecoder? = null
+    private var screenSurface: Surface? = null
+    private var screenSenderId: String? = null
+    private var wasSharingScreen = false
 
     private val playerListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -137,6 +203,8 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         if (config.mode == WatchMode.LAN_HOST) {
             videoServer = LanVideoServer(app)
         }
+        setupVoice()
+        setupScreenShare()
         startLink()
         scope.launch {
             while (isActive) {
@@ -146,7 +214,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         }
         scope.launch {
             while (isActive) {
-                delay(2000)
+                delay(500)
                 housekeeping()
             }
         }
@@ -174,14 +242,31 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     private fun isOnline(): Boolean =
         config.mode == WatchMode.ONLINE_HOST || config.mode == WatchMode.ONLINE_GUEST
 
+    private fun isLan(): Boolean =
+        config.mode == WatchMode.LAN_HOST || config.mode == WatchMode.LAN_GUEST
+
     private fun buildHello(): JSONObject = JSONObject()
         .put("t", "hello")
         .put("from", clientId)
+        .put("name", myName)
         .put("role", if (isHost) "host" else "guest")
+        .put("mic", micLocal)
+        .put("typing", typingLocal)
 
     private fun send(json: JSONObject) {
         if (closed) return
-        link?.send(json)
+        if (!json.has("from")) json.put("from", clientId)
+        if (!json.has("name")) json.put("name", myName)
+        val l = link ?: return
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            l.send(json)
+        } else {
+            mainHandler.post { if (!closed) link?.send(json) }
+        }
+    }
+
+    private fun sendPresence() {
+        send(JSONObject().put("t", "presence").put("mic", micLocal).put("typing", typingLocal))
     }
 
     private fun onLinkEvent(event: LinkEvent) {
@@ -203,6 +288,9 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             is LinkEvent.GuestAddress -> {
                 lanGuestHostIp = event.hostIp
                 lanHttpPort = event.httpPort
+                if (currentKind == "lan") {
+                    currentSourceJson = buildLanSourceJson()
+                }
             }
         }
     }
@@ -211,142 +299,302 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         when (event.phase) {
             LinkPhase.CONNECTING -> {
                 transportReady = false
-                peerOnline = false
                 val wasReady = everReady
-                _ui.update {
-                    it.copy(
-                        conn = if (wasReady) ConnState.RECONNECTING else ConnState.CONNECTING,
-                        peerOnline = false
-                    )
-                }
+                _ui.update { it.copy(conn = if (wasReady) ConnState.RECONNECTING else ConnState.CONNECTING) }
             }
             LinkPhase.READY -> {
                 transportReady = true
                 everReady = true
-                peerOnline = false
-                _ui.update { it.copy(conn = ConnState.WAITING_PEER, peerOnline = false) }
-            }
-            LinkPhase.PEER_ONLINE -> {
-                val wasOnline = peerOnline
-                peerOnline = true
-                lastPeerSeen = SystemClock.elapsedRealtime()
-                _ui.update { it.copy(conn = ConnState.CONNECTED, peerOnline = true) }
-                if (config.mode == WatchMode.LAN_HOST) {
-                    if (!wasOnline) sendStateToPeer()
-                } else if (config.mode == WatchMode.LAN_GUEST) {
-                    if (!wasOnline) send(buildHello())
+                _ui.update {
+                    it.copy(conn = if (peers.isNotEmpty()) ConnState.CONNECTED else ConnState.WAITING_PEER)
+                }
+                if (isLan()) {
+                    send(buildHello())
                 }
             }
+            LinkPhase.PEER_ONLINE -> {
+                transportReady = true
+                _ui.update { it.copy(conn = ConnState.CONNECTED) }
+                if (isLan()) send(buildHello())
+            }
             LinkPhase.PEER_OFFLINE -> {
-                peerOnline = false
-                if (config.mode == WatchMode.LAN_GUEST) {
-                    _ui.update { it.copy(conn = ConnState.ERROR, peerOnline = false) }
-                } else {
-                    _ui.update { it.copy(conn = ConnState.WAITING_PEER, peerOnline = false) }
+                if (config.mode == WatchMode.LAN_HOST) {
+                    clearAllPeers()
+                    _ui.update { it.copy(conn = ConnState.WAITING_PEER) }
+                } else if (config.mode == WatchMode.LAN_GUEST) {
+                    clearAllPeers()
+                    _ui.update { it.copy(conn = ConnState.ERROR) }
                 }
             }
             LinkPhase.ERROR -> {
-                peerOnline = false
                 transportReady = false
-                _ui.update { it.copy(conn = ConnState.ERROR, peerOnline = false) }
+                _ui.update { it.copy(conn = ConnState.ERROR) }
             }
+        }
+    }
+
+    private fun clearAllPeers() {
+        for (p in peers.values) voice?.onRemoteStop(p.id)
+        peers.clear()
+        stopIncomingScreen()
+        updateParticipantsUi()
+    }
+
+    // ------------------------------------------------------------------ participants & messages
+
+    private fun masterId(): String = SyncPolicy.masterId(clientId, peers.keys)
+
+    private fun isMasterNow(): Boolean = masterId() == clientId
+
+    private fun peerName(id: String): String? = peers[id]?.name
+
+    private fun updateParticipantsUi() {
+        val master = masterId()
+        val now = SystemClock.elapsedRealtime()
+        val list = ArrayList<ParticipantUi>(peers.size + 1)
+        list.add(ParticipantUi(clientId, myName, isMe = true, isMaster = master == clientId, micOn = micLocal, online = true))
+        for (p in peers.values) {
+            list.add(ParticipantUi(p.id, p.name, isMe = false, isMaster = master == p.id, micOn = p.micOn, online = true))
+        }
+        val typing = peers.values.filter { it.typing && it.typingUntil > now }.map { it.name }
+        _ui.update {
+            val newConn = when {
+                !transportReady -> it.conn
+                peers.isNotEmpty() -> ConnState.CONNECTED
+                it.conn == ConnState.CONNECTED -> ConnState.WAITING_PEER
+                else -> it.conn
+            }
+            it.copy(
+                participants = list,
+                peerOnline = peers.isNotEmpty(),
+                typingNames = typing,
+                conn = newConn
+            )
         }
     }
 
     private fun onMessage(json: JSONObject) {
         val from = json.optString("from")
-        if (from == clientId) return
-        lastPeerSeen = SystemClock.elapsedRealtime()
-        if (!peerOnline && transportReady) {
-            peerOnline = true
-            _ui.update { it.copy(conn = ConnState.CONNECTED, peerOnline = true) }
-            if (isHost) sendStateToPeer()
+        if (from.isEmpty() || from == clientId) return
+        val to = json.optString("to")
+        if (to.isNotEmpty() && to != clientId) return
+        val type = json.optString("t")
+        if (type == "room_full") {
+            _ui.update { it.copy(roomFull = true) }
+            return
         }
-        when (json.optString("t")) {
+        if (from in blockedIds) return
+        val now = SystemClock.elapsedRealtime()
+        val msgName = json.optString("name").trim()
+        var peer = peers[from]
+        if (peer == null) {
+            if (peers.size >= SyncPolicy.MAX_PARTICIPANTS - 1) {
+                blockedIds.add(from)
+                if (to.isEmpty()) {
+                    send(JSONObject().put("t", "full").put("to", from))
+                }
+                return
+            }
+            val wasMaster = isMasterNow()
+            val fallback = if (json.optString("role") == "host") app.getString(R.string.voice_badge_host) else app.getString(R.string.guest_name)
+            peer = Peer(from, msgName.ifBlank { fallback }, now)
+            peers[from] = peer
+            if (wasMaster) sendStateTo(from)
+            updateParticipantsUi()
+        } else {
+            peer.lastSeen = now
+            if (msgName.isNotBlank() && msgName != peer.name) {
+                peer.name = msgName
+                updateParticipantsUi()
+            }
+        }
+        val p = peer
+        var dirty = false
+        if (json.has("mic")) {
+            val newMic = json.optBoolean("mic", false)
+            if (newMic && !p.micOn) {
+                p.micOn = true
+                onSomeoneStartedTalking()
+            } else if (!newMic) {
+                p.micOn = false
+            }
+            dirty = true
+        }
+        if (json.has("typing")) {
+            val newTyping = json.optBoolean("typing", false)
+            p.typing = newTyping
+            p.typingUntil = if (newTyping) now + 4500L else 0L
+            if (newTyping) onSomeoneStartedTalking()
+            dirty = true
+        }
+        when (type) {
+            "hello", "presence" -> Unit
             "chat" -> {
                 val text = json.optString("text").trim()
-                if (text.isNotEmpty()) addChatMessage(text.take(2000), mine = false)
-            }
-            "sync" -> applyRemoteSync(json.optLong("pos", 0L), json.optBoolean("playing", false))
-            "tick" -> if (!isHost) applyTick(json.optLong("pos", 0L), json.optBoolean("playing", false))
-            "source" -> {
-                val src = json.optJSONObject("source") ?: return
-                if (isHost) {
-                    if (src.optString("kind") == "url") {
-                        rememberHostUrlSource(src)
-                        applySourceInternal(src)
-                    }
-                } else if (src.optString("kind") == "lan" || src.optString("kind") == "url") {
-                    lastHostSource = src
-                    applySourceInternal(src)
+                if (text.isNotEmpty()) {
+                    val cut = text.take(2000)
+                    addChatMessage(cut, mine = false, senderName = p.name)
+                    ChatNotifier.notifyChatMessage(app, p.name, cut)
                 }
             }
-            "state" -> if (!isHost) applyState(json)
-            "hello" -> Unit
+            "sync" -> applyRemoteSync(json.optLong("pos", 0L), json.optBoolean("playing", false))
+            "tick" -> if (!isMasterNow()) applyTick(json.optLong("pos", 0L), json.optBoolean("playing", false))
+            "source" -> {
+                val src = json.optJSONObject("source")
+                if (src != null) {
+                    if (config.mode == WatchMode.LAN_HOST && src.optString("kind") != "lan") {
+                        // LAN host is the source authority.
+                    } else {
+                        currentSourceJson = src
+                        applySourceInternal(src)
+                    }
+                }
+            }
+            "state" -> {
+                val src = json.optJSONObject("source")
+                if (src != null) {
+                    currentSourceJson = src
+                    applySourceInternal(src)
+                }
+                if (hasLoaded) {
+                    val playing = json.optBoolean("playing", false)
+                    val pos = json.optLong("pos", 0L).coerceAtLeast(0L)
+                    player.seekTo(pos)
+                    if (playing) player.play() else player.pause()
+                    lastRemoteSeekAt = SystemClock.elapsedRealtime()
+                    updateSnapshot()
+                }
+            }
+            "voice_cfg" -> decodeB64(json.optString("data"))?.let { voice?.onRemoteConfig(from, it) }
+            "voice_frame" -> decodeB64(json.optString("data"))?.let {
+                voice?.onRemoteFrame(from, json.optLong("seq", 0L), it)
+            }
+            "voice_stop" -> voice?.onRemoteStop(from)
+            "screen_cfg" -> {
+                val active = _ui.value.screenShare
+                if (active == null || active.senderId == from) {
+                    val data = decodeB64(json.optString("data"))
+                    val w = json.optInt("width", 0)
+                    val h = json.optInt("height", 0)
+                    if (data != null && w > 0 && h > 0) {
+                        screenSenderId = from
+                        incomingScreen?.onConfig(data, w, h)
+                        _ui.update { it.copy(screenShare = ScreenShareUi(from, p.name, w, h)) }
+                        send(JSONObject().put("t", "screen_key").put("to", from))
+                    }
+                }
+            }
+            "screen_frame" -> {
+                if (screenSenderId == from) {
+                    decodeB64(json.optString("data"))?.let {
+                        incomingScreen?.onFrame(it, json.optBoolean("key", false))
+                    }
+                }
+            }
+            "screen_stop" -> if (screenSenderId == from) stopIncomingScreen()
+            "screen_key" -> if (to == clientId && ScreenShareHub.sharing.value) {
+                ScreenShareHub.syncRequest?.invoke()
+            }
+            "full" -> if (to == clientId) _ui.update { it.copy(roomFull = true) }
+            "bye" -> removePeer(from)
         }
+        if (dirty) updateParticipantsUi()
     }
 
-    private fun sendStateToPeer() {
-        if (!isHost) return
+    private fun removePeer(id: String) {
+        peers.remove(id) ?: return
+        voice?.onRemoteStop(id)
+        if (screenSenderId == id) stopIncomingScreen()
+        updateParticipantsUi()
+    }
+
+    private fun sendStateTo(toId: String) {
         val msg = JSONObject()
-        msg.put("t", "state")
-        msg.put("from", clientId)
-        val src = buildSourceJson()
+            .put("t", "state")
+            .put("to", toId)
+            .put("playing", wantsToPlay())
+            .put("pos", if (hasLoaded) player.currentPosition.coerceAtLeast(0L) else 0L)
+        val src = currentSourceJson
         if (src != null) msg.put("source", src) else msg.put("source", JSONObject.NULL)
-        msg.put("playing", wantsToPlay())
-        msg.put("pos", if (hasLoaded) player.currentPosition.coerceAtLeast(0L) else 0L)
         send(msg)
     }
 
-    private fun buildSourceJson(): JSONObject? {
-        return when (currentKind) {
-            "url" -> {
-                val u = currentUrl ?: return null
-                if (u.isBlank()) return null
-                JSONObject().put("kind", "url").put("url", u).put("title", currentTitle ?: u)
-            }
-            "lan" -> {
-                val ip = lanGuestHostIp ?: return null
-                if (lanHttpPort <= 0) return null
-                JSONObject().put("kind", "lan")
-                    .put("url", "http://$ip:$lanHttpPort/video")
-                    .put("title", currentTitle ?: "video")
-            }
-            else -> null
+    private fun onSomeoneStartedTalking() {
+        if (!hasLoaded) return
+        if (player.playWhenReady && player.playbackState != Player.STATE_ENDED) {
+            player.pause()
+            updateSnapshot()
         }
     }
 
-    private fun broadcastSource() {
-        val src = buildSourceJson() ?: return
-        send(JSONObject().put("t", "source").put("from", clientId).put("source", src))
+    private fun pauseForTalk() {
+        if (!hasLoaded) return
+        if (player.playWhenReady && player.playbackState != Player.STATE_ENDED) {
+            val pos = player.currentPosition.coerceAtLeast(0L)
+            player.pause()
+            lastLocalActionAt = SystemClock.elapsedRealtime()
+            broadcastSync(pos, false)
+            updateSnapshot()
+        }
     }
 
     private fun housekeeping() {
         if (closed) return
         val now = SystemClock.elapsedRealtime()
-        if (isOnline() && peerOnline && now - lastPeerSeen > 12000) {
-            peerOnline = false
-            _ui.update { it.copy(conn = ConnState.WAITING_PEER, peerOnline = false) }
+        if (now - lastHelloAt >= SyncPolicy.HEARTBEAT_MS) {
+            lastHelloAt = now
+            send(buildHello())
         }
-        if (isHost && peerOnline && hasLoaded && transportReady) {
-            val tick = JSONObject()
-                .put("t", "tick")
-                .put("from", clientId)
-                .put("pos", player.currentPosition.coerceAtLeast(0L))
-                .put("playing", wantsToPlay())
-            send(tick)
+        var changed = false
+        val expired = ArrayList<String>()
+        for (p in peers.values) {
+            if (now - p.lastSeen > SyncPolicy.PEER_TIMEOUT_MS) {
+                expired.add(p.id)
+            } else if (p.typing && p.typingUntil in 1..now) {
+                p.typing = false
+                p.typingUntil = 0L
+                changed = true
+            }
         }
+        for (id in expired) {
+            peers.remove(id)
+            voice?.onRemoteStop(id)
+            if (screenSenderId == id) stopIncomingScreen()
+            changed = true
+        }
+        if (changed) updateParticipantsUi()
+        if (isMasterNow() && hasLoaded && transportReady && peers.isNotEmpty() && now - lastTickAt >= SyncPolicy.TICK_MS) {
+            lastTickAt = now
+            send(
+                JSONObject().put("t", "tick")
+                    .put("pos", player.currentPosition.coerceAtLeast(0L))
+                    .put("playing", wantsToPlay())
+            )
+        }
+        val typingNow = peers.values.filter { it.typing && it.typingUntil > now }.map { it.name }
+        if (typingNow != _ui.value.typingNames) _ui.update { it.copy(typingNames = typingNow) }
     }
 
     // ------------------------------------------------------------------ source selection
+
+    private fun buildLanSourceJson(): JSONObject? {
+        val ip = lanGuestHostIp ?: return null
+        if (lanHttpPort <= 0) return null
+        return JSONObject()
+            .put("kind", "lan")
+            .put("url", "http://$ip:$lanHttpPort/video")
+            .put("title", currentTitle ?: "video")
+    }
 
     fun setUrlSource(raw: String) {
         val url = raw.trim()
         if (!url.startsWith("http://") && !url.startsWith("https://")) return
         val title = url.substringBefore('?').trimEnd('/').substringAfterLast('/').ifBlank { url }
+        val src = JSONObject().put("kind", "url").put("url", url).put("title", title)
         currentKind = "url"
         currentUrl = url
         currentTitle = title
+        currentSourceJson = src
         loadedKey = "url|$url|$title|$url"
         hasLoaded = true
         player.pause()
@@ -362,7 +610,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                 durationMs = 0L
             )
         }
-        broadcastSource()
+        send(JSONObject().put("t", "source").put("source", src))
     }
 
     fun onLocalFilePicked(uri: Uri) {
@@ -378,6 +626,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                 currentKind = "lan"
                 currentTitle = video.name
                 videoServer?.setSource(video)
+                currentSourceJson = buildLanSourceJson()
                 loadedKey = "local|${video.uri}"
                 hasLoaded = true
                 player.pause()
@@ -393,7 +642,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                         durationMs = 0L
                     )
                 }
-                broadcastSource()
+                currentSourceJson?.let { send(JSONObject().put("t", "source").put("source", it)) }
             } else {
                 useGuestLocalVideo(video)
             }
@@ -405,7 +654,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         guestLocalName = video.name
         val wasPlaying = player.playWhenReady
         val pos = player.currentPosition.coerceAtLeast(0L)
-        val src = lastHostSource
+        val src = currentSourceJson
         if (src != null && src.optString("kind") == "lan") {
             loadedKey = null
             applySourceInternal(src)
@@ -432,14 +681,6 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                 )
             }
         }
-    }
-
-    private fun rememberHostUrlSource(src: JSONObject) {
-        val u = src.optString("url", "")
-        if (u.isBlank()) return
-        currentKind = "url"
-        currentUrl = u
-        currentTitle = src.optString("title", "").ifBlank { u }
     }
 
     private fun applySourceInternal(src: JSONObject) {
@@ -483,21 +724,6 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         }
     }
 
-    private fun applyState(json: JSONObject) {
-        val src = json.optJSONObject("source")
-        if (src != null) {
-            lastHostSource = src
-            applySourceInternal(src)
-        }
-        if (!hasLoaded) return
-        val playing = json.optBoolean("playing", false)
-        val pos = json.optLong("pos", 0L).coerceAtLeast(0L)
-        player.seekTo(pos)
-        if (playing) player.play() else player.pause()
-        lastRemoteSeekAt = SystemClock.elapsedRealtime()
-        updateSnapshot()
-    }
-
     // ------------------------------------------------------------------ playback sync
 
     private fun wantsToPlay(): Boolean =
@@ -508,7 +734,6 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         send(
             JSONObject()
                 .put("t", "sync")
-                .put("from", clientId)
                 .put("pos", pos.coerceAtLeast(0L))
                 .put("playing", playing)
         )
@@ -565,8 +790,9 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastLocalActionAt < 700) return
         val safePos = pos.coerceAtLeast(0L)
-        val latency = if (config.mode == WatchMode.LAN_GUEST) 40L else 150L
-        val target = if (playing) safePos + latency else safePos
+        val lan = isLan()
+        val latency = if (lan) 40L else 150L
+        val target = SyncPolicy.tickTarget(safePos, playing, latency)
         if (player.playWhenReady != playing) {
             player.seekTo(safePos)
             if (playing) player.play() else player.pause()
@@ -575,14 +801,8 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             return
         }
         val state = player.playbackState
-        if (state != Player.STATE_READY && state != Player.STATE_ENDED) return
-        val diff = abs(player.currentPosition - target)
-        val threshold = if (playing) {
-            if (config.mode == WatchMode.LAN_GUEST) 300L else 700L
-        } else {
-            400L
-        }
-        if (diff > threshold && now - lastRemoteSeekAt > 1800) {
+        val ready = state == Player.STATE_READY || state == Player.STATE_ENDED
+        if (SyncPolicy.shouldCorrectDrift(player.currentPosition, target, playing, lan, ready, now - lastRemoteSeekAt)) {
             player.seekTo(target)
             lastRemoteSeekAt = now
         }
@@ -607,25 +827,183 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         }
     }
 
-    // ------------------------------------------------------------------ chat / misc actions
+    // ------------------------------------------------------------------ chat / typing / mic
 
-    private fun addChatMessage(text: String, mine: Boolean) {
-        val msg = ChatMessage(nextMessageId++, mine, text, System.currentTimeMillis())
-        _ui.update { it.copy(messages = (it.messages + msg).takeLast(300)) }
+    private fun addChatMessage(text: String, mine: Boolean, senderName: String) {
+        val msg = ChatMessage(nextMessageId++, mine, text, System.currentTimeMillis(), senderName)
+        _ui.update {
+            it.copy(
+                messages = (it.messages + msg).takeLast(300),
+                unreadCount = if (mine) it.unreadCount else it.unreadCount + 1
+            )
+        }
     }
 
     fun sendChat(raw: String) {
         val text = raw.trim()
         if (text.isEmpty()) return
         val cut = text.take(2000)
-        val msg = JSONObject()
-            .put("t", "chat")
-            .put("from", clientId)
-            .put("text", cut)
-            .put("ts", System.currentTimeMillis())
-        send(msg)
-        addChatMessage(cut, mine = true)
+        if (typingLocal) typingLocal = false
+        send(JSONObject().put("t", "chat").put("text", cut))
+        addChatMessage(cut, mine = true, senderName = myName)
+        sendPresence()
     }
+
+    fun notifyTyping() {
+        if (closed) return
+        val now = SystemClock.elapsedRealtime()
+        if (!typingLocal) {
+            typingLocal = true
+            lastTypingPresenceAt = now
+            pauseForTalk()
+            sendPresence()
+        } else if (now - lastTypingPresenceAt > 1200L) {
+            lastTypingPresenceAt = now
+            sendPresence()
+        }
+    }
+
+    fun stopTyping() {
+        if (closed || !typingLocal) return
+        typingLocal = false
+        sendPresence()
+    }
+
+    fun setMicOn(on: Boolean) {
+        if (closed || on == micLocal) return
+        if (on) {
+            micLocal = true
+            pauseForTalk()
+            voice?.setMuted(true)
+            voice?.startCapture()
+            sendPresence()
+            updateParticipantsUi()
+        } else {
+            micLocal = false
+            voice?.stopCapture()
+            voice?.setMuted(false)
+            sendPresence()
+            updateParticipantsUi()
+        }
+    }
+
+    fun clearUnread() {
+        if (_ui.value.unreadCount != 0) _ui.update { it.copy(unreadCount = 0) }
+    }
+
+    // ------------------------------------------------------------------ voice chat
+
+    private fun setupVoice() {
+        voice = VoiceChat(
+            onConfig = { bytes ->
+                mainHandler.post {
+                    if (!closed) send(JSONObject().put("t", "voice_cfg").put("data", encodeB64(bytes)))
+                }
+            },
+            onFrame = { bytes ->
+                mainHandler.post {
+                    if (!closed) {
+                        send(JSONObject().put("t", "voice_frame").put("seq", voiceSeq++).put("data", encodeB64(bytes)))
+                    }
+                }
+            },
+            onCaptureStopped = {
+                mainHandler.post {
+                    if (closed) return@post
+                    send(JSONObject().put("t", "voice_stop"))
+                    if (micLocal) {
+                        micLocal = false
+                        voice?.setMuted(false)
+                        sendPresence()
+                        updateParticipantsUi()
+                    }
+                }
+            },
+            onError = {
+                mainHandler.post {
+                    if (closed) return@post
+                    if (micLocal) {
+                        micLocal = false
+                        voice?.stopCapture()
+                        voice?.setMuted(false)
+                        sendPresence()
+                        updateParticipantsUi()
+                        Toast.makeText(app, R.string.voice_mic_error, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        )
+    }
+
+    // ------------------------------------------------------------------ screen share
+
+    private fun setupScreenShare() {
+        incomingScreen = RemoteScreenDecoder { msg ->
+            mainHandler.post {
+                if (!closed && _ui.value.screenShare != null) {
+                    Toast.makeText(app, R.string.share_screen_error, Toast.LENGTH_SHORT).show()
+                    stopIncomingScreen()
+                }
+            }
+        }
+        scope.launch {
+            ScreenShareHub.packets.collect { p ->
+                if (closed) return@collect
+                if (p.config) {
+                    send(
+                        JSONObject().put("t", "screen_cfg")
+                            .put("width", ScreenShareHub.width)
+                            .put("height", ScreenShareHub.height)
+                            .put("data", encodeB64(p.data))
+                    )
+                } else {
+                    send(
+                        JSONObject().put("t", "screen_frame")
+                            .put("key", p.keyFrame)
+                            .put("data", encodeB64(p.data))
+                    )
+                }
+            }
+        }
+        scope.launch {
+            ScreenShareHub.sharing.collect { on ->
+                if (closed) return@collect
+                if (on) {
+                    wasSharingScreen = true
+                    _ui.update { it.copy(iAmSharingScreen = true) }
+                } else {
+                    _ui.update { it.copy(iAmSharingScreen = false) }
+                    if (wasSharingScreen) {
+                        wasSharingScreen = false
+                        send(JSONObject().put("t", "screen_stop"))
+                    }
+                }
+            }
+        }
+    }
+
+    fun attachScreenSurface(surface: Surface?) {
+        screenSurface = surface
+        incomingScreen?.attachSurface(surface)
+    }
+
+    private fun stopIncomingScreen() {
+        if (screenSenderId == null && _ui.value.screenShare == null) return
+        screenSenderId = null
+        _ui.update { it.copy(screenShare = null) }
+        incomingScreen?.release()
+        incomingScreen = RemoteScreenDecoder { msg ->
+            mainHandler.post {
+                if (!closed && _ui.value.screenShare != null) {
+                    Toast.makeText(app, R.string.share_screen_error, Toast.LENGTH_SHORT).show()
+                    stopIncomingScreen()
+                }
+            }
+        }
+        screenSurface?.let { incomingScreen?.attachSurface(it) }
+    }
+
+    // ------------------------------------------------------------------ misc actions
 
     fun retryPlayback() {
         if (!hasLoaded) return
@@ -635,24 +1013,29 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
 
     fun retryConnection() {
         if (closed) return
-        if (config.mode == WatchMode.LAN_GUEST) {
-            peerOnline = false
+        if (config.mode == WatchMode.LAN_GUEST || config.mode == WatchMode.LAN_HOST) {
+            clearAllPeers()
             transportReady = false
             everReady = false
-            _ui.update { it.copy(conn = ConnState.CONNECTING, peerOnline = false) }
-            startLink()
-        } else if (config.mode == WatchMode.LAN_HOST) {
-            peerOnline = false
-            transportReady = false
-            everReady = false
-            _ui.update { it.copy(conn = ConnState.CONNECTING, peerOnline = false) }
+            _ui.update { it.copy(conn = ConnState.CONNECTING) }
             startLink()
         }
     }
 
     fun close() {
         if (closed) return
+        val l = link
+        runCatching {
+            l?.send(JSONObject().put("t", "bye").put("from", clientId).put("name", myName))
+        }
         closed = true
+        micLocal = false
+        runCatching { voice?.stopCapture() }
+        runCatching { voice?.release() }
+        voice = null
+        runCatching { incomingScreen?.release() }
+        incomingScreen = null
+        if (ScreenShareHub.sharing.value) runCatching { ScreenShareService.stop(app) }
         runCatching { link?.stop() }
         link = null
         runCatching { videoServer?.stop() }
@@ -660,5 +1043,13 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         runCatching { player.removeListener(playerListener) }
         runCatching { player.release() }
         scope.cancel()
+    }
+
+    private fun encodeB64(bytes: ByteArray): String = Base64.getEncoder().encodeToString(bytes)
+
+    private fun decodeB64(text: String): ByteArray? = try {
+        if (text.isEmpty()) null else Base64.getDecoder().decode(text)
+    } catch (_: Exception) {
+        null
     }
 }

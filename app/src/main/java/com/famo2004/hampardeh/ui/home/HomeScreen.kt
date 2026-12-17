@@ -1,9 +1,12 @@
 package com.famo2004.hampardeh.ui.home
 
+import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,24 +19,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +57,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +66,12 @@ import com.famo2004.hampardeh.R
 import com.famo2004.hampardeh.net.LanDiscovery
 import com.famo2004.hampardeh.net.RoomCodes
 import com.famo2004.hampardeh.net.queryLocalVideo
+import com.famo2004.hampardeh.ui.components.GradientButton
+import com.famo2004.hampardeh.ui.components.IconBadge
+import com.famo2004.hampardeh.ui.components.SoftCard
+import com.famo2004.hampardeh.ui.theme.BrandBlue
+import com.famo2004.hampardeh.ui.theme.BrandCyan
+import com.famo2004.hampardeh.ui.theme.brandGradient
 import com.famo2004.hampardeh.ui.watch.WatchConfig
 import com.famo2004.hampardeh.ui.watch.WatchMode
 import kotlinx.coroutines.Dispatchers
@@ -67,171 +82,258 @@ import kotlinx.coroutines.withContext
 fun HomeScreen(
     lang: String,
     onToggleLang: () -> Unit,
-    onOpenWatch: (WatchConfig) -> Unit
+    onOpenWatch: (WatchConfig) -> Unit,
+    onOpenSupport: () -> Unit
 ) {
+    val context = LocalContext.current
+    val prefs = remember(context) {
+        context.applicationContext.getSharedPreferences("hampardeh_prefs", Context.MODE_PRIVATE)
+    }
+    var name by remember { mutableStateOf(prefs.getString("display_name", "") ?: "") }
     var showJoinOnline by remember { mutableStateOf(false) }
     var showJoinLan by remember { mutableStateOf(false) }
 
-    Scaffold { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.primary
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.background,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.07f),
+                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f)
                     )
-                    Text(
-                        text = stringResource(R.string.home_badge),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                }
-                TextButton(onClick = onToggleLang) {
-                    Icon(
-                        imageVector = Icons.Rounded.Language,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.home_lang_toggle))
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.large)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(Color(0xFF6C4CE0), Color(0xFFD93A72))
-                        )
-                    )
-                    .padding(20.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.home_tagline),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Color.White
                 )
-            }
-
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.Videocam,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.home_online_title),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.home_online_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth()
+            )
+    ) {
+        Scaffold(containerColor = Color.Transparent) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Header
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(brandGradient()),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Button(
-                            onClick = {
-                                onOpenWatch(WatchConfig(mode = WatchMode.ONLINE_HOST, roomCode = RoomCodes.generate()))
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = stringResource(R.string.home_watch_together),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onToggleLang)
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
                             Text(
-                                text = stringResource(R.string.home_create_room),
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                        FilledTonalButton(
-                            onClick = { showJoinOnline = true },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.home_join_room),
-                                textAlign = TextAlign.Center
+                                text = stringResource(R.string.home_lang_toggle),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                     }
+                }
+
+                // Hero banner
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(brandGradient())
+                        .padding(20.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = stringResource(R.string.home_hero_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = stringResource(R.string.home_tagline),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.9f)
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            HeroChip(stringResource(R.string.home_feature_people))
+                            HeroChip(stringResource(R.string.home_feature_voice))
+                            HeroChip(stringResource(R.string.home_feature_offline))
+                        }
+                    }
+                }
+
+                // Name card
+                SoftCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadge(Icons.Rounded.Person, BrandBlue, size = 42.dp)
+                        Spacer(Modifier.width(12.dp))
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = {
+                                val next = it.take(24)
+                                name = next
+                                prefs.edit().putString("display_name", next).apply()
+                            },
+                            label = { Text(stringResource(R.string.home_name_label)) },
+                            placeholder = { Text(stringResource(R.string.guest_name)) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                // Online card
+                SoftCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadge(Icons.Rounded.Videocam, BrandBlue)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = stringResource(R.string.home_online_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(R.string.home_online_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    GradientButton(
+                        text = stringResource(R.string.home_create_room),
+                        onClick = {
+                            onOpenWatch(
+                                WatchConfig(
+                                    mode = WatchMode.ONLINE_HOST,
+                                    roomCode = RoomCodes.generate(),
+                                    displayName = name.trim()
+                                )
+                            )
+                        },
+                        icon = Icons.Rounded.Add,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = { showJoinOnline = true },
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                        modifier = Modifier.fillMaxWidth().height(50.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.home_join_room),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
                     Text(
                         text = stringResource(R.string.home_online_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            }
 
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                // Offline card
+                SoftCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.Wifi,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.home_offline_title),
-                            style = MaterialTheme.typography.titleMedium
-                        )
+                        IconBadge(Icons.Rounded.Wifi, BrandCyan)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = stringResource(R.string.home_offline_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(R.string.home_offline_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
-                    Text(
-                        text = stringResource(R.string.home_offline_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    Spacer(Modifier.height(14.dp))
+                    GradientButton(
+                        text = stringResource(R.string.home_host_offline),
+                        onClick = {
+                            onOpenWatch(WatchConfig(mode = WatchMode.LAN_HOST, displayName = name.trim()))
+                        },
+                        icon = Icons.Rounded.Movie,
+                        brush = Brush.linearGradient(listOf(BrandCyan, BrandBlue)),
                         modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = { showJoinLan = true },
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.2.dp, BrandCyan.copy(alpha = 0.7f)),
+                        modifier = Modifier.fillMaxWidth().height(50.dp)
                     ) {
-                        Button(
-                            onClick = { onOpenWatch(WatchConfig(mode = WatchMode.LAN_HOST)) },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.home_host_offline),
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                        FilledTonalButton(
-                            onClick = { showJoinLan = true },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.home_join_host),
-                                textAlign = TextAlign.Center
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.home_join_host),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 }
-            }
 
-            Spacer(Modifier.height(8.dp))
+                // Support card
+                SoftCard(onClick = onOpenSupport) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadge(Icons.Rounded.SupportAgent, MaterialTheme.colorScheme.secondary)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.home_support_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(R.string.home_support_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(6.dp))
+            }
         }
     }
 
@@ -240,7 +342,7 @@ fun HomeScreen(
             onDismiss = { showJoinOnline = false },
             onJoin = { code ->
                 showJoinOnline = false
-                onOpenWatch(WatchConfig(mode = WatchMode.ONLINE_GUEST, roomCode = code))
+                onOpenWatch(WatchConfig(mode = WatchMode.ONLINE_GUEST, roomCode = code, displayName = name.trim()))
             }
         )
     }
@@ -249,8 +351,26 @@ fun HomeScreen(
             onDismiss = { showJoinLan = false },
             onJoin = { cfg ->
                 showJoinLan = false
-                onOpenWatch(cfg)
+                onOpenWatch(cfg.copy(displayName = name.trim()))
             }
+        )
+    }
+}
+
+@Composable
+private fun HeroChip(text: String) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color.White.copy(alpha = 0.18f))
+            .padding(horizontal = 9.dp, vertical = 5.dp)
+    ) {
+        Text(
+            text = text,
+            color = Color.White,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
         )
     }
 }
@@ -261,6 +381,7 @@ private fun JoinOnlineDialog(onDismiss: () -> Unit, onJoin: (String) -> Unit) {
     var error by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.large,
         title = { Text(stringResource(R.string.dlg_join_online_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -271,8 +392,10 @@ private fun JoinOnlineDialog(onDismiss: () -> Unit, onJoin: (String) -> Unit) {
                         error = false
                     },
                     label = { Text(stringResource(R.string.dlg_room_code_label)) },
+                    placeholder = { Text("ABCD-EFGH") },
                     singleLine = true,
                     isError = error,
+                    shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Go),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -322,6 +445,7 @@ private fun JoinLanDialog(onDismiss: () -> Unit, onJoin: (WatchConfig) -> Unit) 
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.large,
         title = { Text(stringResource(R.string.dlg_join_lan_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -341,6 +465,7 @@ private fun JoinLanDialog(onDismiss: () -> Unit, onJoin: (WatchConfig) -> Unit) 
                     placeholder = { Text("192.168.43.1") },
                     singleLine = true,
                     isError = error,
+                    shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -358,7 +483,7 @@ private fun JoinLanDialog(onDismiss: () -> Unit, onJoin: (WatchConfig) -> Unit) 
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
-                FilledTonalButton(
+                OutlinedButton(
                     onClick = {
                         finding = true
                         notFound = false
@@ -375,6 +500,7 @@ private fun JoinLanDialog(onDismiss: () -> Unit, onJoin: (WatchConfig) -> Unit) 
                         }
                     },
                     enabled = !finding,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (finding) {
@@ -390,13 +516,10 @@ private fun JoinLanDialog(onDismiss: () -> Unit, onJoin: (WatchConfig) -> Unit) 
                 if (fileUri == null) {
                     OutlinedButton(
                         onClick = { picker.launch(arrayOf("video/*")) },
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Movie,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Icon(Icons.Rounded.Movie, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.dlg_pick_my_file))
                     }

@@ -304,8 +304,7 @@ class LanHostLink(
     private val serverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var serverSocket: ServerSocket? = null
     private var discoverySocket: DatagramSocket? = null
-    @Volatile private var client: Socket? = null
-    @Volatile private var clientWriter: BufferedWriter? = null
+    private val clients = java.util.concurrent.ConcurrentHashMap<Socket, BufferedWriter>()
     private val writeLock = Any()
     var syncPort: Int = 0
         private set
@@ -351,14 +350,28 @@ class LanHostLink(
                 runCatching { socket.close() }
                 break
             }
-            runCatching { client?.close() }
-            client = socket
-            clientWriter = runCatching {
+            if (clients.size >= MAX_CLIENTS) {
+                runCatching {
+                    val w = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8))
+                    w.write(JSONObject().put("t", "room_full").toString())
+                    w.newLine()
+                    w.flush()
+                }
+                runCatching { socket.close() }
+                continue
+            }
+            val writer = runCatching {
                 BufferedWriter(OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8))
             }.getOrNull()
+            if (writer == null) {
+                runCatching { socket.close() }
+                continue
+            }
+            val wasEmpty = clients.isEmpty()
+            clients[socket] = writer
             val localIp = socket.localAddress?.hostAddress
             if (localIp != null) emit(LinkEvent.GuestAddress(localIp, videoServer.port))
-            emit(LinkEvent.Phase(LinkPhase.PEER_ONLINE))
+            if (wasEmpty) emit(LinkEvent.Phase(LinkPhase.PEER_ONLINE))
             serverScope.launch { readLoop(socket) }
         }
     }
@@ -371,14 +384,28 @@ class LanHostLink(
                 if (line.isBlank()) continue
                 val json = runCatching { JSONObject(line) }.getOrNull() ?: continue
                 emit(LinkEvent.Message(json))
+                // Relay guest messages to the other guests; the host app handles its own copy.
+                relay(line, except = socket)
             }
         } catch (_: Exception) {
         } finally {
             runCatching { socket.close() }
-            if (client === socket) {
-                client = null
-                clientWriter = null
-                if (!stopped) emit(LinkEvent.Phase(LinkPhase.PEER_OFFLINE))
+            clients.remove(socket)
+            if (!stopped && clients.isEmpty()) emit(LinkEvent.Phase(LinkPhase.PEER_OFFLINE))
+        }
+    }
+
+    private fun relay(line: String, except: Socket) {
+        synchronized(writeLock) {
+            for ((s, w) in clients) {
+                if (s === except) continue
+                try {
+                    w.write(line)
+                    w.newLine()
+                    w.flush()
+                } catch (_: Exception) {
+                    // Its read loop will notice the disconnect.
+                }
             }
         }
     }
@@ -416,23 +443,25 @@ class LanHostLink(
     }
 
     override fun send(json: JSONObject) {
-        val w = clientWriter ?: return
+        val line = json.toString()
         synchronized(writeLock) {
-            try {
-                w.write(json.toString())
-                w.newLine()
-                w.flush()
-            } catch (_: Exception) {
-                // Read loop will notice the disconnect.
+            for ((_, w) in clients) {
+                try {
+                    w.write(line)
+                    w.newLine()
+                    w.flush()
+                } catch (_: Exception) {
+                }
             }
         }
     }
 
     override fun stop() {
         stopped = true
-        runCatching { client?.close() }
-        client = null
-        clientWriter = null
+        synchronized(writeLock) {
+            for ((s, _) in clients) runCatching { s.close() }
+            clients.clear()
+        }
         runCatching { serverSocket?.close() }
         serverSocket = null
         runCatching { discoverySocket?.close() }
@@ -445,8 +474,10 @@ class LanHostLink(
         const val DISCOVERY_PORT = 8767
         const val DISCOVER = "HAMPARDEH_DISCOVER_V1"
         const val REPLY_PREFIX = "HAMPARDEH_HOST:"
+        const val MAX_CLIENTS = 7 // host + 7 guests = 8 people
     }
 }
+
 
 class LanGuestLink(
     private val hostIp: String,

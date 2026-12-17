@@ -40,6 +40,9 @@ jobs:
         with:
           gradle-version: ${{ env.GRADLE_VERSION }}
 
+      - name: Unit tests
+        run: gradle :app:testDebugUnitTest --build-cache --stacktrace
+
       - name: Fast compile gate
         if: ${{ !inputs.dry_run }}
         run: gradle :app:processReleaseResources :app:compileReleaseKotlin --build-cache --stacktrace
