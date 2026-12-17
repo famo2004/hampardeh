@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: file: data:; media-src 'self' blob: file: http: https:; script-src 'self' 'unsafe-inline' file:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;">
+<title>WMT</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="toast" class="toast hidden"></div>
+
+<section id="screen-home" class="screen active">
+  <div class="home-wrap">
+    <header class="home-header">
+      <div class="logo"><span class="logo-mark">▶</span><div><h1>WMT</h1><p>تماشای فیلم با هم</p></div></div>
+      <span class="version" id="version-label"></span>
+    </header>
+    <div class="hero">
+      <div>
+        <h2>با هم فیلم ببینید</h2>
+        <p>اتاق آنلاین تا ۸ نفر، چت، زیرنویس و کتابخانه‌ی فیلم</p>
+        <div class="chips"><span>تا ۸ نفر</span><span>همگام‌سازی دقیق</span><span>زیرنویس</span></div>
+      </div>
+      <div class="hero-play">▶</div>
+    </div>
+    <div class="card">
+      <label class="field-label" for="name-input">نام تو (اجباری)</label>
+      <input id="name-input" class="input" maxlength="24" placeholder="نامت را بنویس">
+      <div id="name-error" class="error hidden">اول نامت را بنویس.</div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="badge blue">🎬</span><div><h3>اتاق آنلاین</h3><p>یک اتاق بساز یا با کد وارد شو؛ حداکثر ۸ نفر.</p></div></div>
+      <div class="row-btns">
+        <button id="btn-create" class="btn primary big">➕ ساختن اتاق جدید</button>
+        <button id="btn-join" class="btn outline big">ورود با کد</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="badge cyan">📁</span><div><h3>کتابخانه‌ی فیلم‌های من</h3><p>فیلم را در حافظه‌ی برنامه ذخیره کن و در اتاق پخش کن.</p></div></div>
+      <div id="home-library" class="lib-list"></div>
+      <button id="btn-home-add" class="btn cyan big">➕ افزودن فیلم از کامپیوتر</button>
+    </div>
+    <div class="card clickable" id="btn-support">
+      <div class="card-head"><span class="badge purple">💬</span><div><h3>پشتیبانی</h3><p>در تلگرام با ما حرف بزن — @famo2004</p></div></div>
+    </div>
+    <footer class="note">نسخه‌ی ویندوز — تماشای هم‌زمان فیلم، چت و زیرنویس. گفتگوی صوتی و اشتراک صفحه در نسخه‌ی بعدی ویندوز اضافه می‌شود.</footer>
+  </div>
+  <div id="dialog-join" class="modal hidden"><div class="modal-box">
+    <h3>ورود به اتاق</h3>
+    <input id="join-code" class="input" maxlength="12" placeholder="ABCD-EFGH">
+    <div id="join-error" class="error hidden">کد ۸ حرفی اتاق را وارد کن.</div>
+    <div class="modal-actions"><button id="join-ok" class="btn primary">ورود</button><button id="join-cancel" class="btn ghost">انصراف</button></div>
+  </div></div>
+</section>
+
+<section id="screen-support" class="screen">
+  <div class="support-wrap">
+    <header class="support-top"><button id="support-back" class="btn ghost small">→ برگشت</button><h3>پشتیبانی WMT — تلگرام @famo2004</h3></header>
+    <div id="support-chat" class="support-chat"></div>
+    <div class="composer"><input id="support-input" class="input" placeholder="پیامت را بنویس..."><button id="support-send" class="btn primary">ارسال</button></div>
+  </div>
+</section>
+
+<section id="screen-room" class="screen">
+  <div class="room-wrap">
+    <div class="film-area" id="film-area">
+      <div class="stage" id="stage">
+        <video id="video" playsinline></video>
+        <div id="empty-room" class="empty-room">
+          <div class="empty-logo">▶</div>
+          <h2>WMT</h2>
+          <div id="empty-code" class="room-code-big"></div>
+          <p id="empty-prompt" class="muted"></p>
+          <div id="empty-actions" class="empty-actions"></div>
+        </div>
+        <div id="hud" class="hud hidden"></div>
+        <div id="controls-layer" class="controls-layer">
+          <div class="room-top">
+            <button id="btn-leave" class="icon-btn" title="خروج از اتاق">→</button>
+            <button id="code-chip" class="glass-chip" title="کپی کد اتاق">—</button>
+            <span class="flex1"></span>
+            <button id="people-chip" class="glass-chip" title="افراد اتاق">👥 <span id="people-count">1/8</span></button>
+            <button id="btn-chat" class="icon-btn" title="چت">💬<span id="unread-badge" class="badge-dot hidden">0</span></button>
+            <button id="btn-source" class="icon-btn" title="تغییر فیلم">🎞️</button>
+            <button id="btn-subs" class="icon-btn" title="زیرنویس">CC</button>
+          </div>
+          <div id="status-row" class="status-row"></div>
+          <div class="room-bottom">
+            <div class="progress-row">
+              <span id="time-cur" class="time">00:00</span>
+              <input id="seek-slider" class="slider" type="range" min="0" max="1000" value="0">
+              <span id="time-dur" class="time">00:00</span>
+            </div>
+            <div class="transport-row">
+              <button id="btn-back10" class="icon-btn big" title="۱۰ ثانیه عقب">⏪</button>
+              <button id="btn-play" class="play-btn" title="پخش / توقف">▶</button>
+              <button id="btn-fwd10" class="icon-btn big" title="۱۰ ثانیه جلو">⏩</button>
+              <span class="flex1"></span>
+              <button id="btn-jump" class="icon-btn" title="رفتن به زمان">⏱️</button>
+              <button id="btn-fullscreen" class="icon-btn" title="تمام‌صفحه">⛶</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside id="panel" class="panel">
+      <div class="panel-head"><h3>پنل اتاق</h3><button id="panel-close" class="icon-btn">✕</button></div>
+      <div class="tabs">
+        <button id="tab-chat" class="tab active">چت</button>
+        <button id="tab-people" class="tab">اعضا</button>
+      </div>
+      <div id="pane-chat" class="pane">
+        <div id="typing-row" class="typing hidden"></div>
+        <div id="messages" class="messages"></div>
+        <div class="composer"><input id="chat-input" class="input" placeholder="پیامت را بنویس..." maxlength="2000"><button id="chat-send" class="btn primary">ارسال</button></div>
+      </div>
+      <div id="pane-people" class="pane hidden">
+        <div class="notice">گفتگوی صوتی و اشتراک صفحه در نسخه‌ی ویندوز هنوز فعال نیست؛ این نسخه فعلاً تماشای هم‌زمان، چت، زیرنویس و کتابخانه را پوشش می‌دهد.</div>
+        <div id="people-list" class="people-list"></div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="dialog-source" class="modal hidden"><div class="modal-box wide">
+    <h3>انتخاب فیلم</h3>
+    <button id="src-url-btn" class="btn primary big">🔗 لینک مستقیم فیلم (MP4 / HLS)</button>
+    <div id="src-url-box" class="hidden">
+      <input id="url-input" class="input" placeholder="https://.../movie.mp4 یا .m3u8">
+      <div id="url-error" class="error hidden">لینک باید با http:// یا https:// شروع شود.</div>
+      <button id="url-ok" class="btn primary">تأیید لینک</button>
+    </div>
+    <div class="divider"></div>
+    <button id="src-add-btn" class="btn cyan big">➕ افزودن فیلم از کامپیوتر به کتابخانه</button>
+    <div id="src-library" class="lib-list"></div>
+    <p class="muted small">فیلم کتابخانه از طریق وای‌فای محلی برای بقیه‌ی افراد اتاق پخش می‌شود؛ همه باید روی یک وای‌فای باشند.</p>
+    <div class="modal-actions"><button id="src-close" class="btn ghost">بستن</button></div>
+  </div></div>
+
+  <div id="dialog-subs" class="modal hidden"><div class="modal-box">
+    <h3>زیرنویس</h3>
+    <div id="subs-list" class="subs-list"></div>
+    <button id="subs-add-btn" class="btn primary big">➕ افزودن فایل زیرنویس (SRT / VTT)</button>
+    <div id="subs-name" class="muted small"></div>
+    <div class="modal-actions"><button id="subs-close" class="btn ghost">بستن</button></div>
+  </div></div>
+
+  <div id="dialog-jump" class="modal hidden"><div class="modal-box">
+    <h3>رفتن به زمان</h3>
+    <input id="jump-input" class="input" placeholder="مثلاً 12:34 یا 1:05:20">
+    <div id="jump-error" class="error hidden">زمان درست وارد کن.</div>
+    <div class="modal-actions"><button id="jump-ok" class="btn primary">تأیید</button><button id="jump-cancel" class="btn ghost">انصراف</button></div>
+  </div></div>
+
+  <div id="room-full" class="modal hidden"><div class="modal-box"><h3>اتاق پر است</h3><p>این اتاق ۸ نفر دارد.</p><div class="modal-actions"><button id="full-ok" class="btn primary">باشه</button></div></div></div>
+</section>
+
+<script src="../node_modules/hls.js/dist/hls.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

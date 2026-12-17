@@ -1,0 +1,35 @@
+{
+  "name": "wmt-desktop",
+  "productName": "WMT",
+  "version": "1.0.0",
+  "description": "WMT (Watch Movie Together) desktop client for Windows",
+  "main": "main.js",
+  "author": "famo2004",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "hls.js": "1.5.17",
+    "ws": "8.18.0"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.famo2004.wmt.desktop",
+    "productName": "WMT",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "room.js", "preload.js", "package.json", "renderer/**/*", "node_modules/ws/**/*", "node_modules/hls.js/dist/hls.min.js"],
+    "win": {
+      "target": ["portable"],
+      "artifactName": "WMT-${version}-portable.${ext}"
+    },
+    "portable": {
+      "artifactName": "WMT-${version}-portable.exe"
+    }
+  }
+}
