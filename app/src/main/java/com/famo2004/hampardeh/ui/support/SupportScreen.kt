@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -72,6 +73,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.famo2004.hampardeh.R
+import com.famo2004.hampardeh.ui.TestTags
 import com.famo2004.hampardeh.WmtApp
 import com.famo2004.hampardeh.ui.components.GradientButton
 import com.famo2004.hampardeh.ui.components.IconBadge
@@ -149,6 +151,7 @@ fun SupportScreen(onBack: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .testTag(TestTags.SUPPORT_SCREEN)
             .background(
                 Brush.verticalGradient(
                     listOf(
@@ -165,7 +168,7 @@ fun SupportScreen(onBack: () -> Unit) {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
+                        IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.SUPPORT_BACK)) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.watch_leave))
                         }
                     },
@@ -297,7 +300,7 @@ fun SupportScreen(onBack: () -> Unit) {
                         value = draft,
                         onValueChange = { if (it.length <= 3000) draft = it },
                         placeholder = { Text(stringResource(R.string.support_input_hint)) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).testTag(TestTags.SUPPORT_INPUT),
                         maxLines = 4,
                         shape = RoundedCornerShape(20.dp),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
@@ -312,7 +315,8 @@ fun SupportScreen(onBack: () -> Unit) {
                                 if (draft.isNotBlank()) brandGradient()
                                 else Brush.linearGradient(listOf(Color(0xFF9AA3C7), Color(0xFF9AA3C7)))
                             )
-                            .clickable(enabled = draft.isNotBlank()) { sendSupport(draft) },
+                            .clickable(enabled = draft.isNotBlank()) { sendSupport(draft) }
+                            .testTag(TestTags.SUPPORT_SEND),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(

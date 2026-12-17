@@ -122,6 +122,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -140,6 +141,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.famo2004.hampardeh.R
+import com.famo2004.hampardeh.ui.TestTags
 import com.famo2004.hampardeh.net.RoomCodes
 import com.famo2004.hampardeh.screenshare.ScreenShareService
 import com.famo2004.hampardeh.ui.components.GradientButton
@@ -333,7 +335,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(Color.Black).testTag(TestTags.WATCH_SCREEN)) {
         // 1. Main content
         val activeShare = ui.screenShare
         when {
@@ -421,6 +423,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                 onCopyText = copyText,
                 onPickSource = pickSource,
                 onJumpTime = { showTimeDialog = true },
+                onToggleMic = toggleMic,
                 onShareScreen = startScreenShare,
                 onStopShare = stopScreenShare,
                 onRetryConnection = vm::retryConnection,
@@ -673,14 +676,14 @@ private fun EmptyRoomLayer(
                     text = stringResource(R.string.watch_pick_file),
                     onClick = onPickSource,
                     icon = Icons.Rounded.Movie,
-                    modifier = Modifier.fillMaxWidth(0.86f)
+                    modifier = Modifier.fillMaxWidth(0.86f).testTag(TestTags.PICK_SOURCE)
                 )
             } else if (mode == WatchMode.ONLINE_HOST || mode == WatchMode.ONLINE_GUEST) {
                 GradientButton(
                     text = stringResource(R.string.watch_pick_url),
                     onClick = onPickSource,
                     icon = Icons.Rounded.Link,
-                    modifier = Modifier.fillMaxWidth(0.86f)
+                    modifier = Modifier.fillMaxWidth(0.86f).testTag(TestTags.PICK_SOURCE)
                 )
             }
         }
@@ -718,6 +721,7 @@ private fun TopOverlay(
     onCopyText: (String) -> Unit,
     onPickSource: () -> Unit,
     onJumpTime: () -> Unit,
+    onToggleMic: () -> Unit,
     onShareScreen: () -> Unit,
     onStopShare: () -> Unit,
     onRetryConnection: () -> Unit,
@@ -737,7 +741,7 @@ private fun TopOverlay(
             .padding(horizontal = 6.dp, vertical = 4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.WATCH_BACK)) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.watch_leave),
@@ -784,6 +788,7 @@ private fun TopOverlay(
                     .clip(RoundedCornerShape(14.dp))
                     .background(Color.White.copy(alpha = 0.14f))
                     .clickable(onClick = onOpenVoice)
+                    .testTag(TestTags.OPEN_VOICE)
                     .padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -797,7 +802,7 @@ private fun TopOverlay(
                 )
             }
             Box {
-                IconButton(onClick = onOpenChat) {
+                IconButton(onClick = onOpenChat, modifier = Modifier.testTag(TestTags.OPEN_CHAT)) {
                     Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = stringResource(R.string.watch_chat_title), tint = Color.White)
                 }
                 if (ui.unreadCount > 0) {
@@ -819,8 +824,16 @@ private fun TopOverlay(
                     }
                 }
             }
+            val myMicOn = ui.participants.firstOrNull { it.isMe }?.micOn == true
+            IconButton(onClick = onToggleMic, modifier = Modifier.testTag(TestTags.MIC_QUICK)) {
+                Icon(
+                    imageVector = if (myMicOn) Icons.Rounded.Mic else Icons.Rounded.MicOff,
+                    contentDescription = stringResource(if (myMicOn) R.string.voice_mic_off else R.string.voice_mic_on),
+                    tint = if (myMicOn) Color(0xFFFCA5A5) else Color.White
+                )
+            }
             Box {
-                IconButton(onClick = { onMoreExpandedChange(true) }) {
+                IconButton(onClick = { onMoreExpandedChange(true) }, modifier = Modifier.testTag(TestTags.MORE_MENU)) {
                     Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.watch_more), tint = Color.White)
                 }
                 DropdownMenu(expanded = moreExpanded, onDismissRequest = { onMoreExpandedChange(false) }) {
@@ -1021,7 +1034,8 @@ private fun BottomControls(
                         .size(56.dp)
                         .clip(CircleShape)
                         .background(brandGradient())
-                        .clickable(role = Role.Button, onClick = onToggle),
+                        .clickable(role = Role.Button, onClick = onToggle)
+                        .testTag(TestTags.PLAY_TOGGLE),
                     contentAlignment = Alignment.Center
                 ) {
                     if (ui.isBuffering && ui.isPlaying) {
@@ -1040,10 +1054,10 @@ private fun BottomControls(
                 }
             }
             Row(modifier = Modifier.align(Alignment.CenterEnd)) {
-                IconButton(onClick = onJumpTime, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onJumpTime, modifier = Modifier.size(40.dp).testTag(TestTags.OPEN_TIME_JUMP)) {
                     Icon(Icons.Rounded.Timer, contentDescription = stringResource(R.string.time_jump_title), tint = Color.White, modifier = Modifier.size(21.dp))
                 }
-                IconButton(onClick = onToggleFullscreen, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onToggleFullscreen, modifier = Modifier.size(40.dp).testTag(TestTags.TOGGLE_FULLSCREEN)) {
                     Icon(
                         imageVector = if (fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
                         contentDescription = stringResource(if (fullscreen) R.string.watch_exit_fullscreen else R.string.watch_fullscreen),
@@ -1146,7 +1160,7 @@ private fun DrawerPanel(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                IconButton(onClick = onClose) {
+                IconButton(onClick = onClose, modifier = Modifier.testTag(TestTags.CLOSE_DRAWER)) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.drawer_close))
                 }
             }
@@ -1160,6 +1174,7 @@ private fun DrawerPanel(
                     text = stringResource(R.string.drawer_chat),
                     badge = ui.unreadCount,
                     onClick = { onTabChange(0) },
+                    tag = TestTags.DRAWER_CHAT_TAB,
                     modifier = Modifier.weight(1f)
                 )
                 DrawerTab(
@@ -1168,6 +1183,7 @@ private fun DrawerPanel(
                     text = stringResource(R.string.drawer_voice_people),
                     badge = 0,
                     onClick = { onTabChange(1) },
+                    tag = TestTags.DRAWER_VOICE_TAB,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -1187,6 +1203,7 @@ private fun DrawerTab(
     text: String,
     badge: Int,
     onClick: () -> Unit,
+    tag: String,
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(14.dp)
@@ -1202,6 +1219,7 @@ private fun DrawerTab(
             .clip(shape)
             .background(bg)
             .clickable(role = Role.Tab, onClick = onClick)
+            .testTag(tag)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
@@ -1408,7 +1426,8 @@ private fun VoicePanel(
                             if (micOn) Brush.linearGradient(listOf(Color(0xFFEF4444), Color(0xFFB91C1C)))
                             else brandGradient()
                         )
-                        .clickable(role = Role.Button, onClick = onToggleMic),
+                        .clickable(role = Role.Button, onClick = onToggleMic)
+                        .testTag(TestTags.MIC_TOGGLE),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -1601,7 +1620,7 @@ private fun UrlDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
                     isError = error,
                     shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag(TestTags.URL_FIELD)
                 )
                 Text(
                     text = stringResource(R.string.watch_url_help),
@@ -1621,7 +1640,7 @@ private fun UrlDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
             TextButton(onClick = {
                 val t = url.trim()
                 if (t.startsWith("http://") || t.startsWith("https://")) onConfirm(t) else error = true
-            }) { Text(stringResource(R.string.watch_ok)) }
+            }, modifier = Modifier.testTag(TestTags.URL_OK)) { Text(stringResource(R.string.watch_ok)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_cancel)) }
@@ -1664,7 +1683,7 @@ private fun TimeJumpDialog(durationMs: Long, onDismiss: () -> Unit, onJump: (Lon
                     shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag(TestTags.TIME_FIELD)
                 )
                 if (error) {
                     Text(
@@ -1683,7 +1702,7 @@ private fun TimeJumpDialog(durationMs: Long, onDismiss: () -> Unit, onJump: (Lon
             }
         },
         confirmButton = {
-            TextButton(onClick = submit) { Text(stringResource(R.string.watch_ok)) }
+            TextButton(onClick = submit, modifier = Modifier.testTag(TestTags.TIME_OK)) { Text(stringResource(R.string.watch_ok)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_cancel)) }

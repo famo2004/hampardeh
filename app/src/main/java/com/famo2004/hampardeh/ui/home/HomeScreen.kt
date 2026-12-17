@@ -56,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -63,6 +64,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.famo2004.hampardeh.R
+import com.famo2004.hampardeh.ui.TestTags
 import com.famo2004.hampardeh.net.LanDiscovery
 import com.famo2004.hampardeh.net.RoomCodes
 import com.famo2004.hampardeh.net.queryLocalVideo
@@ -144,7 +146,7 @@ fun HomeScreen(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onToggleLang)
+                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onToggleLang).testTag(TestTags.HOME_LANG)
                     ) {
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
@@ -239,14 +241,14 @@ fun HomeScreen(
                             )
                         },
                         icon = Icons.Rounded.Add,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().testTag(TestTags.HOME_CREATE_ROOM)
                     )
                     Spacer(Modifier.height(10.dp))
                     OutlinedButton(
                         onClick = { showJoinOnline = true },
                         shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
-                        modifier = Modifier.fillMaxWidth().height(50.dp)
+                        modifier = Modifier.fillMaxWidth().height(50.dp).testTag(TestTags.HOME_JOIN_ROOM)
                     ) {
                         Text(
                             text = stringResource(R.string.home_join_room),
@@ -308,7 +310,7 @@ fun HomeScreen(
                 }
 
                 // Support card
-                SoftCard(onClick = onOpenSupport) {
+                SoftCard(onClick = onOpenSupport, modifier = Modifier.testTag(TestTags.HOME_SUPPORT)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconBadge(Icons.Rounded.SupportAgent, MaterialTheme.colorScheme.secondary)
                         Spacer(Modifier.width(12.dp))
@@ -397,7 +399,7 @@ private fun JoinOnlineDialog(onDismiss: () -> Unit, onJoin: (String) -> Unit) {
                     isError = error,
                     shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Go),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag(TestTags.JOIN_CODE_FIELD)
                 )
                 if (error) {
                     Text(
@@ -415,7 +417,7 @@ private fun JoinOnlineDialog(onDismiss: () -> Unit, onJoin: (String) -> Unit) {
             }) { Text(stringResource(R.string.dlg_join)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.dlg_cancel)) }
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) { Text(stringResource(R.string.dlg_cancel)) }
         }
     )
 }
