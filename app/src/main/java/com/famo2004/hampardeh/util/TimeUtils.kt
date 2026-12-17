@@ -52,9 +52,9 @@ fun formatTimeMs(ms: Long): String {
 object SyncPolicy {
     const val MAX_PARTICIPANTS = 8
     const val PEER_TIMEOUT_MS = 9000L
-    const val HEARTBEAT_MS = 2500L
-    const val TICK_MS = 2000L
-    const val DRIFT_COOLDOWN_MS = 1800L
+    const val HEARTBEAT_MS = 1800L
+    const val TICK_MS = 1000L
+    const val DRIFT_COOLDOWN_MS = 1200L
 
     /** The participant with the smallest client id keeps the room clock. */
     fun masterId(selfId: String, peerIds: Collection<String>): String =
@@ -67,9 +67,9 @@ object SyncPolicy {
 
     fun driftThreshold(playing: Boolean, lan: Boolean): Long =
         if (playing) {
-            if (lan) 300L else 700L
+            if (lan) 160L else 400L
         } else {
-            400L
+            260L
         }
 
     fun shouldCorrectDrift(

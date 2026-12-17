@@ -22,17 +22,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.ContextCompat
+import com.famo2004.hampardeh.ui.ai.AiScreen
 import com.famo2004.hampardeh.ui.home.HomeScreen
 import com.famo2004.hampardeh.ui.support.SupportScreen
 import com.famo2004.hampardeh.ui.theme.AppTheme
 import com.famo2004.hampardeh.ui.watch.WatchConfig
 import com.famo2004.hampardeh.ui.watch.WatchScreen
+import com.famo2004.hampardeh.util.AppLanguages
 import kotlinx.coroutines.delay
 import java.util.Locale
 
 sealed interface Screen {
     data object Home : Screen
     data object Support : Screen
+    data object Ai : Screen
     data class Watch(val config: WatchConfig) : Screen
 }
 
@@ -45,7 +48,7 @@ fun AppRoot() {
     var lang by remember { mutableStateOf(prefs.getString("lang", "fa") ?: "fa") }
     val config = remember(lang, baseContext) {
         Configuration(baseContext.resources.configuration).apply {
-            val locale = Locale.forLanguageTag(if (lang == "en") "en" else "fa")
+            val locale = Locale.forLanguageTag(lang)
             setLocale(locale)
             setLayoutDirection(locale)
         }
@@ -71,12 +74,16 @@ fun AppRoot() {
     }
 
     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
-    val direction = if (lang == "fa") LayoutDirection.Rtl else LayoutDirection.Ltr
+    val direction = if (AppLanguages.isRtl(lang)) LayoutDirection.Rtl else LayoutDirection.Ltr
     val content: @Composable () -> Unit = {
         AppTheme {
             when (val current = screen) {
                 Screen.Home -> HomeScreen(
                     lang = lang,
+                    onSetLang = { next ->
+                        prefs.edit().putString("lang", next).apply()
+                        lang = next
+                    },
                     onToggleLang = {
                         val next = if (lang == "fa") "en" else "fa"
                         prefs.edit().putString("lang", next).apply()
@@ -86,9 +93,11 @@ fun AppRoot() {
                         android.util.Log.i("WMT", "open watch mode=${cfg.mode}")
                         screen = Screen.Watch(cfg)
                     },
-                    onOpenSupport = { screen = Screen.Support }
+                    onOpenSupport = { screen = Screen.Support },
+                    onOpenAi = { screen = Screen.Ai }
                 )
                 Screen.Support -> SupportScreen(onBack = { screen = Screen.Home })
+                Screen.Ai -> AiScreen(lang = lang, onBack = { screen = Screen.Home })
                 is Screen.Watch -> WatchScreen(
                     config = current.config,
                     onLeave = { screen = Screen.Home }

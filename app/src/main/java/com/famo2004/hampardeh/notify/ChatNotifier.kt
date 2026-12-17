@@ -45,7 +45,8 @@ object ChatNotifier {
             }
             val pi = PendingIntent.getActivity(context, 1, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val notification = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
-                .setSmallIcon(R.drawable.ic_stat_message)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setColor(0xFF7C3AED.toInt())
                 .setContentTitle(title)
                 .setContentText(name)
                 .setAutoCancel(true)
@@ -69,7 +70,8 @@ object ChatNotifier {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val notification = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
-                .setSmallIcon(R.drawable.ic_stat_message)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setColor(0xFF7C3AED.toInt())
                 .setContentTitle(sender)
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))

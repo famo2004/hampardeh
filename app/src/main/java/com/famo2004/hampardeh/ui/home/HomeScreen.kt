@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,17 +16,23 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Person
@@ -37,6 +44,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -57,17 +65,21 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.famo2004.hampardeh.R
-import com.famo2004.hampardeh.ui.TestTags
+import com.famo2004.hampardeh.data.RecentRoom
+import com.famo2004.hampardeh.data.RoomHistory
 import com.famo2004.hampardeh.net.LanDiscovery
 import com.famo2004.hampardeh.net.RoomCodes
 import com.famo2004.hampardeh.net.queryLocalVideo
+import com.famo2004.hampardeh.ui.TestTags
 import com.famo2004.hampardeh.ui.components.GradientButton
 import com.famo2004.hampardeh.ui.components.IconBadge
 import com.famo2004.hampardeh.ui.components.SoftCard
@@ -76,6 +88,7 @@ import com.famo2004.hampardeh.ui.theme.BrandCyan
 import com.famo2004.hampardeh.ui.theme.brandGradient
 import com.famo2004.hampardeh.ui.watch.WatchConfig
 import com.famo2004.hampardeh.ui.watch.WatchMode
+import com.famo2004.hampardeh.util.AppLanguages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -83,9 +96,11 @@ import kotlinx.coroutines.withContext
 @Composable
 fun HomeScreen(
     lang: String,
+    onSetLang: (String) -> Unit,
     onToggleLang: () -> Unit,
     onOpenWatch: (WatchConfig) -> Unit,
-    onOpenSupport: () -> Unit
+    onOpenSupport: () -> Unit,
+    onOpenAi: () -> Unit
 ) {
     val context = LocalContext.current
     val prefs = remember(context) {
@@ -94,7 +109,10 @@ fun HomeScreen(
     var name by remember { mutableStateOf(prefs.getString("display_name", "") ?: "") }
     var nameError by remember { mutableStateOf(false) }
     var showJoinOnline by remember { mutableStateOf(false) }
+    var joinBothLocal by remember { mutableStateOf(false) }
     var showJoinLan by remember { mutableStateOf(false) }
+    var showLangDialog by remember { mutableStateOf(false) }
+    var recent by remember { mutableStateOf(RoomHistory.load(context)) }
     val hasName: () -> Boolean = {
         if (name.trim().isEmpty()) {
             nameError = true
@@ -102,6 +120,12 @@ fun HomeScreen(
         } else {
             true
         }
+    }
+    val openWatch: (WatchConfig) -> Unit = { cfg ->
+        val clean = cfg.copy(displayName = name.trim())
+        RoomHistory.remember(context, clean)
+        recent = RoomHistory.load(context)
+        onOpenWatch(clean)
     }
 
     Box(
@@ -128,15 +152,13 @@ fun HomeScreen(
             ) {
                 // Header
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Box(
+                    Image(
+                        painter = painterResource(R.drawable.wmt_logo),
+                        contentDescription = null,
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(46.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(brandGradient()),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
-                    }
+                    )
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -148,23 +170,26 @@ fun HomeScreen(
                         Text(
                             text = stringResource(R.string.home_watch_together),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onToggleLang).testTag(TestTags.HOME_LANG)
+                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable { showLangDialog = true }.testTag(TestTags.HOME_LANG)
                     ) {
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = stringResource(R.string.home_lang_toggle),
+                                text = AppLanguages.byCode(lang).nativeName,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1
                             )
                         }
                     }
@@ -196,11 +221,11 @@ fun HomeScreen(
                             HeroChip(stringResource(R.string.home_feature_offline))
                         }
                     }
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
+                    Image(
+                        painter = painterResource(R.drawable.wmt_logo),
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.16f),
-                        modifier = Modifier.align(Alignment.CenterEnd).size(132.dp)
+                        alpha = 0.18f,
+                        modifier = Modifier.align(Alignment.CenterEnd).size(120.dp)
                     )
                 }
 
@@ -236,6 +261,34 @@ fun HomeScreen(
                     }
                 }
 
+                // Recent rooms
+                if (recent.isNotEmpty()) {
+                    SoftCard {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconBadge(Icons.Rounded.History, MaterialTheme.colorScheme.secondary, size = 38.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = stringResource(R.string.recent_rooms_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        recent.take(4).forEach { r ->
+                            RecentRoomRow(
+                                room = r,
+                                onRejoin = {
+                                    if (hasName()) openWatch(r.toConfig(name.trim()))
+                                },
+                                onDelete = {
+                                    RoomHistory.remove(context, r)
+                                    recent = RoomHistory.load(context)
+                                }
+                            )
+                        }
+                    }
+                }
+
                 // Online card
                 SoftCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -259,7 +312,7 @@ fun HomeScreen(
                         text = stringResource(R.string.home_create_room),
                         onClick = {
                             if (hasName()) {
-                                onOpenWatch(
+                                openWatch(
                                     WatchConfig(
                                         mode = WatchMode.ONLINE_HOST,
                                         roomCode = RoomCodes.generate(),
@@ -273,16 +326,18 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(10.dp))
                     OutlinedButton(
-                        onClick = { if (hasName()) showJoinOnline = true },
+                        onClick = { if (hasName()) { joinBothLocal = false; showJoinOnline = true } },
                         shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
-                        modifier = Modifier.fillMaxWidth().height(50.dp).testTag(TestTags.HOME_JOIN_ROOM)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag(TestTags.HOME_JOIN_ROOM)
                     ) {
                         Text(
                             text = stringResource(R.string.home_join_room),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2
                         )
                     }
                     Spacer(Modifier.height(10.dp))
@@ -291,6 +346,61 @@ fun HomeScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+
+                // Both have the file (mode 1) card
+                SoftCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadge(Icons.Rounded.Movie, MaterialTheme.colorScheme.secondary)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = stringResource(R.string.home_both_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(R.string.home_both_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    GradientButton(
+                        text = stringResource(R.string.home_both_create),
+                        onClick = {
+                            if (hasName()) {
+                                openWatch(
+                                    WatchConfig(
+                                        mode = WatchMode.ONLINE_HOST,
+                                        roomCode = RoomCodes.generate(),
+                                        displayName = name.trim(),
+                                        bothLocal = true
+                                    )
+                                )
+                            }
+                        },
+                        icon = Icons.Rounded.Add,
+                        brush = Brush.linearGradient(listOf(BrandCyan, BrandBlue)),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = { if (hasName()) { joinBothLocal = true; showJoinOnline = true } },
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.2.dp, BrandCyan.copy(alpha = 0.7f)),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.home_both_join),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2
+                        )
+                    }
                 }
 
                 // Offline card
@@ -316,7 +426,7 @@ fun HomeScreen(
                         text = stringResource(R.string.home_host_offline),
                         onClick = {
                             if (hasName()) {
-                                onOpenWatch(WatchConfig(mode = WatchMode.LAN_HOST, displayName = name.trim()))
+                                openWatch(WatchConfig(mode = WatchMode.LAN_HOST, displayName = name.trim()))
                             }
                         },
                         icon = Icons.Rounded.Movie,
@@ -328,13 +438,40 @@ fun HomeScreen(
                         onClick = { if (hasName()) showJoinLan = true },
                         shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.2.dp, BrandCyan.copy(alpha = 0.7f)),
-                        modifier = Modifier.fillMaxWidth().height(50.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.home_join_host),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2
+                        )
+                    }
+                }
+
+                // AI film picker card
+                SoftCard(onClick = onOpenAi, modifier = Modifier.testTag(TestTags.HOME_AI)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadge(Icons.Rounded.AutoAwesome, MaterialTheme.colorScheme.tertiary)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.home_ai_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(R.string.home_ai_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -369,13 +506,30 @@ fun HomeScreen(
         }
     }
 
+    if (showLangDialog) {
+        LanguageDialog(
+            current = lang,
+            onDismiss = { showLangDialog = false },
+            onPick = { code ->
+                showLangDialog = false
+                onSetLang(code)
+            }
+        )
+    }
     if (showJoinOnline) {
         JoinOnlineDialog(
             onDismiss = { showJoinOnline = false },
             onJoin = { code ->
                 showJoinOnline = false
                 if (hasName()) {
-                    onOpenWatch(WatchConfig(mode = WatchMode.ONLINE_GUEST, roomCode = code, displayName = name.trim()))
+                    openWatch(
+                        WatchConfig(
+                            mode = WatchMode.ONLINE_GUEST,
+                            roomCode = code,
+                            displayName = name.trim(),
+                            bothLocal = joinBothLocal
+                        )
+                    )
                 }
             }
         )
@@ -386,11 +540,100 @@ fun HomeScreen(
             onJoin = { cfg ->
                 showJoinLan = false
                 if (hasName()) {
-                    onOpenWatch(cfg.copy(displayName = name.trim()))
+                    openWatch(cfg.copy(displayName = name.trim()))
                 }
             }
         )
     }
+}
+
+@Composable
+private fun RecentRoomRow(room: RecentRoom, onRejoin: () -> Unit, onDelete: () -> Unit) {
+    val modeKey = when (room.mode) {
+        WatchMode.ONLINE_HOST.name -> R.string.recent_mode_online_host
+        WatchMode.ONLINE_GUEST.name -> R.string.recent_mode_online_guest
+        WatchMode.LAN_HOST.name -> R.string.recent_mode_lan_host
+        else -> R.string.recent_mode_lan_guest
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+            .clickable(onClick = onRejoin)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = if (room.code.isNotBlank()) RoomCodes.pretty(room.code) else room.title(),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = stringResource(modeKey) + if (room.bothLocal) " · " + stringResource(R.string.home_both_title) else "",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        TextButton(onClick = onRejoin) { Text(stringResource(R.string.recent_rejoin)) }
+        IconButton(onClick = onDelete) {
+            Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.recent_remove), tint = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+@Composable
+private fun LanguageDialog(current: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.large,
+        title = { Text(stringResource(R.string.language_title)) },
+        text = {
+            LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                items(AppLanguages.list, key = { it.code }) { item ->
+                    val selected = item.code == current
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.primaryContainer
+                                else Color.Transparent
+                            )
+                            .clickable { onPick(item.code) }
+                            .padding(horizontal = 10.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = item.nativeName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                            )
+                            Text(
+                                text = item.englishName,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (selected) {
+                            Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
+                Text(stringResource(R.string.dlg_cancel))
+            }
+        }
+    )
 }
 
 @Composable
@@ -557,7 +800,7 @@ private fun JoinLanDialog(onDismiss: () -> Unit, onJoin: (WatchConfig) -> Unit) 
                     ) {
                         Icon(Icons.Rounded.Movie, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.dlg_pick_my_file))
+                        Text(stringResource(R.string.dlg_pick_my_file), maxLines = 2, textAlign = TextAlign.Center)
                     }
                 } else {
                     Text(

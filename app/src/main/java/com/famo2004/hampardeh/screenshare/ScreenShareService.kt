@@ -137,7 +137,8 @@ class ScreenShareService : Service() {
         }
         val openPi = PendingIntent.getActivity(this, 2, openIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_screen)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF7C3AED.toInt())
             .setContentTitle(getString(R.string.notif_screen_title))
             .setContentText(getString(R.string.notif_screen_text))
             .setOngoing(true)

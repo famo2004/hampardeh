@@ -23,7 +23,11 @@ android {
         versionCode = appVersionCode
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        resourceConfigurations += listOf("en", "fa")
+        resourceConfigurations += listOf(
+            "fa", "en", "ar", "tr", "ru", "de", "fr", "es", "pt", "it", "zh", "ja", "ko",
+            "hi", "ur", "id", "ms", "nl", "pl", "uk", "sv", "ro", "el", "he", "th", "vi",
+            "az", "tg", "ps", "ku", "bn", "ta", "sw"
+        )
     }
 
     // Signing comes ONLY from CI environment variables. Locally/without them the APK is simply unsigned.

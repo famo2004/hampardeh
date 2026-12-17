@@ -5,6 +5,7 @@ object TestTags {
     const val HOME_CREATE_ROOM = "home_create_room"
     const val HOME_JOIN_ROOM = "home_join_room"
     const val HOME_SUPPORT = "home_support"
+    const val HOME_AI = "home_ai"
     const val JOIN_CODE_FIELD = "join_code_field"
     const val DIALOG_CANCEL = "dialog_cancel"
     const val SUPPORT_SCREEN = "support_screen"

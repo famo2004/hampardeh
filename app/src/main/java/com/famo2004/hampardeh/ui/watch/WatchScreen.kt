@@ -15,6 +15,8 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.os.SystemClock
 import android.provider.Settings
+import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Surface
 import android.view.TextureView
 import android.view.WindowManager
@@ -29,6 +31,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -104,10 +107,12 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -134,6 +139,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -150,10 +156,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import com.famo2004.hampardeh.R
 import com.famo2004.hampardeh.data.LibraryFilm
 import com.famo2004.hampardeh.ui.TestTags
+import com.famo2004.hampardeh.net.FileUploader
 import com.famo2004.hampardeh.net.RoomCodes
 import com.famo2004.hampardeh.screenshare.ScreenShareService
 import com.famo2004.hampardeh.ui.components.GradientButton
@@ -202,7 +210,12 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
     var showTimeDialog by remember { mutableStateOf(false) }
     var showSubtitleDialog by remember { mutableStateOf(false) }
     var showSourceDialog by remember { mutableStateOf(false) }
+    var showUploadDialog by remember { mutableStateOf(false) }
     var pendingPickForLibrary by remember { mutableStateOf(false) }
+    var pendingPickForUpload by remember { mutableStateOf(false) }
+    var uploadUri by remember { mutableStateOf<Uri?>(null) }
+    var uploadName by remember { mutableStateOf("film.mp4") }
+    var uploadService by remember { mutableStateOf(FileUploader.SERVICE_TEMPSH) }
     var moreExpanded by remember { mutableStateOf(false) }
     var hud by remember { mutableStateOf<GestureHud?>(null) }
     var brightnessValue by remember { mutableFloatStateOf(-1f) }
@@ -216,6 +229,11 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
             if (pendingPickForLibrary) {
                 pendingPickForLibrary = false
                 vm.addFilmToLibraryAndUse(uri)
+            } else if (pendingPickForUpload) {
+                pendingPickForUpload = false
+                uploadUri = uri
+                uploadName = queryDisplayName(context, uri) ?: (uri.lastPathSegment ?: "film.mp4")
+                showUploadDialog = true
             } else {
                 vm.onLocalFilePicked(uri)
             }
@@ -309,8 +327,35 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
             }
         }
     }
+    val openTelegramBot: () -> Unit = {
+        val activity = context.findActivity()
+        val tg = Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?domain=catuploadbot"))
+        val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/catuploadbot"))
+        val started = runCatching {
+            if (activity != null) activity.startActivity(tg) else {
+                tg.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(tg)
+            }
+            true
+        }.getOrDefault(false)
+        if (!started) {
+            runCatching {
+                if (activity != null) activity.startActivity(web) else {
+                    web.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(web)
+                }
+            }
+        }
+    }
     BackHandler {
         if (drawerOpen) drawerOpen = false else onLeave()
+    }
+    LaunchedEffect(ui.roomClosed) {
+        if (ui.roomClosed) {
+            toast(context.getString(R.string.room_closed_text))
+            delay(700)
+            onLeave()
+        }
     }
     LaunchedEffect(ui.isPlaying, controlsVisible, drawerOpen, ui.screenShare != null) {
         if (ui.isPlaying && controlsVisible && !drawerOpen && ui.screenShare == null) {
@@ -408,6 +453,22 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                         setShutterBackgroundColor(android.graphics.Color.BLACK)
                     }
                 },
+                update = { pv ->
+                    val sv = pv.subtitleView
+                    if (sv != null) {
+                        sv.setStyle(
+                            CaptionStyleCompat(
+                                ui.subtitleBgArgb,
+                                android.graphics.Color.WHITE,
+                                android.graphics.Color.TRANSPARENT,
+                                CaptionStyleCompat.EDGE_TYPE_OUTLINE,
+                                android.graphics.Color.BLACK,
+                                null
+                            )
+                        )
+                        sv.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, ui.subtitleSizeSp)
+                    }
+                },
                 modifier = Modifier.fillMaxSize()
             )
             else -> EmptyRoomLayer(ui, vm, pickSource, copyCode, shareCode, copyText, Modifier.fillMaxSize())
@@ -503,6 +564,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                 onShareScreen = startScreenShare,
                 onStopShare = stopScreenShare,
                 onRetryConnection = vm::retryConnection,
+                onCloseRoom = vm::closeRoomForAll,
                 onLeave = onLeave
             )
         }
@@ -592,7 +654,31 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                 showSourceDialog = false
                 vm.useLibraryFilm(film)
             },
-            onDeleteLibrary = { film -> vm.deleteLibraryFilm(film) }
+            onDeleteLibrary = { film -> vm.deleteLibraryFilm(film) },
+            onUpload = {
+                showSourceDialog = false
+                vm.clearUploadResult()
+                showUploadDialog = true
+            }
+        )
+    }
+    if (showUploadDialog) {
+        UploadDialog(
+            ui = ui,
+            fileName = if (uploadUri != null) uploadName else null,
+            service = uploadService,
+            onServiceChange = { uploadService = it },
+            onPickFile = {
+                pendingPickForUpload = true
+                picker.launch(arrayOf("video/*"))
+            },
+            onStart = {
+                val u = uploadUri
+                if (u != null) vm.uploadFilmAndSetSource(u, uploadName, uploadService)
+            },
+            onCopy = { url -> copyText(url) },
+            onOpenBot = openTelegramBot,
+            onDismiss = { showUploadDialog = false }
         )
     }
     if (showSubtitleDialog) {
@@ -604,7 +690,9 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
             onAuto = vm::enableSubtitlesAuto,
             onSelect = { idx -> vm.selectSubtitleTrack(idx) },
             onAddFile = { subtitlePicker.launch(arrayOf("*/*")) },
-            onRemoveExternal = vm::removeExternalSubtitle
+            onRemoveExternal = vm::removeExternalSubtitle,
+            onSetSize = vm::setSubtitleSize,
+            onSetBg = vm::setSubtitleBg
         )
     }
     if (showUrlDialog) {
@@ -721,15 +809,11 @@ private fun EmptyRoomLayer(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(76.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(brandGradient()),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(46.dp))
-            }
+            Image(
+                painter = painterResource(R.drawable.wmt_logo),
+                contentDescription = null,
+                modifier = Modifier.size(84.dp).clip(RoundedCornerShape(24.dp))
+            )
             Text(
                 text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineMedium,
@@ -756,7 +840,9 @@ private fun EmptyRoomLayer(
                     onClick = { onCopyText(ui.hostIps.first()) }
                 )
             }
-            val prompt = when (mode) {
+            val prompt = if (vm.config.bothLocal) {
+                stringResource(R.string.both_local_wait)
+            } else when (mode) {
                 WatchMode.ONLINE_HOST -> stringResource(R.string.watch_no_source_host)
                 WatchMode.ONLINE_GUEST -> stringResource(R.string.watch_no_source_guest)
                 WatchMode.LAN_HOST -> stringResource(R.string.watch_no_source_host)
@@ -769,7 +855,14 @@ private fun EmptyRoomLayer(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 12.dp)
             )
-            if (mode == WatchMode.LAN_HOST) {
+            if (vm.config.bothLocal) {
+                GradientButton(
+                    text = stringResource(R.string.both_local_pick),
+                    onClick = onPickSource,
+                    icon = Icons.Rounded.Movie,
+                    modifier = Modifier.fillMaxWidth(0.86f).testTag(TestTags.PICK_SOURCE)
+                )
+            } else if (mode == WatchMode.LAN_HOST) {
                 GradientButton(
                     text = stringResource(R.string.watch_pick_file),
                     onClick = onPickSource,
@@ -824,6 +917,7 @@ private fun TopOverlay(
     onShareScreen: () -> Unit,
     onStopShare: () -> Unit,
     onRetryConnection: () -> Unit,
+    onCloseRoom: () -> Unit,
     onLeave: () -> Unit
 ) {
     val mode = vm.config.mode
@@ -977,6 +1071,16 @@ private fun TopOverlay(
                             onOpenVoice()
                         }
                     )
+                    if (vm.isHost) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.room_close_all)) },
+                            leadingIcon = { Icon(Icons.Rounded.Close, contentDescription = null) },
+                            onClick = {
+                                onMoreExpandedChange(false)
+                                onCloseRoom()
+                            }
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.watch_leave)) },
                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null) },
@@ -1997,7 +2101,8 @@ private fun SourceDialog(
     onPickUrl: () -> Unit,
     onAddToLibrary: () -> Unit,
     onUseLibrary: (LibraryFilm) -> Unit,
-    onDeleteLibrary: (LibraryFilm) -> Unit
+    onDeleteLibrary: (LibraryFilm) -> Unit,
+    onUpload: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2017,6 +2122,13 @@ private fun SourceDialog(
                         onClick = onPickUrl
                     )
                 }
+                DialogActionRow(
+                    icon = Icons.Rounded.Share,
+                    title = stringResource(R.string.upload_link_title),
+                    subtitle = stringResource(R.string.upload_link_desc),
+                    enabled = true,
+                    onClick = onUpload
+                )
                 DialogActionRow(
                     icon = Icons.Rounded.Upload,
                     title = stringResource(R.string.library_add_title),
@@ -2126,6 +2238,7 @@ private fun SubtitleRow(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun SubtitleDialog(
     ui: WatchUiState,
@@ -2135,7 +2248,9 @@ private fun SubtitleDialog(
     onAuto: () -> Unit,
     onSelect: (Int) -> Unit,
     onAddFile: () -> Unit,
-    onRemoveExternal: () -> Unit
+    onRemoveExternal: () -> Unit,
+    onSetSize: (Float) -> Unit,
+    onSetBg: (Int) -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2211,10 +2326,186 @@ private fun SubtitleDialog(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                HorizontalDivider()
+                Text(
+                    text = stringResource(R.string.subtitle_appearance),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = stringResource(R.string.subtitle_size) + "  " + ui.subtitleSizeSp.toInt() + "sp",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Slider(
+                    value = ui.subtitleSizeSp,
+                    onValueChange = { onSetSize(it) },
+                    valueRange = 10f..40f,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = stringResource(R.string.subtitle_bg),
+                    style = MaterialTheme.typography.labelMedium
+                )
+                val bgOptions = listOf(
+                    0x00000000 to R.string.subtitle_bg_none,
+                    0xCC000000.toInt() to R.string.subtitle_bg_black,
+                    0xCC4C1D95.toInt() to R.string.subtitle_bg_purple,
+                    0xCCB45309.toInt() to R.string.subtitle_bg_yellow,
+                    0xCC1D4ED8.toInt() to R.string.subtitle_bg_blue
+                )
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    bgOptions.forEach { (argb, labelRes) ->
+                        val selectedBg = ui.subtitleBgArgb == argb
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (selectedBg) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            contentColor = if (selectedBg) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable { onSetBg(argb) }
+                        ) {
+                            Text(
+                                text = stringResource(labelRes),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_ok)) }
+        }
+    )
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun UploadDialog(
+    ui: WatchUiState,
+    fileName: String?,
+    service: String,
+    onServiceChange: (String) -> Unit,
+    onPickFile: () -> Unit,
+    onStart: () -> Unit,
+    onCopy: (String) -> Unit,
+    onOpenBot: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.large,
+        title = { Text(stringResource(R.string.upload_link_title)) },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    text = stringResource(R.string.upload_link_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                GradientButton(
+                    text = if (fileName == null) stringResource(R.string.upload_pick_file) else fileName,
+                    onClick = onPickFile,
+                    icon = Icons.Rounded.Movie,
+                    enabled = !ui.uploadBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 46.dp
+                )
+                Text(
+                    text = stringResource(R.string.upload_service_label),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                listOf(FileUploader.SERVICE_TEMPSH, FileUploader.SERVICE_TMPFILES).forEach { svc ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                            .clickable(enabled = !ui.uploadBusy) { onServiceChange(svc) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = service == svc, onClick = { onServiceChange(svc) }, enabled = !ui.uploadBusy)
+                        Column(Modifier.weight(1f)) {
+                            Text(svc, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = stringResource(if (svc == FileUploader.SERVICE_TEMPSH) R.string.upload_tempsh_note else R.string.upload_tmpfiles_note),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+                if (ui.uploadBusy) {
+                    LinearProgressIndicator(
+                        progress = { ui.uploadProgress / 100f },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        text = stringResource(R.string.upload_progress, ui.uploadProgress),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+                if (ui.uploadError) {
+                    Text(
+                        text = stringResource(R.string.upload_failed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (ui.uploadUrl != null) {
+                    Text(
+                        text = ui.uploadUrl,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    OutlinedButton(
+                        onClick = { onCopy(ui.uploadUrl) },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.upload_copy_link))
+                    }
+                }
+                HorizontalDivider()
+                Text(
+                    text = stringResource(R.string.upload_tg_desc),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedButton(
+                    onClick = onOpenBot,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.upload_tg_bot), maxLines = 2, textAlign = TextAlign.Center)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onStart,
+                enabled = fileName != null && !ui.uploadBusy
+            ) { Text(stringResource(R.string.upload_start)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_cancel)) }
         }
     )
 }

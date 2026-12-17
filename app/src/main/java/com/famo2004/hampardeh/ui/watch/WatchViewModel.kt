@@ -16,10 +16,14 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.SeekParameters
 import com.famo2004.hampardeh.R
 import com.famo2004.hampardeh.data.FilmLibrary
 import com.famo2004.hampardeh.data.LibraryFilm
+import com.famo2004.hampardeh.data.RoomHistory
+import com.famo2004.hampardeh.net.FileUploader
 import com.famo2004.hampardeh.net.LanGuestLink
 import com.famo2004.hampardeh.net.LanHostLink
 import com.famo2004.hampardeh.net.LanVideoServer
@@ -61,7 +65,8 @@ data class WatchConfig(
     val hostPort: Int = 8765,
     val localCopyUri: String? = null,
     val localCopyName: String? = null,
-    val displayName: String = ""
+    val displayName: String = "",
+    val bothLocal: Boolean = false
 )
 
 enum class ConnState { CONNECTING, WAITING_PEER, CONNECTED, RECONNECTING, ERROR }
@@ -119,13 +124,27 @@ data class WatchUiState(
     val subtitlesOff: Boolean = false,
     val externalSubtitleName: String? = null,
     val library: List<LibraryFilm> = emptyList(),
-    val libraryBusy: Boolean = false
+    val libraryBusy: Boolean = false,
+    val roomClosed: Boolean = false,
+    val uploadBusy: Boolean = false,
+    val uploadProgress: Int = 0,
+    val uploadUrl: String? = null,
+    val uploadError: Boolean = false,
+    val subtitleSizeSp: Float = 18f,
+    val subtitleBgArgb: Int = 0xCC000000.toInt()
 )
 
 class WatchViewModel(private val app: Application, val config: WatchConfig) {
     val isHost: Boolean = config.mode == WatchMode.ONLINE_HOST || config.mode == WatchMode.LAN_HOST
     val myName: String = config.displayName.trim().ifBlank { app.getString(R.string.guest_name) }
-    val player: ExoPlayer = ExoPlayer.Builder(app).build()
+    val player: ExoPlayer = ExoPlayer.Builder(app)
+        .setLoadControl(
+            DefaultLoadControl.Builder()
+                .setBufferDurationsMs(1500, 15000, 700, 1200)
+                .setPrioritizeTimeOverSizeThresholds(true)
+                .build()
+        )
+        .build()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val prefs = app.getSharedPreferences("hampardeh_prefs", Context.MODE_PRIVATE)
@@ -142,7 +161,9 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
 
     private val _ui = MutableStateFlow(
         WatchUiState(
-            participants = listOf(ParticipantUi(clientId, myName, isMe = true, isMaster = true, micOn = false, online = true))
+            participants = listOf(ParticipantUi(clientId, myName, isMe = true, isMaster = true, micOn = false, online = true)),
+            subtitleSizeSp = prefs.getFloat("sub_size", 18f).coerceIn(10f, 40f),
+            subtitleBgArgb = prefs.getInt("sub_bg", 0xCC000000.toInt())
         )
     )
     val ui: StateFlow<WatchUiState> = _ui.asStateFlow()
@@ -226,6 +247,10 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         player.addListener(playerListener)
         runCatching { player.setAudioAttributes(AudioAttributes.DEFAULT, true) }
         player.setHandleAudioBecomingNoisy(true)
+        runCatching { player.setSeekParameters(SeekParameters.CLOSEST_SYNC) }
+        if (config.roomCode.isNotBlank() || config.hostIp.isNotBlank()) {
+            runCatching { RoomHistory.remember(app, config) }
+        }
         if (config.mode == WatchMode.LAN_HOST) {
             videoServer = LanVideoServer(app)
         }
@@ -405,6 +430,10 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         val type = json.optString("t")
         if (type == "room_full") {
             _ui.update { it.copy(roomFull = true) }
+            return
+        }
+        if (type == "room_closed") {
+            _ui.update { it.copy(roomClosed = true) }
             return
         }
         val from = json.optString("from")
@@ -780,14 +809,44 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
 
     fun useLibraryFilm(film: LibraryFilm) {
         val video = LocalVideo(Uri.fromFile(java.io.File(film.path)).toString(), film.name, film.size, film.mime)
-        if (config.mode == WatchMode.LAN_GUEST) {
+        if (config.bothLocal) {
+            useBothLocalVideo(video)
+        } else if (config.mode == WatchMode.LAN_GUEST) {
             useGuestLocalVideo(video)
         } else {
             playServedLocalVideo(video)
         }
     }
 
+    private fun useBothLocalVideo(video: LocalVideo) {
+        guestLocalUri = video.uri
+        guestLocalName = video.name
+        val src = JSONObject().put("kind", "both").put("title", video.name).put("url", "")
+        currentKind = "both"
+        currentTitle = video.name
+        currentSourceJson = src
+        loadedKey = "both|${video.uri}"
+        hasLoaded = true
+        player.pause()
+        setMedia(video.uri)
+        _ui.update {
+            it.copy(
+                source = SourceUi(video.name, true, false),
+                hasSource = true,
+                playbackError = false,
+                isEnded = false,
+                positionMs = 0L,
+                durationMs = 0L
+            )
+        }
+        send(JSONObject().put("t", "source").put("source", src))
+    }
+
     private fun playServedLocalVideo(video: LocalVideo) {
+        if (config.bothLocal) {
+            useBothLocalVideo(video)
+            return
+        }
         ensureVideoServerStarted()
         videoServer?.setSource(video)
         currentKind = "lan"
@@ -844,7 +903,9 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                 _ui.update { it.copy(playbackError = true) }
                 return@launch
             }
-            if (config.mode == WatchMode.LAN_GUEST) {
+            if (config.bothLocal) {
+                useBothLocalVideo(video)
+            } else if (config.mode == WatchMode.LAN_GUEST) {
                 useGuestLocalVideo(video)
             } else {
                 playServedLocalVideo(video)
@@ -901,6 +962,18 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                 isLocalFile = true
             } else {
                 streamed = true
+            }
+        } else if (kind == "both") {
+            val localUri = guestLocalUri
+            if (localUri != null) {
+                playUri = localUri
+                displayTitle = guestLocalName ?: titleRaw
+                isLocalFile = true
+            } else {
+                currentKind = "both"
+                currentTitle = titleRaw
+                _ui.update { it.copy(source = SourceUi(titleRaw, true, false)) }
+                return
             }
         }
         if (playUri.isBlank()) return
@@ -992,7 +1065,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         if (now - lastLocalActionAt < 700) return
         val safePos = pos.coerceAtLeast(0L)
         val lan = isLan()
-        val latency = if (lan) 40L else 150L
+        val latency = if (lan) 30L else 90L
         val target = SyncPolicy.tickTarget(safePos, playing, latency)
         if (player.playWhenReady != playing) {
             player.seekTo(safePos)
@@ -1228,6 +1301,55 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             _ui.update { it.copy(conn = ConnState.CONNECTING) }
             startLink()
         }
+    }
+
+    fun closeRoomForAll() {
+        if (closed || !isHost) return
+        runCatching { link?.send(JSONObject().put("t", "room_closed").put("from", clientId).put("name", myName)) }
+        _ui.update { it.copy(roomClosed = true) }
+    }
+
+    fun uploadFilmAndSetSource(uri: Uri, name: String, service: String) {
+        if (_ui.value.uploadBusy) return
+        _ui.update { it.copy(uploadBusy = true, uploadProgress = 0, uploadUrl = null, uploadError = false) }
+        FileUploader.upload(
+            context = app,
+            uri = uri,
+            name = name,
+            service = service,
+            onProgress = { p ->
+                mainHandler.post { if (!closed) _ui.update { it.copy(uploadProgress = (p * 100).toInt().coerceIn(0, 100)) } }
+            },
+            onResult = { result ->
+                mainHandler.post {
+                    if (closed) return@post
+                    result.onSuccess { r ->
+                        _ui.update { it.copy(uploadBusy = false, uploadProgress = 100, uploadUrl = r.url, uploadError = false) }
+                        Toast.makeText(app, R.string.upload_done, Toast.LENGTH_LONG).show()
+                        setUrlSource(r.url)
+                        _ui.update { it.copy(uploadUrl = r.url) }
+                    }.onFailure {
+                        _ui.update { it.copy(uploadBusy = false, uploadError = true) }
+                        Toast.makeText(app, R.string.upload_failed, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        )
+    }
+
+    fun clearUploadResult() {
+        _ui.update { it.copy(uploadUrl = null, uploadError = false, uploadProgress = 0) }
+    }
+
+    fun setSubtitleSize(sp: Float) {
+        val v = sp.coerceIn(10f, 40f)
+        prefs.edit().putFloat("sub_size", v).apply()
+        _ui.update { it.copy(subtitleSizeSp = v) }
+    }
+
+    fun setSubtitleBg(argb: Int) {
+        prefs.edit().putInt("sub_bg", argb).apply()
+        _ui.update { it.copy(subtitleBgArgb = argb) }
     }
 
     fun close() {

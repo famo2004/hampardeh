@@ -1,0 +1,124 @@
+package com.famo2004.hampardeh.data
+
+import android.content.Context
+import com.famo2004.hampardeh.ui.watch.WatchConfig
+import com.famo2004.hampardeh.ui.watch.WatchMode
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** One recently visited room so the user can re-enter without typing the code again. */
+data class RecentRoom(
+    val code: String,
+    val mode: String,
+    val hostIp: String = "",
+    val hostPort: Int = 8765,
+    val localCopyUri: String? = null,
+    val localCopyName: String? = null,
+    val bothLocal: Boolean = false,
+    val name: String = "",
+    val lastUsed: Long = 0L
+) {
+    fun title(): String = when (mode) {
+        WatchMode.ONLINE_HOST.name, WatchMode.ONLINE_GUEST.name -> code
+        else -> if (hostIp.isNotBlank()) "$hostIp:$hostPort" else code.ifBlank { "LAN" }
+    }
+
+    fun toConfig(displayName: String): WatchConfig {
+        val m = runCatching { WatchMode.valueOf(mode) }.getOrDefault(WatchMode.ONLINE_HOST)
+        return WatchConfig(
+            mode = m,
+            roomCode = code,
+            hostIp = hostIp,
+            hostPort = hostPort,
+            localCopyUri = localCopyUri,
+            localCopyName = localCopyName,
+            bothLocal = bothLocal,
+            displayName = displayName
+        )
+    }
+}
+
+object RoomHistory {
+    private const val PREFS = "hampardeh_prefs"
+    private const val KEY = "recent_rooms"
+    private const val MAX = 8
+
+    fun load(context: Context): List<RecentRoom> {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            val out = ArrayList<RecentRoom>(arr.length())
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val code = o.optString("code")
+                val host = o.optString("hostIp")
+                if (code.isBlank() && host.isBlank()) continue
+                out.add(
+                    RecentRoom(
+                        code = code,
+                        mode = o.optString("mode"),
+                        hostIp = host,
+                        hostPort = o.optInt("hostPort", 8765),
+                        localCopyUri = o.optString("localCopyUri").takeIf { it.isNotBlank() && it != "null" },
+                        localCopyName = o.optString("localCopyName").takeIf { it.isNotBlank() && it != "null" },
+                        bothLocal = o.optBoolean("bothLocal", false),
+                        name = o.optString("name"),
+                        lastUsed = o.optLong("lastUsed", 0L)
+                    )
+                )
+            }
+            out
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun remember(context: Context, cfg: WatchConfig) {
+        val list = load(context).toMutableList()
+        val entry = RecentRoom(
+            code = cfg.roomCode,
+            mode = cfg.mode.name,
+            hostIp = cfg.hostIp,
+            hostPort = cfg.hostPort,
+            localCopyUri = cfg.localCopyUri,
+            localCopyName = cfg.localCopyName,
+            bothLocal = cfg.bothLocal,
+            name = cfg.displayName,
+            lastUsed = System.currentTimeMillis()
+        )
+        list.removeAll {
+            it.code == entry.code && it.mode == entry.mode && it.hostIp == entry.hostIp && it.bothLocal == entry.bothLocal
+        }
+        list.add(0, entry)
+        while (list.size > MAX) list.removeAt(list.size - 1)
+        save(context, list)
+    }
+
+    fun remove(context: Context, entry: RecentRoom) {
+        val list = load(context).filterNot {
+            it.code == entry.code && it.mode == entry.mode && it.hostIp == entry.hostIp && it.bothLocal == entry.bothLocal
+        }
+        save(context, list)
+    }
+
+    private fun save(context: Context, list: List<RecentRoom>) {
+        val arr = JSONArray()
+        for (r in list) {
+            arr.put(
+                JSONObject()
+                    .put("code", r.code)
+                    .put("mode", r.mode)
+                    .put("hostIp", r.hostIp)
+                    .put("hostPort", r.hostPort)
+                    .put("localCopyUri", r.localCopyUri ?: JSONObject.NULL)
+                    .put("localCopyName", r.localCopyName ?: JSONObject.NULL)
+                    .put("bothLocal", r.bothLocal)
+                    .put("name", r.name)
+                    .put("lastUsed", r.lastUsed)
+            )
+        }
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY, arr.toString()).apply()
+    }
+}
