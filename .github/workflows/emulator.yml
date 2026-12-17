@@ -46,9 +46,11 @@ jobs:
           script: |
             set +e
             mkdir -p shots
-            APK=$(ls app/build/outputs/apk/debug/*universal*.apk 2>/dev/null | head -1)
+            APK=$(ls app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null | head -1)
+            [ -z "$APK" ] && APK=$(ls app/build/outputs/apk/debug/*universal*.apk 2>/dev/null | head -1)
+            [ -z "$APK" ] && APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
             echo "APK=$APK"
-            adb install -r "$APK" || adb install -r "$(ls app/build/outputs/apk/debug/*.apk | head -1)"
+            adb install -r "$APK"
             adb logcat -c
             gradle :app:connectedDebugAndroidTest --stacktrace
             TEST_EXIT=$?

@@ -11,6 +11,8 @@ import android.content.pm.PackageManager
 import android.graphics.SurfaceTexture
 import android.media.AudioManager
 import android.media.projection.MediaProjectionManager
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.Surface
@@ -28,8 +30,8 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,10 +65,14 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
@@ -83,7 +89,9 @@ import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material.icons.rounded.ScreenShare
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.StopScreenShare
+import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
@@ -141,6 +149,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.famo2004.hampardeh.R
+import com.famo2004.hampardeh.data.LibraryFilm
 import com.famo2004.hampardeh.ui.TestTags
 import com.famo2004.hampardeh.net.RoomCodes
 import com.famo2004.hampardeh.screenshare.ScreenShareService
@@ -152,8 +161,14 @@ import com.famo2004.hampardeh.util.parseTimestampToMs
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-private enum class GestureKind { Volume, Brightness }
-private data class GestureHud(val kind: GestureKind, val value: Float)
+private enum class GestureKind { Volume, Brightness, Seek }
+private data class GestureHud(
+    val kind: GestureKind,
+    val value: Float = 0f,
+    val text: String? = null,
+    val subtext: String? = null,
+    val positive: Boolean = true
+)
 
 @Composable
 fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
@@ -181,6 +196,9 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
     var fullscreen by remember { mutableStateOf(false) }
     var showUrlDialog by remember { mutableStateOf(false) }
     var showTimeDialog by remember { mutableStateOf(false) }
+    var showSubtitleDialog by remember { mutableStateOf(false) }
+    var showSourceDialog by remember { mutableStateOf(false) }
+    var pendingPickForLibrary by remember { mutableStateOf(false) }
     var moreExpanded by remember { mutableStateOf(false) }
     var hud by remember { mutableStateOf<GestureHud?>(null) }
     var brightnessValue by remember { mutableFloatStateOf(-1f) }
@@ -190,9 +208,22 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) vm.onLocalFilePicked(uri)
+        if (uri != null) {
+            if (pendingPickForLibrary) {
+                pendingPickForLibrary = false
+                vm.addFilmToLibraryAndUse(uri)
+            } else {
+                vm.onLocalFilePicked(uri)
+            }
+        }
     }
     val launchFilePicker: () -> Unit = { picker.launch(arrayOf("video/*")) }
+    val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val name = queryDisplayName(context, uri) ?: "subtitle.srt"
+            vm.addExternalSubtitle(uri, name)
+        }
+    }
 
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) vm.setMicOn(true)
@@ -240,12 +271,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
         drawerOpen = true
         controlsVisible = true
     }
-    val pickSource: () -> Unit = {
-        when (mode) {
-            WatchMode.ONLINE_HOST, WatchMode.ONLINE_GUEST -> showUrlDialog = true
-            WatchMode.LAN_HOST, WatchMode.LAN_GUEST -> launchFilePicker()
-        }
-    }
+    val pickSource: () -> Unit = { showSourceDialog = true }
     val copyCode: () -> Unit = {
         clipboard.setText(AnnotatedString(RoomCodes.pretty(vm.config.roomCode)))
         toast(context.getString(R.string.watch_copied))
@@ -399,7 +425,23 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                         onDoubleTapLeft = { vm.skipBy(-10_000L) },
                         onDoubleTapRight = { vm.skipBy(10_000L) },
                         onBrightnessDelta = adjustBrightness,
-                        onVolumeDelta = adjustVolume
+                        onVolumeDelta = adjustVolume,
+                        onSeekStart = { vm.player.currentPosition.coerceAtLeast(0L) },
+                        onSeekDrag = { startPos, fraction ->
+                            val dur = ui.durationMs.coerceAtLeast(0L)
+                            val windowMs = if (dur > 0) (dur * 0.25f).coerceIn(60_000f, 300_000f) else 120_000f
+                            var target = startPos + (fraction * windowMs).toLong()
+                            target = if (dur > 0) target.coerceIn(0L, dur) else target.coerceAtLeast(0L)
+                            val delta = target - startPos
+                            hud = GestureHud(
+                                kind = GestureKind.Seek,
+                                text = formatTimeMs(target),
+                                subtext = (if (delta >= 0) "+" else "-") + formatTimeMs(kotlin.math.abs(delta)),
+                                positive = delta >= 0
+                            )
+                            target
+                        },
+                        onSeekEnd = { target -> vm.seekToPosition(target) }
                     )
             )
         }
@@ -424,6 +466,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                 onPickSource = pickSource,
                 onJumpTime = { showTimeDialog = true },
                 onToggleMic = toggleMic,
+                onOpenSubtitles = { showSubtitleDialog = true },
                 onShareScreen = startScreenShare,
                 onStopShare = stopScreenShare,
                 onRetryConnection = vm::retryConnection,
@@ -445,6 +488,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                 onSeek = vm::seekToPosition,
                 onSkip = vm::skipBy,
                 onJumpTime = { showTimeDialog = true },
+                onOpenSubtitles = { showSubtitleDialog = true },
                 onToggleFullscreen = { fullscreen = !fullscreen }
             )
         }
@@ -509,6 +553,39 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
         }
     }
 
+    if (showSourceDialog) {
+        SourceDialog(
+            ui = ui,
+            mode = mode,
+            onDismiss = { showSourceDialog = false },
+            onPickUrl = {
+                showSourceDialog = false
+                showUrlDialog = true
+            },
+            onAddToLibrary = {
+                showSourceDialog = false
+                pendingPickForLibrary = true
+                picker.launch(arrayOf("video/*"))
+            },
+            onUseLibrary = { film ->
+                showSourceDialog = false
+                vm.useLibraryFilm(film)
+            },
+            onDeleteLibrary = { film -> vm.deleteLibraryFilm(film) }
+        )
+    }
+    if (showSubtitleDialog) {
+        SubtitleDialog(
+            ui = ui,
+            hasSource = ui.hasSource,
+            onDismiss = { showSubtitleDialog = false },
+            onOff = vm::turnSubtitlesOff,
+            onAuto = vm::enableSubtitlesAuto,
+            onSelect = { idx -> vm.selectSubtitleTrack(idx) },
+            onAddFile = { subtitlePicker.launch(arrayOf("*/*")) },
+            onRemoveExternal = vm::removeExternalSubtitle
+        )
+    }
     if (showUrlDialog) {
         UrlDialog(
             onDismiss = { showUrlDialog = false },
@@ -722,6 +799,7 @@ private fun TopOverlay(
     onPickSource: () -> Unit,
     onJumpTime: () -> Unit,
     onToggleMic: () -> Unit,
+    onOpenSubtitles: () -> Unit,
     onShareScreen: () -> Unit,
     onStopShare: () -> Unit,
     onRetryConnection: () -> Unit,
@@ -854,6 +932,14 @@ private fun TopOverlay(
                         }
                     )
                     DropdownMenuItem(
+                        text = { Text(stringResource(R.string.subtitle_title)) },
+                        leadingIcon = { Icon(Icons.Rounded.Subtitles, contentDescription = null) },
+                        onClick = {
+                            onMoreExpandedChange(false)
+                            onOpenSubtitles()
+                        }
+                    )
+                    DropdownMenuItem(
                         text = { Text(stringResource(if (ui.iAmSharingScreen) R.string.share_screen_stop else R.string.share_screen)) },
                         leadingIcon = { Icon(if (ui.iAmSharingScreen) Icons.Rounded.StopScreenShare else Icons.Rounded.ScreenShare, contentDescription = null) },
                         enabled = ui.iAmSharingScreen || ui.screenShare == null,
@@ -973,6 +1059,7 @@ private fun BottomControls(
     onSeek: (Long) -> Unit,
     onSkip: (Long) -> Unit,
     onJumpTime: () -> Unit,
+    onOpenSubtitles: () -> Unit,
     onToggleFullscreen: () -> Unit
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
@@ -1054,6 +1141,9 @@ private fun BottomControls(
                 }
             }
             Row(modifier = Modifier.align(Alignment.CenterEnd)) {
+                IconButton(onClick = onOpenSubtitles, modifier = Modifier.size(40.dp).testTag(TestTags.OPEN_SUBTITLES)) {
+                    Icon(Icons.Rounded.Subtitles, contentDescription = stringResource(R.string.subtitle_title), tint = Color.White, modifier = Modifier.size(21.dp))
+                }
                 IconButton(onClick = onJumpTime, modifier = Modifier.size(40.dp).testTag(TestTags.OPEN_TIME_JUMP)) {
                     Icon(Icons.Rounded.Timer, contentDescription = stringResource(R.string.time_jump_title), tint = Color.White, modifier = Modifier.size(21.dp))
                 }
@@ -1075,46 +1165,69 @@ private fun GestureHudView(hud: GestureHud, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
-        color = Color.Black.copy(alpha = 0.8f),
+        color = Color.Black.copy(alpha = 0.82f),
         contentColor = Color.White
     ) {
         Column(
-            modifier = Modifier.width(210.dp).padding(horizontal = 18.dp, vertical = 14.dp),
+            modifier = Modifier.width(if (hud.kind == GestureKind.Seek) 170.dp else 210.dp).padding(horizontal = 18.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(
-                imageVector = if (hud.kind == GestureKind.Volume) Icons.Rounded.VolumeUp else Icons.Rounded.Brightness6,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(30.dp)
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Color.White.copy(alpha = 0.25f))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(hud.value.coerceIn(0f, 1f))
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(brandGradient())
-                )
+            when (hud.kind) {
+                GestureKind.Seek -> {
+                    Icon(
+                        imageVector = if (hud.positive) Icons.Rounded.FastForward else Icons.Rounded.FastRewind,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(32.dp)
+                    )
+                    Text(
+                        text = hud.text ?: "",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = hud.subtext ?: "",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.85f)
+                    )
+                }
+                else -> {
+                    Icon(
+                        imageVector = if (hud.kind == GestureKind.Volume) Icons.Rounded.VolumeUp else Icons.Rounded.Brightness6,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(30.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color.White.copy(alpha = 0.25f))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(hud.value.coerceIn(0f, 1f))
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(brandGradient())
+                        )
+                    }
+                    Text(
+                        text = "${(hud.value.coerceIn(0f, 1f) * 100).roundToInt()}%",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = stringResource(if (hud.kind == GestureKind.Volume) R.string.gesture_volume else R.string.gesture_brightness),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.82f)
+                    )
+                }
             }
-            Text(
-                text = "${(hud.value.coerceIn(0f, 1f) * 100).roundToInt()}%",
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = stringResource(if (hud.kind == GestureKind.Volume) R.string.gesture_volume else R.string.gesture_brightness),
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.82f)
-            )
         }
     }
 }
@@ -1718,45 +1831,72 @@ private fun Modifier.videoGestures(
     onDoubleTapLeft: () -> Unit,
     onDoubleTapRight: () -> Unit,
     onBrightnessDelta: (Float) -> Unit,
-    onVolumeDelta: (Float) -> Unit
+    onVolumeDelta: (Float) -> Unit,
+    onSeekStart: () -> Long,
+    onSeekDrag: (Long, Float) -> Long,
+    onSeekEnd: (Long) -> Unit
 ): Modifier {
     val tapState = rememberUpdatedStateCompat(onTap)
     val leftState = rememberUpdatedStateCompat(onDoubleTapLeft)
     val rightState = rememberUpdatedStateCompat(onDoubleTapRight)
     val brightnessState = rememberUpdatedStateCompat(onBrightnessDelta)
     val volumeState = rememberUpdatedStateCompat(onVolumeDelta)
+    val seekStartState = rememberUpdatedStateCompat(onSeekStart)
+    val seekDragState = rememberUpdatedStateCompat(onSeekDrag)
+    val seekEndState = rememberUpdatedStateCompat(onSeekEnd)
     return this
         .pointerInput(Unit) {
             detectTapGestures(
-                onTap = { tapState.value() },
+                onTap = { tapState.value.invoke() },
                 onDoubleTap = { offset ->
                     val w = size.width.toFloat()
                     if (w > 0f) {
-                        if (offset.x >= w / 2f) rightState.value() else leftState.value()
+                        if (offset.x >= w / 2f) rightState.value.invoke() else leftState.value.invoke()
                     }
                 }
             )
         }
         .pointerInput(Unit) {
-            var zone = 0 // 1 = left (brightness), 2 = right (volume)
-            detectVerticalDragGestures(
+            var mode = 0 // 0 = undecided, 1 = horizontal seek, 2 = vertical
+            var verticalZone = 0 // 1 = left (brightness), 2 = right (volume)
+            var dxTotal = 0f
+            var seekStart = 0L
+            var lastSeekTarget = 0L
+            detectDragGestures(
                 onDragStart = { offset ->
+                    mode = 0
+                    verticalZone = 0
+                    dxTotal = 0f
                     val w = size.width.toFloat()
-                    zone = when {
+                    verticalZone = when {
                         w <= 0f -> 0
-                        offset.x <= w * 0.38f -> 1
-                        offset.x >= w * 0.62f -> 2
+                        offset.x <= w * 0.42f -> 1
+                        offset.x >= w * 0.58f -> 2
                         else -> 0
                     }
+                    seekStart = seekStartState.value.invoke()
+                    lastSeekTarget = seekStart
                 },
-                onDragEnd = { zone = 0 },
-                onDragCancel = { zone = 0 },
-                onVerticalDrag = { change, dragAmount ->
+                onDragEnd = {
+                    if (mode == 1) seekEndState.value.invoke(lastSeekTarget)
+                    mode = 0
+                },
+                onDragCancel = { mode = 0 },
+                onDrag = { change, dragAmount ->
                     change.consume()
-                    if (zone == 0) return@detectVerticalDragGestures
+                    val w = size.width.toFloat().coerceAtLeast(1f)
                     val h = size.height.toFloat().coerceAtLeast(1f)
-                    val delta = -dragAmount / h
-                    if (zone == 1) brightnessState.value(delta) else volumeState.value(delta)
+                    if (mode == 0) {
+                        mode = if (kotlin.math.abs(dragAmount.x) >= kotlin.math.abs(dragAmount.y)) 1 else 2
+                    }
+                    if (mode == 1) {
+                        dxTotal += dragAmount.x
+                        lastSeekTarget = seekDragState.value.invoke(seekStart, dxTotal / w)
+                    } else {
+                        val delta = -dragAmount.y / h
+                        if (verticalZone == 1) brightnessState.value.invoke(delta)
+                        else if (verticalZone == 2) volumeState.value.invoke(delta)
+                    }
                 }
             )
         }
@@ -1807,4 +1947,275 @@ private fun Context.findActivity(): Activity? {
         ctx = ctx.baseContext
     }
     return null
+}
+
+@Composable
+private fun DialogActionRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    trailing: (@Composable () -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconBadge(icon, MaterialTheme.colorScheme.primary, size = 38.dp, corner = 12.dp)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        trailing?.invoke()
+    }
+}
+
+@Composable
+private fun SourceDialog(
+    ui: WatchUiState,
+    mode: WatchMode,
+    onDismiss: () -> Unit,
+    onPickUrl: () -> Unit,
+    onAddToLibrary: () -> Unit,
+    onUseLibrary: (LibraryFilm) -> Unit,
+    onDeleteLibrary: (LibraryFilm) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.large,
+        title = { Text(stringResource(R.string.source_dialog_title)) },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) {
+                if (mode == WatchMode.ONLINE_HOST || mode == WatchMode.ONLINE_GUEST) {
+                    DialogActionRow(
+                        icon = Icons.Rounded.Link,
+                        title = stringResource(R.string.watch_pick_url),
+                        subtitle = stringResource(R.string.source_url_desc),
+                        enabled = true,
+                        onClick = onPickUrl
+                    )
+                }
+                DialogActionRow(
+                    icon = Icons.Rounded.Upload,
+                    title = stringResource(R.string.library_add_title),
+                    subtitle = stringResource(R.string.library_add_desc),
+                    enabled = !ui.libraryBusy,
+                    onClick = onAddToLibrary,
+                    trailing = if (ui.libraryBusy) {
+                        { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) }
+                    } else {
+                        null
+                    }
+                )
+                if (ui.library.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.library_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    ui.library.forEach { film ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                .clickable(enabled = !ui.libraryBusy) { onUseLibrary(film) }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconBadge(Icons.Rounded.Movie, MaterialTheme.colorScheme.primary, size = 36.dp, corner = 10.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = film.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = formatSize(film.size),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            IconButton(onClick = { onDeleteLibrary(film) }, modifier = Modifier.size(36.dp)) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = stringResource(R.string.library_delete),
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Text(
+                        text = stringResource(R.string.library_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (mode == WatchMode.LAN_GUEST) {
+                    Text(
+                        text = stringResource(R.string.library_guest_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else if (mode == WatchMode.ONLINE_HOST || mode == WatchMode.ONLINE_GUEST) {
+                    Text(
+                        text = stringResource(R.string.library_online_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun SubtitleRow(text: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (selected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            )
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        if (selected) {
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+@Composable
+private fun SubtitleDialog(
+    ui: WatchUiState,
+    hasSource: Boolean,
+    onDismiss: () -> Unit,
+    onOff: () -> Unit,
+    onAuto: () -> Unit,
+    onSelect: (Int) -> Unit,
+    onAddFile: () -> Unit,
+    onRemoveExternal: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.large,
+        title = { Text(stringResource(R.string.subtitle_title)) },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) {
+                if (!hasSource) {
+                    Text(
+                        text = stringResource(R.string.subtitle_need_film),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    SubtitleRow(text = stringResource(R.string.subtitle_off), selected = ui.subtitlesOff, onClick = onOff)
+                    SubtitleRow(
+                        text = stringResource(R.string.subtitle_auto),
+                        selected = !ui.subtitlesOff && ui.subtitleTracks.none { it.selected } && ui.externalSubtitleName == null,
+                        onClick = onAuto
+                    )
+                    ui.subtitleTracks.forEach { track ->
+                        SubtitleRow(
+                            text = track.label,
+                            selected = !ui.subtitlesOff && track.selected,
+                            onClick = { onSelect(track.groupIndex) }
+                        )
+                    }
+                    if (ui.subtitleTracks.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.subtitle_none_embedded),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+                if (ui.externalSubtitleName != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f))
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.Subtitles, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = ui.externalSubtitleName,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        TextButton(onClick = onRemoveExternal, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                            Text(stringResource(R.string.subtitle_remove_file))
+                        }
+                    }
+                }
+                GradientButton(
+                    text = stringResource(R.string.subtitle_add_file),
+                    onClick = onAddFile,
+                    icon = Icons.Rounded.Upload,
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 46.dp
+                )
+                Text(
+                    text = stringResource(R.string.subtitle_add_help),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_ok)) }
+        }
+    )
+}
+
+private fun formatSize(bytes: Long): String =
+    if (bytes <= 0) "" else String.format(java.util.Locale.US, "%.1f MB", bytes / 1048576.0)
+
+private fun queryDisplayName(context: Context, uri: Uri): String? {
+    var name: String? = null
+    runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) name = c.getString(0)
+        }
+    }
+    return name ?: uri.lastPathSegment
 }

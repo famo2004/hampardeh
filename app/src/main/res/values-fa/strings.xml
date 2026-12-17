@@ -156,4 +156,24 @@
     <string name="watch_init_error_title">اتاق باز نشد</string>
     <string name="watch_more">گزینه‌های بیشتر</string>
     <string name="watch_people_label">افراد</string>
+    <string name="subtitle_title">زیرنویس</string>
+    <string name="subtitle_off">خاموش</string>
+    <string name="subtitle_auto">خودکار</string>
+    <string name="subtitle_track_n">زیرنویس %1$d</string>
+    <string name="subtitle_none_embedded">زیرنویس داخلی در این فیلم پیدا نشد.</string>
+    <string name="subtitle_add_file">افزودن فایل زیرنویس (SRT یا VTT)</string>
+    <string name="subtitle_add_help">فایل زیرنویس فقط روی گوشی خودت نمایش داده می‌شود و روی فیلم فعلی اعمال می‌شود.</string>
+    <string name="subtitle_remove_file">حذف</string>
+    <string name="subtitle_unsupported">این فایل زیرنویس پشتیبانی نمی‌شود. از SRT یا VTT استفاده کن.</string>
+    <string name="subtitle_need_film">اول یک فیلم انتخاب کن، بعد زیرنویس اضافه کن.</string>
+    <string name="source_dialog_title">انتخاب فیلم</string>
+    <string name="source_url_desc">لینک مستقیم MP4 یا HLS را بچسبان</string>
+    <string name="library_title">کتابخانه‌ی فیلم‌های من</string>
+    <string name="library_add_title">آپلود فیلم از گوشی</string>
+    <string name="library_add_desc">در حافظه‌ی برنامه ذخیره می‌شود برای دفعه‌های بعد</string>
+    <string name="library_empty">هنوز فیلمی در حافظه‌ی برنامه ذخیره نشده.</string>
+    <string name="library_delete">حذف فیلم</string>
+    <string name="library_add_failed">فیلم ذخیره نشد. شاید حافظه‌ی کافی نیست.</string>
+    <string name="library_guest_hint">در حالت مهمان وای‌فای، فیلم روی گوشی خودت به‌عنوان نسخه‌ی خودت پخش می‌شود و فقط کنترل‌ها همگام می‌مانند.</string>
+    <string name="library_online_hint">فیلم کتابخانه از طریق وای‌فای محلی به اشتراک گذاشته می‌شود؛ برای دیدنش همه‌ی افراد اتاق باید روی یک وای‌فای یا هات‌اسپات باشند.</string>
 </resources>

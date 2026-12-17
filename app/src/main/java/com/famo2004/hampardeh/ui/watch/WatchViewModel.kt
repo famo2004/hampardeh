@@ -11,10 +11,15 @@ import android.widget.Toast
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.famo2004.hampardeh.R
+import com.famo2004.hampardeh.data.FilmLibrary
+import com.famo2004.hampardeh.data.LibraryFilm
 import com.famo2004.hampardeh.net.LanGuestLink
 import com.famo2004.hampardeh.net.LanHostLink
 import com.famo2004.hampardeh.net.LanVideoServer
@@ -23,6 +28,7 @@ import com.famo2004.hampardeh.net.LinkPhase
 import com.famo2004.hampardeh.net.LocalVideo
 import com.famo2004.hampardeh.net.OnlineLink
 import com.famo2004.hampardeh.net.RoomLink
+import com.famo2004.hampardeh.net.localIpv4Addresses
 import com.famo2004.hampardeh.net.queryLocalVideo
 import com.famo2004.hampardeh.notify.ChatNotifier
 import com.famo2004.hampardeh.screenshare.RemoteScreenDecoder
@@ -86,6 +92,10 @@ data class ScreenShareUi(
     val height: Int
 )
 
+data class SubtitleTrackUi(val groupIndex: Int, val label: String, val selected: Boolean)
+
+private data class ExternalSub(val uri: String, val mime: String, val name: String)
+
 data class WatchUiState(
     val conn: ConnState = ConnState.CONNECTING,
     val peerOnline: Boolean = false,
@@ -104,7 +114,12 @@ data class WatchUiState(
     val typingNames: List<String> = emptyList(),
     val iAmSharingScreen: Boolean = false,
     val screenShare: ScreenShareUi? = null,
-    val roomFull: Boolean = false
+    val roomFull: Boolean = false,
+    val subtitleTracks: List<SubtitleTrackUi> = emptyList(),
+    val subtitlesOff: Boolean = false,
+    val externalSubtitleName: String? = null,
+    val library: List<LibraryFilm> = emptyList(),
+    val libraryBusy: Boolean = false
 )
 
 class WatchViewModel(private val app: Application, val config: WatchConfig) {
@@ -170,6 +185,8 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     // Playback bookkeeping
     private var loadedKey: String? = null
     private var hasLoaded = false
+    private var currentPlayUri: String? = null
+    private var externalSubtitle: ExternalSub? = null
     private var lastLocalActionAt = 0L
     private var lastRemoteSeekAt = 0L
     private var nextMessageId = 1L
@@ -198,6 +215,10 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         override fun onPlayerError(error: PlaybackException) {
             _ui.update { it.copy(playbackError = true, isBuffering = false) }
         }
+
+        override fun onTracksChanged(tracks: Tracks) {
+            updateSubtitleTracks(tracks)
+        }
     }
 
     init {
@@ -209,6 +230,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         }
         setupVoice()
         setupScreenShare()
+        refreshLibrary()
         startLink()
         scope.launch {
             while (isActive) {
@@ -293,7 +315,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                 lanGuestHostIp = event.hostIp
                 lanHttpPort = event.httpPort
                 if (currentKind == "lan") {
-                    currentSourceJson = buildLanSourceJson()
+                    currentSourceJson = buildLocalSourceJson()
                 }
             }
         }
@@ -594,13 +616,193 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
 
     // ------------------------------------------------------------------ source selection
 
-    private fun buildLanSourceJson(): JSONObject? {
-        val ip = lanGuestHostIp ?: return null
-        if (lanHttpPort <= 0) return null
+    private fun buildLocalSourceJson(): JSONObject? {
+        val ip = if (config.mode == WatchMode.LAN_HOST) lanGuestHostIp else (lanGuestHostIp ?: localIpv4Addresses().firstOrNull())
+        if (ip == null || lanHttpPort <= 0) return null
         return JSONObject()
             .put("kind", "lan")
             .put("url", "http://$ip:$lanHttpPort/video")
             .put("title", currentTitle ?: "video")
+    }
+
+    private fun ensureVideoServerStarted() {
+        val existing = videoServer
+        if (existing != null && lanHttpPort > 0) return
+        val server = existing ?: LanVideoServer(app).also { videoServer = it }
+        runCatching { lanHttpPort = server.start() }.onFailure {
+            Toast.makeText(app, R.string.watch_error_playback, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun buildMediaItem(uri: String): MediaItem {
+        val builder = MediaItem.Builder().setUri(uri)
+        val sub = externalSubtitle
+        if (sub != null) {
+            val config = MediaItem.SubtitleConfiguration.Builder(Uri.parse(sub.uri))
+                .setMimeType(sub.mime)
+                .setLanguage("und")
+                .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                .build()
+            builder.setSubtitleConfigurations(listOf(config))
+        }
+        return builder.build()
+    }
+
+    private fun setMedia(uri: String) {
+        currentPlayUri = uri
+        player.setMediaItem(buildMediaItem(uri))
+        player.prepare()
+    }
+
+    private fun updateSubtitleTracks(tracks: Tracks) {
+        val list = ArrayList<SubtitleTrackUi>()
+        val groups = tracks.groups
+        for (i in groups.indices) {
+            val g = groups[i]
+            if (g.type != C.TRACK_TYPE_TEXT || g.length <= 0) continue
+            val fmt = g.mediaTrackGroup.getFormat(0)
+            val label = fmt.label?.takeIf { it.isNotBlank() }
+                ?: fmt.language?.takeIf { it.isNotBlank() && it != "und" }
+                ?: app.getString(R.string.subtitle_track_n, list.size + 1)
+            list.add(SubtitleTrackUi(i, label, g.isSelected))
+        }
+        _ui.update { it.copy(subtitleTracks = list) }
+    }
+
+    fun turnSubtitlesOff() {
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+            .build()
+        _ui.update { it.copy(subtitlesOff = true) }
+    }
+
+    fun selectSubtitleTrack(groupIndex: Int) {
+        val groups = player.currentTracks.groups
+        if (groupIndex !in groups.indices) return
+        val g = groups[groupIndex]
+        if (g.type != C.TRACK_TYPE_TEXT || g.length <= 0) return
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, 0))
+            .build()
+        _ui.update { it.copy(subtitlesOff = false) }
+    }
+
+    fun enableSubtitlesAuto() {
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .build()
+        _ui.update { it.copy(subtitlesOff = false) }
+    }
+
+    fun addExternalSubtitle(uri: Uri, name: String) {
+        val lower = name.lowercase()
+        val mime = when {
+            lower.endsWith(".vtt") -> MimeTypes.TEXT_VTT
+            lower.endsWith(".srt") -> MimeTypes.APPLICATION_SUBRIP
+            else -> {
+                Toast.makeText(app, R.string.subtitle_unsupported, Toast.LENGTH_LONG).show()
+                return
+            }
+        }
+        val readable = runCatching { app.contentResolver.openInputStream(uri)?.use { } != null }.getOrDefault(false)
+        if (!readable) {
+            Toast.makeText(app, R.string.subtitle_unsupported, Toast.LENGTH_LONG).show()
+            return
+        }
+        externalSubtitle = ExternalSub(uri.toString(), mime, name)
+        _ui.update { it.copy(externalSubtitleName = name, subtitlesOff = false) }
+        reloadCurrentMedia(enableSubtitles = true)
+    }
+
+    fun removeExternalSubtitle() {
+        if (externalSubtitle == null) return
+        externalSubtitle = null
+        _ui.update { it.copy(externalSubtitleName = null) }
+        reloadCurrentMedia(enableSubtitles = false)
+    }
+
+    private fun reloadCurrentMedia(enableSubtitles: Boolean) {
+        val uri = currentPlayUri ?: return
+        val wasPlaying = player.playWhenReady
+        val pos = player.currentPosition.coerceAtLeast(0L)
+        player.pause()
+        player.setMediaItem(buildMediaItem(uri))
+        player.prepare()
+        if (pos > 0) player.seekTo(pos)
+        if (enableSubtitles) {
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                .build()
+        }
+        if (wasPlaying) player.play() else player.pause()
+        lastRemoteSeekAt = SystemClock.elapsedRealtime()
+        updateSnapshot()
+    }
+
+    fun refreshLibrary() {
+        scope.launch {
+            val list = withContext(Dispatchers.IO) { FilmLibrary.list(app) }
+            if (!closed) _ui.update { it.copy(library = list) }
+        }
+    }
+
+    fun addFilmToLibraryAndUse(uri: Uri) {
+        if (_ui.value.libraryBusy) return
+        _ui.update { it.copy(libraryBusy = true) }
+        scope.launch {
+            val film = withContext(Dispatchers.IO) { FilmLibrary.add(app, uri) }
+            val list = withContext(Dispatchers.IO) { FilmLibrary.list(app) }
+            if (closed) return@launch
+            _ui.update { it.copy(libraryBusy = false, library = list) }
+            if (film == null) {
+                Toast.makeText(app, R.string.library_add_failed, Toast.LENGTH_LONG).show()
+            } else {
+                useLibraryFilm(film)
+            }
+        }
+    }
+
+    fun deleteLibraryFilm(film: LibraryFilm) {
+        scope.launch {
+            withContext(Dispatchers.IO) { FilmLibrary.delete(app, film.id) }
+            val list = withContext(Dispatchers.IO) { FilmLibrary.list(app) }
+            if (!closed) _ui.update { it.copy(library = list) }
+        }
+    }
+
+    fun useLibraryFilm(film: LibraryFilm) {
+        val video = LocalVideo(Uri.fromFile(java.io.File(film.path)).toString(), film.name, film.size, film.mime)
+        if (config.mode == WatchMode.LAN_GUEST) {
+            useGuestLocalVideo(video)
+        } else {
+            playServedLocalVideo(video)
+        }
+    }
+
+    private fun playServedLocalVideo(video: LocalVideo) {
+        ensureVideoServerStarted()
+        videoServer?.setSource(video)
+        currentKind = "lan"
+        currentTitle = video.name
+        currentSourceJson = buildLocalSourceJson()
+        loadedKey = "local|${video.uri}"
+        hasLoaded = true
+        player.pause()
+        setMedia(video.uri)
+        _ui.update {
+            it.copy(
+                source = SourceUi(video.name, true, false),
+                hasSource = true,
+                playbackError = false,
+                isEnded = false,
+                positionMs = 0L,
+                durationMs = 0L
+            )
+        }
+        currentSourceJson?.let { send(JSONObject().put("t", "source").put("source", it)) }
     }
 
     fun setUrlSource(raw: String) {
@@ -615,8 +817,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         loadedKey = "url|$url|$title|$url"
         hasLoaded = true
         player.pause()
-        player.setMediaItem(MediaItem.fromUri(url))
-        player.prepare()
+        setMedia(url)
         _ui.update {
             it.copy(
                 source = SourceUi(title, false, false),
@@ -631,7 +832,6 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     }
 
     fun onLocalFilePicked(uri: Uri) {
-        if (config.mode != WatchMode.LAN_HOST && config.mode != WatchMode.LAN_GUEST) return
         scope.launch {
             val video = withContext(Dispatchers.IO) { queryLocalVideo(app, uri) }
             if (closed) return@launch
@@ -639,29 +839,10 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                 _ui.update { it.copy(playbackError = true) }
                 return@launch
             }
-            if (config.mode == WatchMode.LAN_HOST) {
-                currentKind = "lan"
-                currentTitle = video.name
-                videoServer?.setSource(video)
-                currentSourceJson = buildLanSourceJson()
-                loadedKey = "local|${video.uri}"
-                hasLoaded = true
-                player.pause()
-                player.setMediaItem(MediaItem.fromUri(uri))
-                player.prepare()
-                _ui.update {
-                    it.copy(
-                        source = SourceUi(video.name, true, false),
-                        hasSource = true,
-                        playbackError = false,
-                        isEnded = false,
-                        positionMs = 0L,
-                        durationMs = 0L
-                    )
-                }
-                currentSourceJson?.let { send(JSONObject().put("t", "source").put("source", it)) }
-            } else {
+            if (config.mode == WatchMode.LAN_GUEST) {
                 useGuestLocalVideo(video)
+            } else {
+                playServedLocalVideo(video)
             }
         }
     }
@@ -685,8 +866,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             loadedKey = "guestlocal|${video.uri}"
             hasLoaded = true
             player.pause()
-            player.setMediaItem(MediaItem.fromUri(Uri.parse(video.uri)))
-            player.prepare()
+            setMedia(video.uri)
             _ui.update {
                 it.copy(
                     source = SourceUi(video.name, true, false),
@@ -727,8 +907,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         loadedKey = key
         hasLoaded = true
         player.pause()
-        player.setMediaItem(MediaItem.fromUri(playUri))
-        player.prepare()
+        setMedia(playUri)
         _ui.update {
             it.copy(
                 source = SourceUi(displayTitle, isLocalFile, streamed),

@@ -156,4 +156,24 @@
     <string name="watch_init_error_title">Could not open the room</string>
     <string name="watch_more">More options</string>
     <string name="watch_people_label">People</string>
+    <string name="subtitle_title">Subtitles</string>
+    <string name="subtitle_off">Off</string>
+    <string name="subtitle_auto">Automatic</string>
+    <string name="subtitle_track_n">Subtitle %1$d</string>
+    <string name="subtitle_none_embedded">No subtitle track was found inside this film.</string>
+    <string name="subtitle_add_file">Add subtitle file (SRT / VTT)</string>
+    <string name="subtitle_add_help">The subtitle file is shown only on your phone and applies to the current film.</string>
+    <string name="subtitle_remove_file">Remove</string>
+    <string name="subtitle_unsupported">This subtitle file is not supported. Use SRT or VTT.</string>
+    <string name="subtitle_need_film">Choose a film first, then you can add subtitles.</string>
+    <string name="source_dialog_title">Choose film source</string>
+    <string name="source_url_desc">Paste a direct MP4 or HLS link</string>
+    <string name="library_title">My film library</string>
+    <string name="library_add_title">Upload film from phone</string>
+    <string name="library_add_desc">Saved inside the app for next times</string>
+    <string name="library_empty">No films saved in the app yet.</string>
+    <string name="library_delete">Delete film</string>
+    <string name="library_add_failed">Could not save the film. Maybe there is not enough free space.</string>
+    <string name="library_guest_hint">In Wi-Fi guest mode the film plays on your phone as your own copy and only controls stay in sync.</string>
+    <string name="library_online_hint">A film from the library is shared over the local Wi-Fi; everyone in the room must be on the same Wi-Fi/hotspot to watch it.</string>
 </resources>
