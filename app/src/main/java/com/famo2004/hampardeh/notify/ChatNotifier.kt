@@ -35,6 +35,28 @@ object ChatNotifier {
         )
     }
 
+    fun notifyMember(context: Context, name: String, joined: Boolean) {
+        try {
+            val nm = NotificationManagerCompat.from(context)
+            if (!nm.areNotificationsEnabled()) return
+            val title = context.getString(if (joined) R.string.notif_join_title else R.string.notif_leave_title)
+            val intent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val pi = PendingIntent.getActivity(context, 1, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val notification = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
+                .setSmallIcon(R.drawable.ic_stat_message)
+                .setContentTitle(title)
+                .setContentText(name)
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .build()
+            nm.notify(2002, notification)
+        } catch (_: Exception) {
+        }
+    }
+
     fun notifyChatMessage(context: Context, sender: String, text: String) {
         try {
             val nm = NotificationManagerCompat.from(context)

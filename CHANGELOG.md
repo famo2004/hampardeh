@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0] - 2026-12-17
+### Added
+- Join and leave notifications for room members.
+### Changed
+- App starts in portrait by default (rotate button still available); responsive chat panel width in portrait.
+- GitHub repository renamed to `wmt`.
+
 ## [1.3.0] - 2026-12-17
 
 ### Added

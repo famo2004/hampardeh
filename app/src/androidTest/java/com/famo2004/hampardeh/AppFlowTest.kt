@@ -76,8 +76,8 @@ class AppFlowTest {
 
         // The app must start in landscape.
         assertEquals(
-            "App should start landscape",
-            Configuration.ORIENTATION_LANDSCAPE,
+            "App should start portrait",
+            Configuration.ORIENTATION_PORTRAIT,
             rule.activity.resources.configuration.orientation
         )
         shot("02_home")

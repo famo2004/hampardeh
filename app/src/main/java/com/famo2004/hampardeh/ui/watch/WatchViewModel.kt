@@ -427,6 +427,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             val fallback = if (json.optString("role") == "host") app.getString(R.string.voice_badge_host) else app.getString(R.string.guest_name)
             peer = Peer(from, msgName.ifBlank { fallback }, now)
             peers[from] = peer
+            ChatNotifier.notifyMember(app, peer.name, true)
             if (wasMaster) sendStateTo(from)
             if (micLocal) {
                 lastVoiceConfig?.let { send(JSONObject().put("t", "voice_cfg").put("data", encodeB64(it))) }
@@ -543,7 +544,8 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     }
 
     private fun removePeer(id: String) {
-        peers.remove(id) ?: return
+        val removed = peers.remove(id) ?: return
+        ChatNotifier.notifyMember(app, removed.name, false)
         voice?.onRemoteStop(id)
         if (screenSenderId == id) stopIncomingScreen()
         updateParticipantsUi()
@@ -598,7 +600,8 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             }
         }
         for (id in expired) {
-            peers.remove(id)
+            val gone = peers.remove(id)
+            if (gone != null) ChatNotifier.notifyMember(app, gone.name, false)
             voice?.onRemoteStop(id)
             if (screenSenderId == id) stopIncomingScreen()
             changed = true

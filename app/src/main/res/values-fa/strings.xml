@@ -178,4 +178,6 @@
     <string name="library_online_hint">فیلم کتابخانه از طریق وای‌فای محلی به اشتراک گذاشته می‌شود؛ برای دیدنش همه‌ی افراد اتاق باید روی یک وای‌فای یا هات‌اسپات باشند.</string>
     <string name="home_name_required">اول نامت را بنویس.</string>
     <string name="rotate_screen">چرخش صفحه</string>
+    <string name="notif_join_title">عضو جدید وارد شد</string>
+    <string name="notif_leave_title">عضوی از اتاق خارج شد</string>
 </resources>

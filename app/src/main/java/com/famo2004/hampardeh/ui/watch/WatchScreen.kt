@@ -383,7 +383,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val fullW = maxWidth
-        val sideDrawerW = minOf(340.dp, fullW * 0.38f)
+        val sideDrawerW = if (fullW < 600.dp) fullW * 0.62f else minOf(340.dp, fullW * 0.38f)
         val contentW by animateDpAsState(
             targetValue = if (drawerOpen) fullW - sideDrawerW else fullW,
             label = "filmWidth"
