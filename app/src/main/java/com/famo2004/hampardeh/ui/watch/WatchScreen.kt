@@ -274,11 +274,14 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
             else -> onLeave()
         }
     }
-    LaunchedEffect(ui.isPlaying, controlsVisible, drawerOpen) {
-        if (ui.isPlaying && controlsVisible && !drawerOpen) {
+    LaunchedEffect(ui.isPlaying, controlsVisible, drawerOpen, ui.screenShare != null) {
+        if (ui.isPlaying && controlsVisible && !drawerOpen && ui.screenShare == null) {
             delay(4200)
             controlsVisible = false
         }
+    }
+    LaunchedEffect(ui.screenShare != null) {
+        if (ui.screenShare != null) controlsVisible = true
     }
     LaunchedEffect(hud) {
         if (hud != null) {
@@ -401,7 +404,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
 
         // 4. Top overlay
         AnimatedVisibility(
-            visible = controlsVisible || !ui.isPlaying || drawerOpen,
+            visible = controlsVisible || !ui.isPlaying || drawerOpen || activeShare != null,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.TopCenter)

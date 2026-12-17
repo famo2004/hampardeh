@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.1.0] - 2026-12-17
+
+### Added
+- Rooms for 1 to 8 people; participant list and automatic clock coordinator (master).
+- Live voice chat: microphone button in the room panel streams AAC voice frames to everyone; turning a microphone on pauses the film for everyone.
+- Typing in the chat pauses the film for everyone; typing indicator in chat.
+- Screen sharing with MediaProjection + H.264 streaming to all room members (foreground service with stop action).
+- Right-side slide-out room panel (closed by default) with Chat and Voice/People tabs; unread badge on the chat button.
+- Blue and purple theme and a full UI redesign (gradient buttons, cards, glass overlay controls).
+- Player gestures: swipe up/down on the right side = volume, on the left side = brightness; double-tap right = +10 s, double-tap left = -10 s; HUD overlay.
+- Jump-to-time dialog (accepts SS, MM:SS, HH:MM:SS and Persian digits).
+- Chat notifications with notification permission requested on first launch.
+- Support screen with chat-style UI linked to Telegram @famo2004 (opens Telegram with the message text) and last crash report sharing.
+- Crash logger and in-app error screen when a room fails to open.
+- JVM unit tests for time parsing, sync policy and room encryption, run by CI.
+
+### Changed
+- Entering a room no longer forces an orientation change (a likely cause of the Create Room button issue); the cinema layout is full-screen by default.
+- Offline Wi-Fi host now accepts up to 7 guests, relays messages between them and serves the video to all of them.
+- Room sync now works with any number of participants: the smallest client id sends clock ticks, any participant can play/pause/seek.
+
+### Fixed
+- MQTT WebSocket handshake now sends the required `mqtt` subprotocol header.
+- CI signing/package verification works with the current build-tools output format.
+
 ## [1.0.0] - 2026-12-17
 
 ### Added

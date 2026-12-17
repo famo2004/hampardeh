@@ -108,7 +108,7 @@
     <string name="notif_channel_messages_desc">پیام‌های چت جدید اتاق</string>
     <string name="notif_channel_screenshare">اشتراک صفحه</string>
     <string name="notif_screen_stop">توقف</string>
-    <string name="notif_screen_text">هم‌پرده صفحه‌ی گوشی تو را برای اتاق نمایش می‌دهد.</string>
+    <string name="notif_screen_text">WMT صفحه‌ی گوشی تو را برای اتاق نمایش می‌دهد.</string>
     <string name="notif_screen_title">در حال اشتراک صفحه</string>
     <string name="room_full_ok">باشه</string>
     <string name="room_full_text">این اتاق ۸ نفر دارد و جا برای نفر بیشتری نیست.</string>

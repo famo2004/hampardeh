@@ -177,6 +177,10 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     // Voice / screen share
     private var voice: VoiceChat? = null
     private var voiceSeq = 0L
+    private var lastVoiceConfig: ByteArray? = null
+    private var lastScreenConfigB64: String? = null
+    private var lastScreenWidth = 0
+    private var lastScreenHeight = 0
     private var incomingScreen: RemoteScreenDecoder? = null
     private var screenSurface: Surface? = null
     private var screenSenderId: String? = null
@@ -374,15 +378,15 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     }
 
     private fun onMessage(json: JSONObject) {
-        val from = json.optString("from")
-        if (from.isEmpty() || from == clientId) return
-        val to = json.optString("to")
-        if (to.isNotEmpty() && to != clientId) return
         val type = json.optString("t")
         if (type == "room_full") {
             _ui.update { it.copy(roomFull = true) }
             return
         }
+        val from = json.optString("from")
+        if (from.isEmpty() || from == clientId) return
+        val to = json.optString("to")
+        if (to.isNotEmpty() && to != clientId) return
         if (from in blockedIds) return
         val now = SystemClock.elapsedRealtime()
         val msgName = json.optString("name").trim()
@@ -400,6 +404,19 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             peer = Peer(from, msgName.ifBlank { fallback }, now)
             peers[from] = peer
             if (wasMaster) sendStateTo(from)
+            if (micLocal) {
+                lastVoiceConfig?.let { send(JSONObject().put("t", "voice_cfg").put("data", encodeB64(it))) }
+            }
+            val screenCfg = lastScreenConfigB64
+            if (ScreenShareHub.sharing.value && screenCfg != null) {
+                send(
+                    JSONObject().put("t", "screen_cfg")
+                        .put("width", lastScreenWidth)
+                        .put("height", lastScreenHeight)
+                        .put("data", screenCfg)
+                )
+                ScreenShareHub.syncRequest?.invoke()
+            }
             updateParticipantsUi()
         } else {
             peer.lastSeen = now
@@ -897,7 +914,10 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         voice = VoiceChat(
             onConfig = { bytes ->
                 mainHandler.post {
-                    if (!closed) send(JSONObject().put("t", "voice_cfg").put("data", encodeB64(bytes)))
+                    if (!closed) {
+                        lastVoiceConfig = bytes
+                        send(JSONObject().put("t", "voice_cfg").put("data", encodeB64(bytes)))
+                    }
                 }
             },
             onFrame = { bytes ->
@@ -950,11 +970,14 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             ScreenShareHub.packets.collect { p ->
                 if (closed) return@collect
                 if (p.config) {
+                    lastScreenWidth = ScreenShareHub.width
+                    lastScreenHeight = ScreenShareHub.height
+                    lastScreenConfigB64 = encodeB64(p.data)
                     send(
                         JSONObject().put("t", "screen_cfg")
-                            .put("width", ScreenShareHub.width)
-                            .put("height", ScreenShareHub.height)
-                            .put("data", encodeB64(p.data))
+                            .put("width", lastScreenWidth)
+                            .put("height", lastScreenHeight)
+                            .put("data", lastScreenConfigB64)
                     )
                 } else {
                     send(
@@ -972,6 +995,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                     wasSharingScreen = true
                     _ui.update { it.copy(iAmSharingScreen = true) }
                 } else {
+                    lastScreenConfigB64 = null
                     _ui.update { it.copy(iAmSharingScreen = false) }
                     if (wasSharingScreen) {
                         wasSharingScreen = false

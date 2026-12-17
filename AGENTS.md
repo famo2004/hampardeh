@@ -15,24 +15,35 @@
 4. Ask the user before each change batch; report after.
 
 ## Current state
-- Latest release: v1.0.0 (2026-12-17, tag `v1.0.0`). Asset: `WMT-v1.0.0-universal.apk` (2.2 MB).
+- Latest release: v1.1.0 (2026-12-17, tag `v1.1.0`). Previous: v1.0.0.
+- Testing status: compile gate + JVM unit tests + R8/signed dry-run pass in CI. The app has NOT been run on a real phone by the agent; user tests the APK on two phones.
 - Key backup given to user: yes (2026-12-17) — copies at `~/OpenCode/keys/hampardeh/` and `/sdcard/OpenCode/keys-backup/hampardeh/`.
 - Stack: Kotlin 2.0.21, Compose BOM 2024.12.01, AGP 8.7.3, Gradle 8.11.1, minSdk 26, targetSdk 35.
 - Languages: English (default resources) + Persian (`values-fa`), in-app switch stored in SharedPreferences key `lang` (default `fa`).
 - Fonts: Vazirmatn (SIL OFL 1.1) bundled in `res/font`.
-- Permissions: `INTERNET` only. File access uses the system document picker (no storage permission).
-- Dependencies: Media3 1.5.1 (exoplayer, exoplayer-hls, ui), OkHttp 4.12.0, Compose Material3 + icons-extended.
+- Permissions: `INTERNET`, `RECORD_AUDIO`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`. File access uses the system document picker (no storage permission).
+- Dependencies: Media3 1.5.1 (exoplayer, exoplayer-hls, ui), OkHttp 4.12.0, Compose Material3 + icons-extended, JUnit 4.13.2 (tests only). `settings.gradle.kts` adds `https://repo1.maven.org/maven2` as an extra Maven repo because repo.maven.apache.org rate-limited CI once (429).
 
 ## Architecture notes
 - Single module `:app`, package `com.famo2004.hampardeh`.
-- `MainActivity` -> `ui/AppRoot.kt` (custom 2-screen navigation: Home / Watch; language wrapper via Configuration).
-- `ui/home/HomeScreen.kt`: create/join online room, join LAN host dialog with UDP auto-discovery and optional local file.
-- `ui/watch/WatchViewModel.kt`: holds ExoPlayer, transport, sync logic, chat, state (`WatchUiState`).
-- `ui/watch/WatchScreen.kt`: Compose UI, PlayerView via AndroidView, custom controls, fullscreen orientation handling, chat.
-- `net/`: `OnlineLink` (minimal MQTT 3.1.1 over WebSocket using OkHttp, `wss://broker.emqx.io:8084/mqtt`, encrypted JSON via AES-GCM `RoomCipher`), `LanLink.kt` (TCP sync lines, HTTP video server with Range, UDP discovery), `MqttWsClient`.
-- Sync protocol JSON messages: `hello`, `state` (host -> guest on join), `source`, `sync` {pos, playing}, `tick` (host every 2 s), `chat`. Host is the clock authority; guest corrects drift from ticks.
+- `WmtApp.kt` (Application): creates notification channels, installs crash handler that writes `filesDir/last_crash.txt`.
+- `MainActivity` -> `ui/AppRoot.kt` (custom navigation: Home / Support / Watch; language wrapper via Configuration; asks POST_NOTIFICATIONS once on first launch, key `notif_asked`).
+- `ui/home/HomeScreen.kt`: blue/purple redesigned home; display name field (`display_name`), create/join online room, join LAN host dialog with UDP auto-discovery and optional local file, support entry.
+- `ui/support/SupportScreen.kt`: chat-style support page; messages stored in prefs `support_messages`; sending opens Telegram `@famo2004` via `tg://resolve?domain=famo2004&text=...` (fallback `https://t.me/...`), shows last crash report with copy/send/delete.
+- `ui/watch/WatchViewModel.kt`: ExoPlayer + transport + multi-peer registry (max 8) + sync + chat + typing/mic pause + voice + screen share + notifications. State `WatchUiState`.
+- `ui/watch/WatchScreen.kt`: full-screen cinema layout; gesture layer (left vertical = window brightness, right vertical = STREAM_MUSIC volume, double-tap left = -10 s, right = +10 s); top overlay with room chip/people/chat/more; bottom glass controls + time jump dialog; right-side AnimatedVisibility drawer (physical right via AbsoluteAlignment.TopRight) with Chat and Voice/People tabs; chat closed by default.
+- `ui/components/WmtComponents.kt`: GradientButton, SoftCard, IconBadge. `ui/theme/Theme.kt`: blue/purple palette + brandGradient().
+- `net/`: `OnlineLink` (minimal MQTT 3.1.1 over WebSocket via OkHttp, `wss://broker.emqx.io:8084/mqtt`, header `Sec-WebSocket-Protocol: mqtt`, encrypted JSON via AES-GCM `RoomCipher`, java.util.Base64), `LanLink.kt` (host accepts up to 7 guests; guest lines relayed to other guests; single writer coroutine with Channel; HTTP video server with Range; UDP discovery), `MqttWsClient`.
+- `voice/VoiceChat.kt`: AudioRecord 16 kHz mono -> MediaCodec AAC-LC (512-sample chunks, ~32 ms) -> `voice_cfg`/`voice_frame` (base64) messages; receiver uses one MediaCodec decoder + AudioTrack per sender on a HandlerThread; own mic on mutes remote playback (echo reduction); `voice_stop` on stop.
+- `screenshare/`: `ScreenShareService` (foreground service type mediaProjection, MediaProjection + VirtualDisplay + H.264 MediaCodec encoder, max 960 px, 15 fps, 800 kbps, emits `ScreenPacket` on `ScreenShareHub`), `RemoteScreenDecoder` (H.264 decoder to Surface on HandlerThread); VM sends `screen_cfg`/`screen_frame`/`screen_stop`/`screen_key`; UI shows TextureView in `RemoteScreenLayer`.
+- `notify/ChatNotifier.kt`: single message notification (id 2001) updated on incoming chat, channels `wmt_messages` / `wmt_screenshare`.
+- `util/TimeUtils.kt`: `parseTimestampToMs` (SS, MM:SS, HH:MM:SS, Persian/Arabic digits), `formatTimeMs`, `SyncPolicy` (pure master election/tick/drift rules, unit tested).
+- Sync protocol JSON messages (all stamped with `from` + `name`, optional `to` for targeted messages): `hello` (heartbeat every 2.5 s, includes role/mic/typing), `presence` (mic/typing changes), `state` (targeted to a newcomer by the previous master: source/playing/pos), `source`, `sync` {pos, playing}, `tick` (clock master = smallest client id, every 2 s), `chat`, `bye`, `full` (targeted refusal when 8 already), `room_full` (LAN host refusal), `voice_cfg`, `voice_frame`, `voice_stop`, `screen_cfg`, `screen_frame`, `screen_stop`, `screen_key`.
+- Master election: `SyncPolicy.masterId` = min(clientId + peers). If master leaves, remaining peers elect the next smallest after the 9 s timeout.
+- Typing/mic pause: `notifyTyping()` and `setMicOn(true)` call `pauseForTalk()` (pause + broadcast sync false) and send `presence`; peers receiving mic/typing false->true also pause locally.
 - Offline video: host phone runs `LanVideoServer` on port 8766+ serving `/video` from the picked content URI; guest URL is rebuilt from the TCP socket's local address so it always matches the guest's subnet.
-- Preferences file `hampardeh_prefs`: `lang`, `client_id`.
+- Preferences file `hampardeh_prefs`: `lang`, `client_id`, `display_name`, `notif_asked`, `support_messages`.
+- Tests: `app/src/test/java/com/famo2004/hampardeh/{TimeUtilsTest,RoomCryptoTest}.kt`, run by `gradle :app:testDebugUnitTest` in verify.yml.
 
 ## Decisions taken without asking
 - 2026-12-17: App display name changed to "WMT" (Watch Movie Together) before the first release, at the user's request. Package/repo/internal keys stay `hampardeh` so updates and signing never change.
@@ -42,7 +53,6 @@
 - 2026-12-17: License: personal project, all rights reserved (no LICENSE file yet).
 
 ## TODO / ideas the user mentioned
-- Watch films together and chat like Google Meet.
-- Send a direct film download link and play it without uploading.
-- If one pauses, the other pauses too.
-- Upload/pick a file and watch offline on both phones in sync.
+- v1.1.0 batch (2026-12-17): blue/purple theme, screen share, voice chat, typing/mic pauses film, chat notifications + startup permission, chat closed by default, up to 8 people per room, pro UI redesign, investigate Create Room button, support page linked to Telegram @famo2004, right-side drawer for chat/voice, volume/brightness/double-tap gestures, jump to timestamp. All implemented in v1.1.0; runtime behavior still to be confirmed by user on real phones.
+- Support page currently opens Telegram with the text (no bot backend); replies stay in Telegram. If the user provides a bot token/backend later, in-app two-way support chat could be added.
+- Real-device testing checklist: create room (button), join with code, 3+ peers, voice both ways, typing pause, screen share, notifications, gestures, time jump, LAN host with 2+ guests, support/Telegram deep link.

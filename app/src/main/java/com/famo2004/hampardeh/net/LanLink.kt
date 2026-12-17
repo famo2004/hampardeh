@@ -306,6 +306,8 @@ class LanHostLink(
     private var discoverySocket: DatagramSocket? = null
     private val clients = java.util.concurrent.ConcurrentHashMap<Socket, BufferedWriter>()
     private val writeLock = Any()
+    private data class Outgoing(val line: String, val except: Socket?)
+    private val outgoing = kotlinx.coroutines.channels.Channel<Outgoing>(capacity = kotlinx.coroutines.channels.Channel.UNLIMITED)
     var syncPort: Int = 0
         private set
     @Volatile private var stopped = false
@@ -329,6 +331,7 @@ class LanHostLink(
             }
             emit(LinkEvent.HostReady(localIpv4Addresses(), syncPort, httpPort))
             emit(LinkEvent.Phase(LinkPhase.READY))
+            serverScope.launch { writerLoop() }
             serverScope.launch { acceptLoop() }
             serverScope.launch { discoveryLoop() }
         } catch (e: Exception) {
@@ -396,15 +399,21 @@ class LanHostLink(
     }
 
     private fun relay(line: String, except: Socket) {
-        synchronized(writeLock) {
-            for ((s, w) in clients) {
-                if (s === except) continue
-                try {
-                    w.write(line)
-                    w.newLine()
-                    w.flush()
-                } catch (_: Exception) {
-                    // Its read loop will notice the disconnect.
+        outgoing.trySend(Outgoing(line, except))
+    }
+
+    private suspend fun writerLoop() {
+        for (msg in outgoing) {
+            synchronized(writeLock) {
+                for ((s, w) in clients) {
+                    if (s === msg.except) continue
+                    try {
+                        w.write(msg.line)
+                        w.newLine()
+                        w.flush()
+                    } catch (_: Exception) {
+                        // Its read loop will notice the disconnect.
+                    }
                 }
             }
         }
@@ -443,21 +452,12 @@ class LanHostLink(
     }
 
     override fun send(json: JSONObject) {
-        val line = json.toString()
-        synchronized(writeLock) {
-            for ((_, w) in clients) {
-                try {
-                    w.write(line)
-                    w.newLine()
-                    w.flush()
-                } catch (_: Exception) {
-                }
-            }
-        }
+        outgoing.trySend(Outgoing(json.toString(), null))
     }
 
     override fun stop() {
         stopped = true
+        outgoing.close()
         synchronized(writeLock) {
             for ((s, _) in clients) runCatching { s.close() }
             clients.clear()

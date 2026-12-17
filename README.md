@@ -1,18 +1,24 @@
 # Watch Movie Together (WMT)
 
-WMT (Watch Movie Together) is a small Android app for two people to watch a film together in sync and chat in the same room, either online with a direct video link or offline on a local Wi-Fi/hotspot.
+WMT (Watch Movie Together) is an Android watch-party app for one to eight people: watch the same film in sync, chat, talk by voice, share a screen or jump into a full-screen cinema layout, either online with a direct video link or offline on a local Wi-Fi/hotspot.
 
 [Download the latest release](https://github.com/famo2004/hampardeh/releases/latest) · Android 8.0+ · Persian and English
 
 ## Features
 
-- **Online rooms** – create a room and share the 8-character room code, or join with a code.
-- **Direct film links** – paste a direct video URL (MP4 or HLS `m3u8`) and both phones stream it; nothing is uploaded.
-- **Synchronized playback** – play, pause, seek and ±10 second skips are sent to the other phone. The room creator (host) sends a position check every 2 seconds so the guest does not drift away.
-- **Chat** – text messages inside the room, shown next to the video.
-- **Offline Wi-Fi mode** – the host phone picks a video from its own storage and serves it on the local network; the guest phone streams from the host phone's IP address with no internet connection. The guest can also pick its own copy of the film on its phone and only sync controls.
-- **Fullscreen player** – landscape fullscreen with custom controls, slider and time display.
-- **Persian and English UI** – switch language from the home screen.
+- **Rooms for 1 to 8 people** – create a room and share the 8-character room code (copy/share), or join with a code. The participant list shows who is in the room and who keeps the playback clock (host / master).
+- **Direct film links** – paste a direct video URL (MP4 or HLS `m3u8`) and everyone streams it; nothing is uploaded.
+- **Synchronized playback** – any participant can play, pause, seek and skip ±10 seconds. The clock master sends a position check every 2 seconds so everyone stays in sync; if the master leaves, another participant takes over automatically.
+- **Voice chat** – turn on your microphone in the room panel to talk live. Turning on a microphone pauses the film for everyone. While your microphone is on, incoming voices are muted to reduce echo.
+- **Typing pauses the film** – when someone types a chat message, playback pauses for everyone and a typing indicator is shown.
+- **Right-side room panel** – chat and voice/people live in a slide-out panel on the right. It is closed by default so the film gets the whole screen; the chat button shows an unread badge.
+- **Chat notifications** – notification permission is requested on first launch; new chat messages show a notification.
+- **Screen sharing** – share your phone screen with the room (foreground service with a Stop action, H.264 stream).
+- **Player gestures** – swipe up/down on the right side for volume, on the left side for brightness; double-tap right for +10 seconds, left for -10 seconds; tap to show/hide controls.
+- **Jump to time** – enter a time such as `12:34` or `1:05:20` (Persian digits accepted) to seek there.
+- **Offline Wi-Fi mode** – the host phone picks a video from storage and serves it on the local network to up to 7 guests with no internet connection; guests can also pick their own local copy of the film. Chat, voice and screen share work over the local network too.
+- **Support page** – a chat-style screen linked to Telegram `@famo2004`; it can open Telegram with your message pre-filled and can copy/send the last error report.
+- **Persian and English UI**, blue and purple theme, fullscreen landscape player.
 
 ## Download and install
 
@@ -26,50 +32,60 @@ The release page includes `SHA256SUMS.txt` if you want to verify the download.
 
 ### Online
 
-1. Both phones need internet.
-2. On the host phone: **Create new room**, then send the room code to your partner (copy or share button).
-3. On the partner phone: **Join with code** and enter the code.
-4. Either side can press the link icon and paste a direct video link. Both phones load it paused; press play on either phone and the other follows.
+1. Everyone needs internet. Enter your name on the home screen (optional).
+2. On the host phone: **Create new room**, then share the room code with your friends (copy or share button).
+3. On the other phones: **Join with code** and enter the code. Up to 8 people in total can join.
+4. Anyone can press the link icon and paste a direct video link. All phones load it paused; press play on any phone and the others follow.
+5. Tap the chat icon (top bar) or the people badge to open the right-side panel for chat, voice and the participant list.
 
 ### Offline (no internet)
 
-1. Turn on the hotspot on the host phone and connect the guest phone to it, or connect both phones to the same Wi-Fi router (no internet needed).
-2. On the host phone: **Host the film**, pick the video file, and read the host IP address shown on screen.
-3. On the guest phone: **Join a host**, let it find the host automatically or type the host IP, then connect. Optionally pick the same film on the guest phone too.
-4. The host chooses the video file; both phones play it in sync and the chat works over the local network.
+1. Turn on the hotspot on the host phone and connect the guest phones to it, or connect all phones to the same Wi-Fi router (no internet needed).
+2. On the host phone: **Host the film**, pick the video file, and read the host IP address shown on screen (tap it to copy).
+3. On guest phones: **Join a host**, let it find the host automatically or type the host IP, then connect. Optionally pick the same film on the guest phone too.
+4. The host chooses the video file; all phones play it in sync, chat/voice/screen share work over the local network.
 
 ## Requirements and permissions
 
 - Android 8.0 (API 26) or newer.
-- Permission: `INTERNET` (online rooms, and local network sockets for Wi-Fi mode).
-- File access uses the system file picker; the app does not request storage permission.
-- No camera or microphone permission is requested; there is no video call, only film playback and text chat.
+- `INTERNET` – online rooms and local sockets for Wi-Fi mode.
+- `POST_NOTIFICATIONS` – requested on first launch for chat notifications and the screen-share notification.
+- `RECORD_AUDIO` – requested when you turn on the microphone for voice chat.
+- `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_MEDIA_PROJECTION` – keeps screen sharing running with a visible notification while you share.
+- File access uses the system file picker; the app does not request storage permission. No camera or location access.
 
 ## Privacy
 
-- **Online:** messages (chat, playback controls, room state) are encrypted with AES-GCM using a key derived from the room code, then relayed through the public MQTT broker `wss://broker.emqx.io:8084/mqtt`. Anyone who knows the room code can join, so share it privately. Chat messages are kept in memory only and are not stored on disk.
+- **Online:** text messages, playback controls, chat, voice frames and screen frames are encrypted with AES-GCM using a key derived from the room code and relayed through the public MQTT broker `wss://broker.emqx.io:8084/mqtt`. Anyone who knows the room code can join, so share it privately. Chat messages, voice and screen frames are kept in memory only; chat history is not stored on disk.
 - **Offline Wi-Fi:** traffic stays on your local network and is not encrypted. Use it on your own hotspot or a trusted Wi-Fi.
+- **Support:** messages are stored locally on your phone; when you send one, it is opened in Telegram and delivered through your Telegram account. The last crash report stays on the device until you delete it or send it.
 - The app has no analytics, ads or tracking. `allowBackup` is disabled.
 
 ## Known limitations
 
 - The online relay is a free public broker; if it is blocked or down, online rooms will not connect. There is no fallback server.
 - Only direct video URLs work. Web pages, Google Drive share pages, DRM-protected streams and similar links do not play directly.
-- Sync is best-effort (typically a fraction of a second apart), not frame-exact. Initial buffering on the guest phone can take a moment, after which it catches up.
+- Sync is best-effort (typically a fraction of a second apart), not frame-exact. Initial buffering on a phone can take a moment, after which it catches up.
+- Live voice and screen sharing have not been tested on real devices yet. Voice quality and latency depend on the broker and network; while your microphone is on, other voices are muted to avoid echo; headphones are recommended. Voice is mono 16 kHz AAC (~32 kbit/s), screen share is H.264 at max 960 px, 15 fps, ~800 kbit/s. A phone that joins an active screen share may wait up to a second (or until the screen changes) for a key frame.
 - In Wi-Fi mode the host phone must keep the app open in the foreground (the screen may need to stay on) to serve the film.
 - If the host phone's local address is hidden by the system, the IP list may be empty; you can read the IP from the phone's Wi-Fi settings instead. Automatic discovery uses UDP broadcast and may not work on every network; typing the IP always works.
-- Background playback is not a goal; leaving the app can stop the session.
+- The brightness gesture changes the brightness of this app's window only and resets when you leave the room.
+- A message written on the Support page opens Telegram with the text; you still press Send in Telegram to deliver it to `@famo2004`. Replies arrive in your Telegram app, not inside WMT.
+- Background playback is not a goal; leaving the app can stop the session (screen sharing keeps running as a foreground service until stopped).
 
 ## Build
 
-Releases are built and signed by GitHub Actions (`.github/workflows/release.yml`). For local builds: JDK 17 + Gradle 8.11.1, then `gradle :app:assembleRelease` (unsigned unless you provide `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
+Releases are built and signed by GitHub Actions (`.github/workflows/release.yml`). CI also runs JVM unit tests and a compile gate on every push (`.github/workflows/verify.yml`). For local builds: JDK 17 + Gradle 8.11.1, then `gradle :app:assembleRelease` (unsigned unless you provide `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
 
 ## Tech stack
 
 - Kotlin 2.0.21, Jetpack Compose (BOM 2024.12.01), Material 3
 - AndroidX Media3 1.5.1 (ExoPlayer, HLS, PlayerView)
 - OkHttp 4.12.0 with a small built-in MQTT-over-WebSocket client
+- MediaCodec / AudioRecord / AudioTrack for AAC voice streaming
+- MediaProjection + MediaCodec H.264 for screen sharing
 - Local HTTP video server with Range support and TCP/UDP LAN sync implemented with standard Java sockets
+- JUnit 4.13.2 for JVM unit tests
 
 ## Credits
 

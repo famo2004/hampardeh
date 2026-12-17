@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -243,7 +243,7 @@ fun SupportScreen(onBack: () -> Unit) {
                     item(key = "welcome") {
                         SystemBubble(stringResource(R.string.support_welcome))
                     }
-                    items(items = messages, key = { it.ts.toString() + it.text.hashCode() }) { msg ->
+                    itemsIndexed(messages) { _, msg ->
                         SupportBubble(msg)
                     }
                     item(key = "note") {
