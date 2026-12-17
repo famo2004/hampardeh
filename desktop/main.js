@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const http = require('http');
+const https = require('https');
 const crypto = require('crypto');
 const { RoomConnection, normalizeCode } = require('./room');
 
@@ -127,6 +128,75 @@ function startVideoServer() {
   });
 }
 
+function uploadToHost(filePath, service) {
+  return new Promise((resolve) => {
+    let stat;
+    try { stat = fs.statSync(filePath); } catch (e) { resolve({ ok: false, error: 'file not found' }); return; }
+    const boundary = '----WMT' + crypto.randomBytes(8).toString('hex');
+    const safeName = path.basename(filePath).replace(/"/g, '');
+    const header = Buffer.from(
+      `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${safeName}"\r\n` +
+      `Content-Type: application/octet-stream\r\n\r\n`, 'utf8');
+    const footer = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8');
+    const total = header.length + stat.size + footer.length;
+    const isTmpfiles = service === 'tmpfiles.org';
+    const url = isTmpfiles ? 'https://tmpfiles.org/api/v1/upload' : 'https://temp.sh/upload';
+    const req = https.request(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'multipart/form-data; boundary=' + boundary,
+        'Content-Length': total,
+        'User-Agent': 'WMT-desktop/1.1'
+      }
+    }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8').trim();
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          resolve({ ok: false, error: 'HTTP ' + res.statusCode });
+          return;
+        }
+        if (isTmpfiles) {
+          try {
+            const j = JSON.parse(text);
+            const raw = (j && j.data && j.data.url) || '';
+            if (!raw) { resolve({ ok: false, error: 'no url' }); return; }
+            resolve({ ok: true, url: raw.replace('tmpfiles.org/', 'tmpfiles.org/dl/'), service });
+          } catch (e) { resolve({ ok: false, error: 'bad response' }); }
+        } else {
+          const line = text.split(/\r?\n/).find(l => /^https?:\/\//.test(l.trim()));
+          if (line) resolve({ ok: true, url: line.trim(), service });
+          else resolve({ ok: false, error: 'no url' });
+        }
+      });
+    });
+    req.on('error', (e) => resolve({ ok: false, error: String(e.message || e) }));
+    req.write(header);
+    let sent = header.length;
+    const rs = fs.createReadStream(filePath);
+    rs.on('data', (chunk) => {
+      sent += chunk.length;
+      sendToRenderer('upload:progress', Math.min(100, Math.round(sent / total * 100)));
+      if (!req.write(chunk)) rs.pause();
+    });
+    req.on('drain', () => rs.resume());
+    rs.on('end', () => { req.end(footer); });
+    rs.on('error', (e) => { try { req.destroy(); } catch (_) {} resolve({ ok: false, error: String(e.message || e) }); });
+  });
+}
+
+ipcMain.handle('upload:file', async (_e, service) => {
+  const res = await dialog.showOpenDialog(win, {
+    title: 'انتخاب فیلم برای آپلود',
+    properties: ['openFile'],
+    filters: [{ name: 'ویدیو', extensions: ['mp4', 'm4v', 'webm', 'mov', 'mkv'] }]
+  });
+  if (res.canceled || !res.filePaths.length) return { canceled: true };
+  const result = await uploadToHost(res.filePaths[0], service);
+  return Object.assign({ canceled: false }, result);
+});
+
 app.whenReady().then(() => {
   try { app.setAppUserModelId('com.famo2004.wmt.desktop'); } catch (_) {}
   initLibrary();
@@ -242,6 +312,28 @@ ipcMain.handle('app:openTelegram', async (_e, text) => {
   try {
     const url = 'https://t.me/famo2004' + (text ? '?text=' + encodeURIComponent(text) : '');
     await shell.openExternal(url);
+    return true;
+  } catch (_) {
+    return false;
+  }
+});
+
+ipcMain.handle('app:openDeepSeek', async () => {
+  try {
+    const dw = new BrowserWindow({
+      width: 1000,
+      height: 820,
+      parent: win || undefined,
+      backgroundColor: '#0B1024',
+      title: 'DeepSeek — WMT',
+      webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+    });
+    dw.setMenuBarVisibility(false);
+    dw.webContents.setWindowOpenHandler(({ url }) => {
+      try { dw.loadURL(url); } catch (_) {}
+      return { action: 'deny' };
+    });
+    dw.loadURL('https://chat.deepseek.com/');
     return true;
   } catch (_) {
     return false;

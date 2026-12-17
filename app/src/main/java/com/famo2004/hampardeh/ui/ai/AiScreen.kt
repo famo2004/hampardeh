@@ -51,6 +51,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import com.famo2004.hampardeh.ui.TestTags
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -152,6 +154,7 @@ fun AiScreen(lang: String, onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .testTag(TestTags.AI_SCREEN)
             .background(
                 Brush.verticalGradient(
                     listOf(
@@ -168,7 +171,7 @@ fun AiScreen(lang: String, onBack: () -> Unit) {
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.AI_BACK)) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = t("برگشت", "Back"))
             }
             Column(Modifier.weight(1f)) {

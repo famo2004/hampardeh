@@ -51,11 +51,17 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          VT_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
         run: |
           TAG="${GITHUB_REF_NAME}"
           ls -lh desktop/dist
+          mkdir -p dist-assets
+          cp desktop/dist/*.exe dist-assets/
+          cp desktop/RELEASE_NOTES.md dist-assets/RELEASE_NOTES.md
+          ( cd dist-assets && sha256sum ./*.exe | sed 's# \./# #' > SHA256SUMS.txt )
+          if [ -n "${VT_API_KEY:-}" ]; then bash scripts/vt_scan.sh dist-assets/*.exe | tee dist-assets/VT-REPORT.txt || true; fi
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" desktop/dist/*.exe --clobber
+            gh release upload "$TAG" dist-assets/* --clobber
           else
-            gh release create "$TAG" desktop/dist/*.exe --title "WMT Desktop $TAG" --notes-file desktop/RELEASE_NOTES.md --target "$GITHUB_SHA"
+            gh release create "$TAG" dist-assets/* --title "WMT Desktop $TAG" --notes-file desktop/RELEASE_NOTES.md --target "$GITHUB_SHA"
           fi

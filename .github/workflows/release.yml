@@ -20,6 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  VT_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
   APP_NAME: WMT              # file-name prefix: ASCII letters, digits, hyphen only
   APP_TITLE: WMT             # human title of the GitHub Release
   GRADLE_VERSION: "8.11.1"
@@ -156,6 +157,10 @@ jobs:
             echo "Verify downloads with \`SHA256SUMS.txt\`."
           } > "$RUNNER_TEMP/notes.md"
           ls -lh "$OUT"
+
+      - name: Optional VirusTotal scan
+        if: env.VT_API_KEY != ''
+        run: bash scripts/vt_scan.sh release-assets/*.apk | tee release-assets/VT-REPORT.txt
 
       - name: Publish GitHub Release
         env:

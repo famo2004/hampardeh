@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.0.0] - 2026-12-17
+### Added
+- New WMT logo, adaptive launcher icons (all densities), new white notification icon with purple accent colour.
+- Both-have-the-film mode (mode 1): each device plays its own local copy; only controls and chat use the internet.
+- Upload film and get a playback link (temp.sh and tmpfiles.org) plus direct hand-off to @catuploadbot on Telegram.
+- Host can close the room for everyone (`room_closed`) and send all members back to the home screen.
+- Recent rooms on the home screen with one-tap rejoin (stored in preferences, removable).
+- Per-device subtitle size and background colour settings.
+- AI film picker screen: favourite genres for both people, liked films, offline recommendation engine, and in-app DeepSeek WebView (captcha solved by the user).
+- Language picker with 33 languages, RTL support, and translations for main world languages.
+- Web PWA (GitHub Pages): online rooms, encrypted chat, direct links, sync, shared-film mode, subtitles, room closing.
+- Windows desktop client updated to win-v1.1.0 with the same new features.
+
+### Changed
+- Faster sync and lower playback latency: tuned ExoPlayer buffering, nearest-sync seeks, 1-second ticks, tighter drift thresholds.
+- Redesigned responsive gradient buttons and icon badges; no text clipping in narrow portrait screens.
+- Emulator UI test covers the language picker and AI screen.
+
 ## [1.4.0] - 2026-12-17
 ### Added
 - Join and leave notifications for room members.

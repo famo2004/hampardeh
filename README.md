@@ -2,7 +2,7 @@
 
 WMT (Watch Movie Together) is an Android watch-party app for one to eight people: watch the same film in sync, chat, talk by voice, share a screen or jump into a full-screen cinema layout, either online with a direct video link or offline on a local Wi-Fi/hotspot.
 
-[Download the latest release](https://github.com/famo2004/hampardeh/releases/latest) · Android 8.0+ · Persian and English
+[Download the latest release](https://github.com/famo2004/wmt/releases/latest) · [Open the Web PWA](https://famo2004.github.io/wmt/) · Android 8.0+ · 33 languages
 
 ## Features
 
@@ -21,7 +21,15 @@ WMT (Watch Movie Together) is an Android watch-party app for one to eight people
 - **Jump to time** – enter a time such as `12:34` or `1:05:20` (Persian digits accepted) to seek there.
 - **Offline Wi-Fi mode** – the host phone picks a video from storage and serves it on the local network to up to 7 guests with no internet connection; guests can also pick their own local copy of the film. Chat, voice and screen share work over the local network too.
 - **Support page** – a chat-style screen linked to Telegram `@famo2004`; it can open Telegram with your message pre-filled and can copy/send the last error report.
-- **Persian and English UI**, blue and purple theme, fullscreen landscape player.
+- **Both have the film mode:** each device plays its own local copy of the film; only control messages and chat travel over the internet — no video data is used.
+- **Upload film and get a link:** free upload to temp.sh (up to 4 GB, 3 days) or tmpfiles.org; the returned link becomes the room film. A direct button opens the `@catuploadbot` Telegram bot for pixeldrain and very large files.
+- **Close room for everyone:** the host can close the room; all members are notified (`room_closed`) and returned home.
+- **Recent rooms:** the home screen remembers your last rooms and lets you rejoin without typing the code (saved locally, removable).
+- **Subtitle appearance:** per-device subtitle size (10–40) and background colour (none, black, purple, yellow, blue).
+- **AI film picker:** choose genres for you and your partner plus liked films, get suggestions from an offline catalogue, and open `chat.deepseek.com` in the in-app browser (captcha is solved by you; no external browser).
+- **33 languages** with a searchable-style picker and RTL support (Persian, English, Arabic, Turkish, Russian, German, French, Spanish, Portuguese, Chinese, Hindi, Urdu, Indonesian and more; main languages translated, missing strings fall back to English).
+- **New WMT brand:** logo, adaptive and monochrome launcher icons and a white notification icon with purple accent colour.
+- **Faster sync:** tuned buffering, nearest-sync seeks, 1-second ticks and tighter drift thresholds.
 
 ## Download and install
 
@@ -78,12 +86,16 @@ The release page includes `SHA256SUMS.txt` if you want to verify the download.
 - External subtitle files (SRT/VTT) are local to the phone that adds them; embedded subtitle tracks inside the film are available to everyone.
 - A message written on the Support page opens Telegram with the text; you still press Send in Telegram to deliver it to `@famo2004`. Replies arrive in your Telegram app, not inside WMT.
 - Background playback is not a goal; leaving the app can stop the session (screen sharing keeps running as a foreground service until stopped).
-- There is no Windows (.exe) client yet; it is planned as a separate desktop project.
+- In the web PWA, voice chat and screen sharing are not available yet, and uploading from the browser depends on the host allowing CORS (if it fails, use a direct link or the Telegram bot).
 
+
+## Web PWA (iPhone / browser)
+
+The installable web app is published on GitHub Pages: https://famo2004.github.io/wmt/ — open it in Safari/Chrome and choose "Add to Home Screen". It supports online rooms (encrypted, compatible with Android and Windows), direct MP4/HLS links, chat, synchronization, both-have-the-film mode (each device opens its own file), external SRT/VTT subtitles with size/background, recent rooms, room closing, and uploading a film to get a link. Voice chat and screen sharing are not included in the first web phase.
 
 ## Windows desktop client
 
-A portable Windows client is available from the [Windows release](https://github.com/famo2004/hampardeh/releases/tag/win-v1.0.0) (`WMT-1.0.0-portable.exe`, no installation needed; built from the `desktop/` Electron project). It is compatible with Android online rooms (same encrypted room protocol) and supports: up to 8 people per room, mandatory name, direct MP4/HLS links, synchronized playback/seek/jump-to-time, chat in a right-side panel that shrinks the film, typing pauses the film, desktop notifications, external SRT/VTT subtitles, persistent film library shared over local Wi-Fi, player gestures and Telegram support page. Voice chat and screen sharing are not available in the Windows client yet, and embedded subtitles of local files are not read (use an SRT/VTT file). Build it with the `Windows Build` GitHub Actions workflow.
+A portable Windows client is available from the [Windows release](https://github.com/famo2004/wmt/releases/tag/win-v1.1.0) (`WMT-1.1.0-portable.exe`, no installation needed; built from the `desktop/` Electron project). It is compatible with Android online rooms (same encrypted room protocol) and supports: up to 8 people per room, mandatory name, direct MP4/HLS links, synchronized playback/seek/jump-to-time, chat in a right-side panel that shrinks the film, typing pauses the film, desktop notifications, external SRT/VTT subtitles with size/background, persistent film library shared over local Wi-Fi, both-have-the-film mode, closing the room for everyone, recent rooms, upload-to-link (temp.sh / tmpfiles.org), an in-app DeepSeek window, player gestures and Telegram support page. Voice chat and screen sharing are not available in the Windows client yet, and embedded subtitles of local files are not read (use an SRT/VTT file). Build it with the `Windows Build` GitHub Actions workflow.
 
 ## Build
 

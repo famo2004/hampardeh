@@ -113,7 +113,9 @@ class AppFlowTest {
         waitForTag(TestTags.HOME_CREATE_ROOM)
 
         click(TestTags.HOME_LANG)
+        waitForTag(TestTags.DIALOG_CANCEL)
         shot("04b_home_lang")
+        click(TestTags.DIALOG_CANCEL)
         click(TestTags.HOME_JOIN_ROOM)
         waitForTag(TestTags.JOIN_CODE_FIELD)
         shot("07_join_dialog")
@@ -122,6 +124,11 @@ class AppFlowTest {
         waitForTag(TestTags.SUPPORT_INPUT)
         shot("08_support")
         click(TestTags.SUPPORT_BACK)
+        waitForTag(TestTags.HOME_CREATE_ROOM)
+        click(TestTags.HOME_AI)
+        waitForTag(TestTags.AI_SCREEN)
+        shot("10_ai_picker")
+        click(TestTags.AI_BACK)
         waitForTag(TestTags.HOME_CREATE_ROOM)
         shot("09_home_again")
     }

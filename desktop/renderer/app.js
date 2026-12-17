@@ -43,7 +43,12 @@
     controlsTimer: null,
     brightness: 1,
     supportMessages: loadSupport(),
-    pendingSeek: null
+    pendingSeek: null,
+    bothLocal: false,
+    localCopyUrl: '',
+    localCopyName: '',
+    subSize: Number(localStorage.getItem('wmt_sub_size') || 20),
+    subBg: localStorage.getItem('wmt_sub_bg') || 'rgba(0,0,0,0.8)'
   };
   localStorage.setItem('wmt_client_id', state.clientId);
 
@@ -131,7 +136,7 @@
     const now = Date.now();
     if (now - state.lastLocalAction < 700) return;
     const safe = Math.max(0, pos);
-    const target = playing ? safe + 150 : safe;
+    const target = playing ? safe + 90 : safe;
     if (wantsPlaying() !== playing) {
       seekVideo(safe);
       if (playing) playVideo(); else pauseVideo();
@@ -139,8 +144,8 @@
       return;
     }
     const ready = video.readyState >= 2 || video.ended;
-    const threshold = playing ? 700 : 400;
-    if (ready && now - state.lastRemoteSeek > 1800 && Math.abs(currentPosMs() - target) > threshold) {
+    const threshold = playing ? 400 : 260;
+    if (ready && now - state.lastRemoteSeek > 1200 && Math.abs(currentPosMs() - target) > threshold) {
       seekVideo(target);
       state.lastRemoteSeek = now;
     }
@@ -173,9 +178,25 @@
 
   function applySource(src, localUrl) {
     if (!src) return;
-    const url = localUrl || src.url || '';
+    let url = localUrl || src.url || '';
+    let dispTitle = src.title || url;
+    if (src.kind === 'both') {
+      if (localUrl) { state.localCopyUrl = localUrl; }
+      else if (state.localCopyUrl) { url = state.localCopyUrl; }
+      else {
+        state.source = { kind: 'both', title: dispTitle, url: '' };
+        state.pendingBothTitle = dispTitle;
+        state.loaded = false;
+        updateSourceUi();
+        $('empty-room').classList.remove('hidden');
+        $('empty-prompt').textContent = 'نسخه‌ی فیلم خودت را انتخاب کن' + (dispTitle ? ' (' + dispTitle + ')' : '');
+        return;
+      }
+      if (!localUrl) url = state.localCopyUrl;
+      dispTitle = state.localCopyName || dispTitle;
+    }
     if (!url) return;
-    state.source = { kind: src.kind || 'url', url: src.url || url, title: src.title || url };
+    state.source = { kind: src.kind || 'url', url: src.url || url, title: dispTitle };
     state.playUri = url;
     state.loaded = true;
     state.loadedKey = url;
@@ -303,6 +324,7 @@
     if (!msg || typeof msg !== 'object') return;
     const type = msg.t || '';
     if (type === 'room_full') { showModal('room-full', true); return; }
+    if (type === 'room_closed') { toast('میزبان اتاق را بست.'); leaveRoom(); return; }
     const from = msg.from || '';
     if (!from || from === state.clientId) return;
     const to = msg.to || '';
@@ -373,7 +395,7 @@
   function housekeeping() {
     if (state.screen !== 'room' || !state.transportReady) return;
     const now = Date.now();
-    if (now - state.lastHelloAt >= 2500) {
+    if (now - state.lastHelloAt >= 1800) {
       state.lastHelloAt = now;
       send(buildHello());
     }
@@ -383,7 +405,7 @@
       if (p.typing && p.typingUntil && now > p.typingUntil) { p.typing = false; p.typingUntil = 0; changed = true; }
     }
     if (changed) { renderPeople(); renderTyping(); updateStatusUi(); }
-    if (isMaster() && state.loaded && state.peers.size > 0 && now - state.lastTickAt >= 2000) {
+    if (isMaster() && state.loaded && state.peers.size > 0 && now - state.lastTickAt >= 1000) {
       state.lastTickAt = now;
       send({ t: 'tick', pos: currentPosMs(), playing: wantsPlaying() });
     }
@@ -391,9 +413,13 @@
   }
 
   // ---------------------------------------------------------------- room entry / exit
-  function enterRoom(code, isHost) {
+  function enterRoom(code, isHost, bothLocal) {
     state.roomCode = code;
     state.isHost = isHost;
+    state.bothLocal = !!bothLocal;
+    state.localCopyUrl = '';
+    state.localCopyName = '';
+    state.pendingBothTitle = '';
     state.conn = 'connecting';
     state.transportReady = false;
     state.everReady = false;
@@ -417,10 +443,14 @@
     $('empty-actions').innerHTML = '';
     const btn = document.createElement('button');
     btn.className = 'btn primary big';
-    btn.textContent = '🔗 انتخاب لینک فیلم';
+    btn.textContent = state.bothLocal ? '🎬 انتخاب نسخه‌ی فیلم خودت' : '🔗 انتخاب لینک فیلم';
     btn.addEventListener('click', () => openSourceDialog());
     $('empty-actions').appendChild(btn);
-    $('empty-prompt').textContent = 'کد اتاق را برای بقیه بفرست تا وارد شوند.';
+    $('empty-prompt').textContent = state.bothLocal
+      ? 'هر دو فیلم را دارید: هر دستگاه نسخه‌ی محلی خودش را پخش می‌کند و فقط کنترل و چت از اینترنت رد می‌شود.'
+      : 'کد اتاق را برای بقیه بفرست تا وارد شوند.';
+    $('btn-close-room').classList.toggle('hidden', !isHost);
+    rememberRoom(code, isHost, state.bothLocal);
     updateRoomHeader();
     renderMessages();
     renderPeople();
@@ -428,6 +458,61 @@
     updateStatusUi();
     updateControls();
     resetControlsTimer();
+  }
+  function rememberRoom(code, isHost, bothLocal) {
+    try {
+      let list = loadRecent().filter(r => !(r.code === code && !!r.isHost === !!isHost && !!r.bothLocal === !!bothLocal));
+      list.unshift({ code, isHost: !!isHost, bothLocal: !!bothLocal, ts: Date.now() });
+      list = list.slice(0, 8);
+      localStorage.setItem('wmt_recent_rooms', JSON.stringify(list));
+      renderRecent();
+    } catch (_) {}
+  }
+  function loadRecent() {
+    try { return JSON.parse(localStorage.getItem('wmt_recent_rooms') || '[]'); } catch (_) { return []; }
+  }
+  function renderRecent() {
+    const card = $('recent-card');
+    const list = $('recent-list');
+    if (!card || !list) return;
+    const rooms = loadRecent();
+    card.classList.toggle('hidden', rooms.length === 0);
+    list.innerHTML = '';
+    for (const r of rooms.slice(0, 5)) {
+      const row = document.createElement('div');
+      row.className = 'lib-row clickable';
+      const info = document.createElement('div');
+      info.className = 'lib-info';
+      const nm = document.createElement('div');
+      nm.className = 'lib-name';
+      nm.textContent = prettyCode(r.code);
+      const sub = document.createElement('div');
+      sub.className = 'lib-size';
+      sub.textContent = (r.bothLocal ? 'هر دو فیلم را داریم · ' : '') + (r.isHost ? 'میزبان' : 'مهمان');
+      info.appendChild(nm); info.appendChild(sub);
+      row.appendChild(info);
+      const join = document.createElement('button');
+      join.className = 'btn outline small';
+      join.textContent = 'ورود دوباره';
+      join.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (!requireName()) return;
+        enterRoom(r.code, !!r.isHost, !!r.bothLocal);
+      });
+      row.appendChild(join);
+      const del = document.createElement('button');
+      del.className = 'btn ghost small';
+      del.textContent = 'حذف';
+      del.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const rest = loadRecent().filter(x => !(x.code === r.code && !!x.isHost === !!r.isHost && !!x.bothLocal === !!r.bothLocal));
+        localStorage.setItem('wmt_recent_rooms', JSON.stringify(rest));
+        renderRecent();
+      });
+      row.appendChild(del);
+      row.addEventListener('click', () => { if (requireName()) enterRoom(r.code, !!r.isHost, !!r.bothLocal); });
+      list.appendChild(row);
+    }
   }
   function leaveRoom() {
     try { send({ t: 'bye' }); } catch (_) {}
@@ -502,6 +587,14 @@
   async function useLibraryFilm(film) {
     const res = await wmt.library.serve(film.id);
     if (!res || res.error) { toast('پخش فیلم ممکن نشد'); return; }
+    if (state.bothLocal) {
+      state.localCopyUrl = res.url;
+      state.localCopyName = film.name;
+      const src = { kind: 'both', title: film.name, url: '' };
+      applySource(src, res.url);
+      send({ t: 'source', source: src });
+      return;
+    }
     const src = { kind: 'lan', url: res.lanUrl || res.url, title: film.name };
     applySource(src, res.url);
     send({ t: 'source', source: src });
@@ -892,7 +985,7 @@
     }
     return true;
   }
-  $('btn-create').addEventListener('click', () => { if (requireName()) enterRoom(generateCode(), true); });
+  $('btn-create').addEventListener('click', () => { if (requireName()) enterRoom(generateCode(), true, $('both-local').checked); });
   $('btn-join').addEventListener('click', () => {
     if (!requireName()) return;
     $('join-code').value = '';
@@ -904,7 +997,7 @@
     const code = normalizeCode($('join-code').value);
     if (code.length !== 8) { $('join-error').classList.remove('hidden'); return; }
     showModal('dialog-join', false);
-    enterRoom(code, false);
+    enterRoom(code, false, $('both-local').checked);
   });
   $('btn-home-add').addEventListener('click', () => addFilmToLibrary());
   $('btn-support').addEventListener('click', () => { showScreen('support'); renderSupport(); });
@@ -913,6 +1006,33 @@
   $('support-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendSupport(); });
 
   $('btn-leave').addEventListener('click', leaveRoom);
+  $('btn-close-room').addEventListener('click', () => {
+    if (!state.isHost) return;
+    if (!confirm('اتاق برای همه بسته شود؟')) return;
+    try { send({ t: 'room_closed' }); } catch (_) {}
+    toast('اتاق برای همه بسته شد.');
+    leaveRoom();
+  });
+  if ($('btn-ai')) $('btn-ai').addEventListener('click', () => wmt.openDeepSeek());
+  async function doUpload(service) {
+    const status = $('upload-status');
+    status.textContent = 'انتخاب فایل...';
+    let res;
+    try { res = await wmt.uploadFile(service); } catch (e) { res = { ok: false, error: String(e) }; }
+    if (!res || res.canceled) { status.textContent = ''; return; }
+    if (res.ok) {
+      status.textContent = 'لینک آماده شد: ' + res.url;
+      setUrlSource(res.url);
+      toast('آپلود تمام شد و لینک به عنوان فیلم اتاق تنظیم شد.');
+    } else {
+      status.textContent = 'آپلود نشد: ' + (res.error || '');
+      toast('آپلود نشد. سرویس دیگر یا ربات تلگرام را امتحان کن.');
+    }
+  }
+  if (wmt.onUploadProgress) wmt.onUploadProgress((p) => { const st = $('upload-status'); if (st) st.textContent = 'در حال آپلود... ' + p + '%'; });
+  if ($('src-upload-tempsh')) $('src-upload-tempsh').addEventListener('click', () => doUpload('temp.sh'));
+  if ($('src-upload-tmpfiles')) $('src-upload-tmpfiles').addEventListener('click', () => doUpload('tmpfiles.org'));
+  if ($('src-tg-bot')) $('src-tg-bot').addEventListener('click', () => wmt.openExternal('https://t.me/catuploadbot'));
   $('code-chip').addEventListener('click', () => wmt.copyText(prettyCode(state.roomCode)).then(() => toast('کد اتاق کپی شد')));
   $('btn-chat').addEventListener('click', () => { if (state.drawerOpen && state.drawerTab === 'chat') closeDrawer(); else openDrawer('chat'); });
   $('people-chip').addEventListener('click', () => { if (state.drawerOpen && state.drawerTab === 'people') closeDrawer(); else openDrawer('people'); });
@@ -982,6 +1102,25 @@
     else if (e.code === 'ArrowLeft') { e.preventDefault(); skipBy(-5000); }
   });
 
+  function applySubSettings() {
+    document.documentElement.style.setProperty('--cue-size', state.subSize + 'px');
+    document.documentElement.style.setProperty('--cue-bg', state.subBg);
+    if ($('sub-size')) $('sub-size').value = String(state.subSize);
+    if ($('sub-size-val')) $('sub-size-val').textContent = String(state.subSize);
+    if ($('sub-bg')) $('sub-bg').value = state.subBg;
+  }
+  if ($('sub-size')) $('sub-size').addEventListener('input', (e) => {
+    state.subSize = Number(e.target.value) || 20;
+    localStorage.setItem('wmt_sub_size', String(state.subSize));
+    applySubSettings();
+  });
+  if ($('sub-bg')) $('sub-bg').addEventListener('change', (e) => {
+    state.subBg = e.target.value;
+    localStorage.setItem('wmt_sub_bg', state.subBg);
+    applySubSettings();
+  });
+  applySubSettings();
+  renderRecent();
   wmt.getInfo().then(info => { $('version-label').textContent = 'v' + info.version + ' • Windows'; }).catch(() => {});
   refreshLibrary();
   renderSupport();

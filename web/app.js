@@ -1,0 +1,942 @@
+/* WMT web (PWA): online rooms, chat, sync, shared film mode, subtitles, upload links. */
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const R = window.WMTWebRoom;
+  const video = $('video');
+  const subTrack = document.createElement('track');
+  subTrack.kind = 'subtitles';
+  subTrack.label = 'زیرنویس';
+  subTrack.srclang = 'fa';
+  video.appendChild(subTrack);
+
+  const state = {
+    screen: 'home',
+    name: localStorage.getItem('wmt_name') || '',
+    clientId: localStorage.getItem('wmt_client_id') || newClientId(),
+    roomCode: '',
+    isHost: false,
+    bothLocal: false,
+    localCopyUrl: '',
+    localCopyName: '',
+    conn: null,
+    transportReady: false,
+    everReady: false,
+    peers: new Map(),
+    source: null,
+    loaded: false,
+    messages: [],
+    unread: 0,
+    drawerOpen: false,
+    drawerTab: 'chat',
+    typingLocal: false,
+    lastTypingSent: 0,
+    lastLocalAction: 0,
+    lastRemoteSeek: 0,
+    lastHelloAt: 0,
+    lastTickAt: 0,
+    externalSub: null,
+    subtitlesOff: false,
+    controlsVisible: true,
+    controlsTimer: null,
+    subSize: Number(localStorage.getItem('wmt_sub_size') || 20),
+    subBg: localStorage.getItem('wmt_sub_bg') || 'rgba(0,0,0,0.8)',
+    pendingSeek: null,
+    closed: false
+  };
+  localStorage.setItem('wmt_client_id', state.clientId);
+
+  function newClientId() {
+    const r = new Uint8Array(10);
+    crypto.getRandomValues(r);
+    return 'hp' + Array.from(r).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 20);
+  }
+  function fmtTime(ms) {
+    ms = Math.max(0, Math.floor(Number(ms) || 0));
+    const t = Math.floor(ms / 1000);
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+    const p = (x) => String(x).padStart(2, '0');
+    return h > 0 ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
+  }
+  function parseTime(str) {
+    const n = String(str || '').trim()
+      .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+      .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+    if (!n) return null;
+    const parts = n.split(':');
+    if (parts.length > 3) return null;
+    const nums = [];
+    for (const p of parts) {
+      const s = p.trim();
+      if (!/^\d+$/.test(s)) return null;
+      nums.push(Number(s));
+    }
+    if (nums.length === 1) return nums[0] * 1000;
+    if (nums.length === 2) return nums[1] < 60 ? (nums[0] * 60 + nums[1]) * 1000 : null;
+    return (nums[1] < 60 && nums[2] < 60) ? (nums[0] * 3600 + nums[1] * 60 + nums[2]) * 1000 : null;
+  }
+  function toast(text) {
+    const el = $('toast');
+    el.textContent = text;
+    el.classList.remove('hidden');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.add('hidden'), 2800);
+  }
+  function showScreen(name) {
+    state.screen = name;
+    for (const id of ['home', 'room']) $('screen-' + id).classList.toggle('active', id === name);
+  }
+  function showModal(id, on) { $(id).classList.toggle('hidden', !on); }
+
+  // ---------------------------------------------------------------- video
+  let hls = null;
+  function destroyHls() { if (hls) { try { hls.destroy(); } catch (_) {} hls = null; } }
+  function currentPosMs() { return state.loaded ? Math.round((video.currentTime || 0) * 1000) : 0; }
+  function durationMs() { return state.loaded && isFinite(video.duration) ? Math.round(video.duration * 1000) : 0; }
+  function wantsPlaying() { return state.loaded && !video.paused && !video.ended; }
+  function playVideo() { const p = video.play(); if (p && p.catch) p.catch(() => {}); }
+  function pauseVideo() { video.pause(); }
+  function seekVideo(ms) {
+    if (!state.loaded) return;
+    const dur = durationMs();
+    let t = Math.max(0, Math.round(ms));
+    if (dur > 0) t = Math.min(t, dur);
+    try { video.currentTime = t / 1000; } catch (_) {}
+  }
+  function applyRemoteSync(pos, playing) {
+    if (!state.loaded) return;
+    seekVideo(pos);
+    if (playing) playVideo(); else pauseVideo();
+    state.lastRemoteSeek = Date.now();
+  }
+  function applyTick(pos, playing) {
+    if (!state.loaded) return;
+    const now = Date.now();
+    if (now - state.lastLocalAction < 700) return;
+    const safe = Math.max(0, pos);
+    const target = playing ? safe + 90 : safe;
+    if (wantsPlaying() !== playing) {
+      seekVideo(safe);
+      if (playing) playVideo(); else pauseVideo();
+      state.lastRemoteSeek = now;
+      return;
+    }
+    const ready = video.readyState >= 2 || video.ended;
+    const threshold = playing ? 400 : 260;
+    if (ready && now - state.lastRemoteSeek > 1200 && Math.abs(currentPosMs() - target) > threshold) {
+      seekVideo(target);
+      state.lastRemoteSeek = now;
+    }
+  }
+  video.addEventListener('play', () => { updateControls(); resetControlsTimer(); });
+  video.addEventListener('pause', () => updateControls());
+  video.addEventListener('timeupdate', updateTimes);
+  video.addEventListener('durationchange', updateTimes);
+  video.addEventListener('loadedmetadata', () => { applyActiveSubtitle(); updateTimes(); });
+  video.addEventListener('error', () => { if (state.loaded) toast('فیلم پخش نشد. لینک یا فایل را بررسی کن.'); });
+
+  function resetSubtitleTrack() {
+    try { subTrack.src = ''; if (subTrack.track) subTrack.track.mode = 'disabled'; } catch (_) {}
+  }
+  function srtToVtt(text) {
+    let t = String(text || '').replace(/^\uFEFF/, '').replace(/\r/g, '');
+    if (!/^WEBVTT/.test(t.trim())) t = 'WEBVTT\n\n' + t;
+    return t.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+  }
+  function applyActiveSubtitle() {
+    try {
+      if (state.externalSub && !state.subtitlesOff) {
+        if (subTrack.src !== state.externalSub.url) subTrack.src = state.externalSub.url;
+        if (subTrack.track) subTrack.track.mode = 'showing';
+      } else if (subTrack.track) {
+        subTrack.track.mode = 'disabled';
+      }
+    } catch (_) {}
+  }
+  function loadHlsIfNeeded(url) {
+    return new Promise((resolve) => {
+      if (!/\.m3u8(\?|$)/i.test(url)) return resolve(false);
+      if (window.Hls && window.Hls.isSupported()) return resolve(true);
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';
+      s.onload = () => resolve(!!(window.Hls && window.Hls.isSupported()));
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+  }
+  async function applySource(src, localUrl) {
+    if (!src) return;
+    let url = localUrl || src.url || '';
+    let dispTitle = src.title || url;
+    if (src.kind === 'both') {
+      if (localUrl) state.localCopyUrl = localUrl;
+      else if (state.localCopyUrl) url = state.localCopyUrl;
+      else {
+        state.source = { kind: 'both', title: dispTitle, url: '' };
+        state.loaded = false;
+        pauseVideo();
+        updateSourceUi();
+        $('empty-room').classList.remove('hidden');
+        $('empty-prompt').textContent = 'نسخه‌ی فیلم خودت را انتخاب کن' + (dispTitle ? ' (' + dispTitle + ')' : '');
+        return;
+      }
+      if (!localUrl) url = state.localCopyUrl;
+      dispTitle = state.localCopyName || dispTitle;
+    }
+    if (!url) return;
+    state.source = { kind: src.kind || 'url', url: src.url || url, title: dispTitle };
+    state.loaded = true;
+    destroyHls();
+    pauseVideo();
+    if (/\.m3u8(\?|$)/i.test(url)) {
+      const ok = await loadHlsIfNeeded(url);
+      if (ok) {
+        hls = new window.Hls();
+        hls.loadSource(url);
+        hls.attachMedia(video);
+      } else {
+        video.src = url; video.load();
+      }
+    } else {
+      video.src = url;
+      video.load();
+    }
+    seekVideo(0);
+    applyActiveSubtitle();
+    $('empty-room').classList.add('hidden');
+    updateSourceUi();
+    updateControls();
+  }
+  function updateSourceUi() {
+    if (state.source && state.loaded) $('empty-room').classList.add('hidden');
+    else $('empty-room').classList.remove('hidden');
+  }
+  function destroyVideo() {
+    destroyHls();
+    pauseVideo();
+    try { video.removeAttribute('src'); video.load(); } catch (_) {}
+    state.loaded = false;
+    state.source = null;
+    state.messages = [];
+    resetSubtitleTrack();
+    updateSourceUi();
+  }
+
+  // ---------------------------------------------------------------- protocol
+  function me() { return { id: state.clientId, name: state.name || 'کاربر' }; }
+  function send(obj) {
+    if (!state.conn || !state.transportReady) return;
+    if (!obj.from) obj.from = state.clientId;
+    if (!obj.name) obj.name = state.name || 'کاربر';
+    state.conn.send(obj);
+  }
+  function buildHello() {
+    return { t: 'hello', from: state.clientId, name: state.name || 'کاربر', role: state.isHost ? 'host' : 'guest', mic: false, typing: state.typingLocal };
+  }
+  function sendPresence() { send({ t: 'presence', mic: false, typing: state.typingLocal }); }
+  function masterId() {
+    const ids = [state.clientId].concat(Array.from(state.peers.keys()));
+    ids.sort();
+    return ids[0] || state.clientId;
+  }
+  function isMaster() { return masterId() === state.clientId; }
+  function sendStateTo(toId) {
+    send({ t: 'state', to: toId, playing: wantsPlaying(), pos: currentPosMs(), source: state.source || null });
+  }
+  function broadcastSync(pos, playing) {
+    send({ t: 'sync', pos: Math.max(0, Math.round(pos)), playing: !!playing });
+  }
+  function peerTalkStarted() {
+    if (state.loaded && !video.paused) { pauseVideo(); updateControls(); }
+  }
+  function pauseForTalk() {
+    if (!state.loaded) return;
+    if (!video.paused) {
+      const pos = currentPosMs();
+      pauseVideo();
+      state.lastLocalAction = Date.now();
+      broadcastSync(pos, false);
+      updateControls();
+    }
+  }
+  function removePeer(id) {
+    if (state.peers.delete(id)) { renderPeople(); renderTyping(); updateStatusUi(); }
+  }
+  function addMessage(text, mine, senderName) {
+    state.messages.push({ text, mine, senderName, ts: Date.now() });
+    if (state.messages.length > 300) state.messages.shift();
+    if (!mine) { state.unread += 1; updateUnread(); }
+    renderMessages();
+  }
+  function updateUnread() {
+    const b = $('unread-badge');
+    b.textContent = state.unread > 9 ? '9+' : String(state.unread);
+    b.classList.toggle('hidden', state.unread <= 0);
+  }
+  function sendChat(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return;
+    const cut = text.slice(0, 2000);
+    if (state.typingLocal) state.typingLocal = false;
+    send({ t: 'chat', text: cut });
+    addMessage(cut, true, state.name || 'من');
+    sendPresence();
+  }
+  function notifyTyping() {
+    const now = Date.now();
+    if (!state.typingLocal) {
+      state.typingLocal = true;
+      state.lastTypingSent = now;
+      pauseForTalk();
+      sendPresence();
+    } else if (now - state.lastTypingSent > 1200) {
+      state.lastTypingSent = now;
+      sendPresence();
+    }
+    clearTimeout(notifyTyping._t);
+    notifyTyping._t = setTimeout(() => stopTyping(), 2500);
+  }
+  function stopTyping() {
+    clearTimeout(notifyTyping._t);
+    if (!state.typingLocal) return;
+    state.typingLocal = false;
+    sendPresence();
+  }
+
+  function handleStatus(st) {
+    if (state.screen !== 'room') return;
+    if (st.phase === 'ready') {
+      state.transportReady = true;
+      state.everReady = true;
+      state.lastHelloAt = 0;
+      send(buildHello());
+      updateStatusUi();
+    } else if (st.phase === 'connecting') {
+      state.transportReady = false;
+      updateStatusUi();
+    }
+  }
+  function handleMessage(msg) {
+    if (!msg || typeof msg !== 'object' || state.closed) return;
+    const type = msg.t || '';
+    if (type === 'room_full') { showModal('room-full', true); return; }
+    if (type === 'room_closed') {
+      toast('میزبان اتاق را بست.');
+      leaveRoom();
+      return;
+    }
+    const from = msg.from || '';
+    if (!from || from === state.clientId) return;
+    const to = msg.to || '';
+    if (to && to !== state.clientId) return;
+    const now = Date.now();
+    let peer = state.peers.get(from);
+    const msgName = String(msg.name || '').trim();
+    if (!peer) {
+      if (state.peers.size >= 7) {
+        if (!to) send({ t: 'full', to: from });
+        return;
+      }
+      const wasMaster = isMaster();
+      peer = { id: from, name: msgName || 'کاربر', lastSeen: now, micOn: false, typing: false, typingUntil: 0 };
+      state.peers.set(from, peer);
+      if (wasMaster) sendStateTo(from);
+      renderPeople();
+    } else {
+      peer.lastSeen = now;
+      if (msgName && msgName !== peer.name) { peer.name = msgName; renderPeople(); renderMessages(); }
+    }
+    if (typeof msg.mic === 'boolean') {
+      if (msg.mic && !peer.micOn) { peer.micOn = true; peerTalkStarted(); } else if (!msg.mic) { peer.micOn = false; }
+      renderPeople();
+    }
+    if (typeof msg.typing === 'boolean') {
+      peer.typing = msg.typing;
+      peer.typingUntil = msg.typing ? now + 4500 : 0;
+      if (msg.typing) peerTalkStarted();
+      renderTyping(); renderPeople();
+    }
+    switch (type) {
+      case 'hello': case 'presence': break;
+      case 'chat': {
+        const text = String(msg.text || '').trim().slice(0, 2000);
+        if (text) {
+          addMessage(text, false, peer.name);
+          notifyChat(peer.name, text);
+        }
+        break;
+      }
+      case 'sync': applyRemoteSync(Number(msg.pos) || 0, !!msg.playing); break;
+      case 'tick': if (!isMaster()) applyTick(Number(msg.pos) || 0, !!msg.playing); break;
+      case 'source': if (msg.source) applySource(msg.source); break;
+      case 'state': {
+        if (msg.source) applySource(msg.source);
+        if (state.loaded) {
+          seekVideo(Math.max(0, Number(msg.pos) || 0));
+          if (msg.playing) playVideo(); else pauseVideo();
+          state.lastRemoteSeek = Date.now();
+        }
+        break;
+      }
+      case 'full': if (to === state.clientId) showModal('room-full', true); break;
+      case 'bye': removePeer(from); break;
+      default: break;
+    }
+    updateStatusUi();
+    renderPeople();
+  }
+  function notifyChat(sender, text) {
+    try {
+      if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+        new Notification(sender, { body: text });
+      }
+    } catch (_) {}
+  }
+
+  setInterval(housekeeping, 500);
+  function housekeeping() {
+    if (state.screen !== 'room' || !state.transportReady) return;
+    const now = Date.now();
+    if (now - state.lastHelloAt >= 1800) {
+      state.lastHelloAt = now;
+      send(buildHello());
+    }
+    let changed = false;
+    for (const [id, p] of Array.from(state.peers.entries())) {
+      if (now - p.lastSeen > 9000) { state.peers.delete(id); changed = true; continue; }
+      if (p.typing && p.typingUntil && now > p.typingUntil) { p.typing = false; p.typingUntil = 0; changed = true; }
+    }
+    if (changed) { renderPeople(); renderTyping(); updateStatusUi(); }
+    if (isMaster() && state.loaded && state.peers.size > 0 && now - state.lastTickAt >= 1000) {
+      state.lastTickAt = now;
+      send({ t: 'tick', pos: currentPosMs(), playing: wantsPlaying() });
+    }
+    updateStatusUi();
+  }
+
+  // ---------------------------------------------------------------- room entry / exit
+  function rememberRoom(code, isHost, bothLocal) {
+    try {
+      let list = loadRecent().filter(r => !(r.code === code && !!r.isHost === !!isHost && !!r.bothLocal === !!bothLocal));
+      list.unshift({ code, isHost: !!isHost, bothLocal: !!bothLocal, ts: Date.now() });
+      list = list.slice(0, 8);
+      localStorage.setItem('wmt_recent_rooms', JSON.stringify(list));
+      renderRecent();
+    } catch (_) {}
+  }
+  function loadRecent() {
+    try { return JSON.parse(localStorage.getItem('wmt_recent_rooms') || '[]'); } catch (_) { return []; }
+  }
+  function renderRecent() {
+    const card = $('recent-card');
+    const list = $('recent-list');
+    if (!card || !list) return;
+    const rooms = loadRecent();
+    card.classList.toggle('hidden', rooms.length === 0);
+    list.innerHTML = '';
+    for (const r of rooms.slice(0, 5)) {
+      const row = document.createElement('div');
+      row.className = 'lib-row';
+      const info = document.createElement('div');
+      info.className = 'lib-info';
+      const nm = document.createElement('div');
+      nm.className = 'lib-name';
+      nm.textContent = R.prettyCode(r.code);
+      const sub = document.createElement('div');
+      sub.className = 'lib-size';
+      sub.textContent = (r.bothLocal ? 'هر دو فیلم را داریم · ' : '') + (r.isHost ? 'میزبان' : 'مهمان');
+      info.appendChild(nm); info.appendChild(sub);
+      row.appendChild(info);
+      const join = document.createElement('button');
+      join.className = 'btn outline small';
+      join.textContent = 'ورود دوباره';
+      join.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (!requireName()) return;
+        enterRoom(r.code, !!r.isHost, !!r.bothLocal);
+      });
+      row.appendChild(join);
+      const del = document.createElement('button');
+      del.className = 'btn ghost small';
+      del.textContent = 'حذف';
+      del.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const rest = loadRecent().filter(x => !(x.code === r.code && !!x.isHost === !!r.isHost && !!x.bothLocal === !!r.bothLocal));
+        localStorage.setItem('wmt_recent_rooms', JSON.stringify(rest));
+        renderRecent();
+      });
+      row.appendChild(del);
+      list.appendChild(row);
+    }
+  }
+  function enterRoom(code, isHost, bothLocal) {
+    state.roomCode = code;
+    state.isHost = isHost;
+    state.bothLocal = !!bothLocal;
+    state.localCopyUrl = '';
+    state.localCopyName = '';
+    state.closed = false;
+    state.transportReady = false;
+    state.everReady = false;
+    state.peers.clear();
+    state.messages = [];
+    state.unread = 0;
+    state.drawerOpen = false;
+    state.drawerTab = 'chat';
+    state.typingLocal = false;
+    state.lastLocalAction = 0;
+    state.lastRemoteSeek = 0;
+    state.lastHelloAt = 0;
+    state.lastTickAt = 0;
+    destroyVideo();
+    $('chat-input').value = '';
+    updateUnread();
+    if (state.conn) { try { state.conn.close(); } catch (_) {} }
+    state.conn = new R.RoomConnection(code, state.clientId, handleMessage, handleStatus);
+    showScreen('room');
+    $('empty-code').textContent = R.prettyCode(code);
+    $('empty-actions').innerHTML = '';
+    const btn = document.createElement('button');
+    btn.className = 'btn primary big';
+    btn.textContent = state.bothLocal ? '🎬 انتخاب نسخه‌ی فیلم خودت' : '🔗 انتخاب لینک فیلم';
+    btn.addEventListener('click', () => openSourceDialog());
+    $('empty-actions').appendChild(btn);
+    $('empty-prompt').textContent = state.bothLocal
+      ? 'هر دو فیلم را دارید: هر دستگاه نسخه‌ی محلی خودش را پخش می‌کند و فقط کنترل و چت از اینترنت رد می‌شود.'
+      : 'کد اتاق را برای بقیه بفرست تا وارد شوند.';
+    $('btn-close-room').classList.toggle('hidden', !isHost);
+    rememberRoom(code, isHost, state.bothLocal);
+    updateRoomHeader();
+    renderMessages();
+    renderPeople();
+    renderTyping();
+    updateStatusUi();
+    updateControls();
+    resetControlsTimer();
+    try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (_) {}
+  }
+  function leaveRoom() {
+    if (state.closed) return;
+    state.closed = true;
+    try { send({ t: 'bye' }); } catch (_) {}
+    if (state.conn) { try { state.conn.close(); } catch (_) {} state.conn = null; }
+    state.transportReady = false;
+    state.peers.clear();
+    state.drawerOpen = false;
+    destroyVideo();
+    showScreen('home');
+    renderRecent();
+    setTimeout(() => { state.closed = false; }, 50);
+  }
+  function updateRoomHeader() { $('code-chip').textContent = R.prettyCode(state.roomCode); }
+  function updateStatusUi() {
+    const count = 1 + state.peers.size;
+    $('people-count').textContent = count + '/8';
+    const row = $('status-row');
+    row.innerHTML = '';
+    if (!state.transportReady) {
+      row.appendChild(pill(state.everReady ? 'اتصال قطع شد. دوباره وصل می‌شوم...' : 'در حال اتصال...', true));
+      return;
+    }
+    if (state.peers.size === 0) row.appendChild(pill(state.isHost ? 'منتظر ورود بقیه...' : 'منتظر میزبان...', true));
+    else row.appendChild(pill('متصل', false));
+  }
+  function pill(text, spinner) {
+    const d = document.createElement('div');
+    d.className = 'status-pill';
+    d.textContent = (spinner ? '⏳ ' : '✓ ') + text;
+    return d;
+  }
+
+  // ---------------------------------------------------------------- local controls
+  function localSync(pos, playing) {
+    state.lastLocalAction = Date.now();
+    broadcastSync(pos, playing);
+  }
+  function togglePlay() {
+    if (!state.loaded) return;
+    let pos = currentPosMs();
+    let playing;
+    if (video.ended) { seekVideo(0); pos = 0; playVideo(); playing = true; }
+    else if (!video.paused) { pauseVideo(); playing = false; }
+    else { playVideo(); playing = true; }
+    localSync(pos, playing);
+    updateControls();
+  }
+  function seekTo(ms) {
+    if (!state.loaded) return;
+    const dur = durationMs();
+    let t = Math.max(0, Math.round(ms));
+    if (dur > 0) t = Math.min(t, dur);
+    seekVideo(t);
+    localSync(t, wantsPlaying());
+    updateControls();
+  }
+  function skipBy(delta) { if (state.loaded) seekTo(currentPosMs() + delta); }
+  function setUrlSource(raw) {
+    const url = String(raw || '').trim();
+    if (!/^https?:\/\//i.test(url)) return false;
+    const title = url.split('?')[0].replace(/\/+$/, '').split('/').pop() || url;
+    const src = { kind: 'url', url, title };
+    applySource(src);
+    send({ t: 'source', source: src });
+    return true;
+  }
+  function useLocalFile(file) {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    state.localCopyName = file.name;
+    if (state.bothLocal) {
+      state.localCopyUrl = url;
+      const src = { kind: 'both', title: file.name, url: '' };
+      applySource(src, url);
+      send({ t: 'source', source: src });
+      $('home-local-name').textContent = 'فایل انتخاب‌شده: ' + file.name;
+      $('local-name').textContent = 'فایل انتخاب‌شده: ' + file.name;
+      toast('نسخه‌ی محلی فیلم روی این دستگاه آماده شد');
+    } else {
+      // Non both-local: keep local only for this device; other peers need a direct link.
+      state.localCopyUrl = url;
+      const src = { kind: 'url', url: '', title: file.name };
+      applySource(src, url);
+      toast('فایل فقط روی این دستگاه پخش می‌شود. برای پخش روی بقیه، لینک یا حالت «هر دو فیلم را داریم» را انتخاب کن.');
+    }
+  }
+
+  function updateControls() {
+    $('btn-play').textContent = wantsPlaying() ? '⏸' : '▶';
+    $('controls-layer').classList.toggle('dim', !state.controlsVisible);
+    updateTimes();
+    if (wantsPlaying()) resetControlsTimer();
+  }
+  let sliderDragging = false;
+  function updateTimes() {
+    const dur = durationMs();
+    const cur = sliderDragging ? Number($('seek-slider').value) / 1000 * dur : currentPosMs();
+    $('time-cur').textContent = fmtTime(cur);
+    $('time-dur').textContent = fmtTime(dur);
+    if (!sliderDragging) $('seek-slider').value = dur > 0 ? String(Math.round(cur / dur * 1000)) : '0';
+  }
+  setInterval(updateTimes, 250);
+  function showControls() {
+    state.controlsVisible = true;
+    $('controls-layer').classList.remove('dim');
+    resetControlsTimer();
+  }
+  function resetControlsTimer() {
+    clearTimeout(state.controlsTimer);
+    state.controlsTimer = setTimeout(() => {
+      if (state.loaded && wantsPlaying() && !state.drawerOpen && !document.querySelector('.modal:not(.hidden)')) {
+        state.controlsVisible = false;
+        $('controls-layer').classList.add('dim');
+      }
+    }, 4000);
+  }
+  $('stage').addEventListener('mousemove', () => {
+    if (!state.loaded) return;
+    if (!state.controlsVisible) showControls(); else resetControlsTimer();
+  });
+  $('stage').addEventListener('touchstart', () => { if (state.loaded && !state.controlsVisible) showControls(); }, { passive: true });
+  $('stage').addEventListener('dblclick', (e) => {
+    if (!state.loaded) return;
+    if (e.target.closest('button, input, .panel, .modal, .room-top, .room-bottom')) return;
+    const rect = $('stage').getBoundingClientRect();
+    const right = (e.clientX - rect.left) >= rect.width / 2;
+    skipBy(right ? 10000 : -10000);
+  });
+  $('stage').addEventListener('click', (e) => {
+    if (!state.loaded) return;
+    if (e.target.closest('button, input, .panel, .modal, .room-top, .room-bottom')) return;
+    state.controlsVisible = !state.controlsVisible;
+    $('controls-layer').classList.toggle('dim', !state.controlsVisible);
+    if (state.controlsVisible) showControls();
+  });
+
+  // ---------------------------------------------------------------- chat / people UI
+  function renderMessages() {
+    const box = $('messages');
+    box.innerHTML = '';
+    if (!state.messages.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-chat';
+      empty.textContent = 'هنوز پیامی نیست. سلام کن!';
+      box.appendChild(empty);
+      return;
+    }
+    for (const m of state.messages) {
+      const wrap = document.createElement('div');
+      wrap.className = 'msg ' + (m.mine ? 'mine' : 'theirs');
+      if (!m.mine) {
+        const name = document.createElement('div');
+        name.className = 'msg-name';
+        name.textContent = m.senderName || 'کاربر';
+        wrap.appendChild(name);
+      }
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      const text = document.createElement('div');
+      text.textContent = m.text;
+      bubble.appendChild(text);
+      const time = document.createElement('div');
+      time.className = 'msg-time';
+      const d = new Date(m.ts);
+      time.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      bubble.appendChild(time);
+      wrap.appendChild(bubble);
+      box.appendChild(wrap);
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+  function renderTyping() {
+    const names = Array.from(state.peers.values()).filter(p => p.typing && p.typingUntil > Date.now()).map(p => p.name);
+    const row = $('typing-row');
+    if (!names.length) { row.classList.add('hidden'); row.textContent = ''; }
+    else { row.classList.remove('hidden'); row.textContent = names.join('، ') + ' در حال تایپ است...'; }
+  }
+  function renderPeople() {
+    const list = $('people-list');
+    list.innerHTML = '';
+    const people = [{ id: state.clientId, name: state.name || 'تو', isMe: true, isMaster: isMaster(), micOn: false }]
+      .concat(Array.from(state.peers.values()).map(p => ({ id: p.id, name: p.name, isMe: false, isMaster: masterId() === p.id, micOn: p.micOn })));
+    for (const p of people) {
+      const row = document.createElement('div');
+      row.className = 'person';
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.textContent = (p.name || '?').trim().slice(0, 1).toUpperCase() || '?';
+      const info = document.createElement('div');
+      info.className = 'person-info';
+      const nm = document.createElement('div');
+      nm.className = 'person-name';
+      nm.textContent = p.name;
+      if (p.isMe || p.isMaster) {
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = p.isMaster ? 'میزبان' : 'تو';
+        nm.appendChild(tag);
+      }
+      const sub = document.createElement('div');
+      sub.className = 'person-sub';
+      sub.textContent = 'در اتاق';
+      info.appendChild(nm); info.appendChild(sub);
+      row.appendChild(avatar); row.appendChild(info);
+      list.appendChild(row);
+    }
+    $('people-count').textContent = people.length + '/8';
+  }
+  function openDrawer(tab) {
+    state.drawerOpen = true;
+    state.drawerTab = tab;
+    $('panel').classList.add('open');
+    $('tab-chat').classList.toggle('active', tab === 'chat');
+    $('tab-people').classList.toggle('active', tab === 'people');
+    $('pane-chat').classList.toggle('hidden', tab !== 'chat');
+    $('pane-people').classList.toggle('hidden', tab !== 'people');
+    if (tab === 'chat') { state.unread = 0; updateUnread(); $('messages').scrollTop = $('messages').scrollHeight; }
+    renderPeople();
+  }
+  function closeDrawer() {
+    state.drawerOpen = false;
+    $('panel').classList.remove('open');
+  }
+
+  // ---------------------------------------------------------------- source / upload / subtitles
+  function openSourceDialog() {
+    $('src-url-box').classList.add('hidden');
+    $('url-error').classList.add('hidden');
+    $('url-input').value = '';
+    showModal('dialog-source', true);
+  }
+  async function uploadSelected() {
+    const fileInput = $('upload-file');
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) { toast('اول یک فایل فیلم انتخاب کن.'); return; }
+    const service = $('upload-service').value;
+    const status = $('upload-status');
+    status.textContent = 'در حال آپلود...';
+    const fd = new FormData();
+    fd.append('file', file, file.name);
+    const url = service === 'tmpfiles.org' ? 'https://tmpfiles.org/api/v1/upload' : 'https://temp.sh/upload';
+    try {
+      const text = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', url, true);
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable) status.textContent = 'در حال آپلود... ' + Math.round(ev.loaded / ev.total * 100) + '%';
+        };
+        xhr.onload = () => resolve(xhr.responseText || '');
+        xhr.onerror = () => reject(new Error('network'));
+        xhr.send(fd);
+      });
+      let link = '';
+      if (service === 'tmpfiles.org') {
+        const j = JSON.parse(text);
+        const raw = (j && j.data && j.data.url) || '';
+        link = raw.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
+      } else {
+        link = (text.split(/\r?\n/).find(l => /^https?:\/\//.test(l.trim())) || '').trim();
+      }
+      if (!link) throw new Error('no url');
+      status.textContent = 'لینک آماده شد: ' + link;
+      setUrlSource(link);
+      toast('آپلود تمام شد و لینک به عنوان فیلم اتاق تنظیم شد.');
+    } catch (e) {
+      status.textContent = 'آپلود نشد (ممکن است سرویس CORS یا مرورگر اجازه ندهد). از لینک مستقیم یا ربات تلگرام استفاده کن.';
+      toast('آپلود از مرورگر ناموفق بود.');
+    }
+  }
+  function renderSubsDialog() {
+    $('subs-state').textContent = state.externalSub ? ('فایل فعلی: ' + state.externalSub.name + (state.subtitlesOff ? ' (خاموش)' : '')) : 'زیرنویسی اضافه نشده.';
+    $('subs-remove').classList.toggle('hidden', !state.externalSub);
+  }
+  function applySubSettings() {
+    document.documentElement.style.setProperty('--cue-size', state.subSize + 'px');
+    document.documentElement.style.setProperty('--cue-bg', state.subBg);
+    $('sub-size').value = String(state.subSize);
+    $('sub-size-val').textContent = String(state.subSize);
+    $('sub-bg').value = state.subBg;
+  }
+
+  // ---------------------------------------------------------------- events
+  $('name-input').value = state.name;
+  $('name-input').addEventListener('input', (e) => {
+    state.name = e.target.value.slice(0, 24);
+    localStorage.setItem('wmt_name', state.name);
+    $('name-error').classList.add('hidden');
+  });
+  function requireName() {
+    if (!state.name.trim()) {
+      $('name-error').classList.remove('hidden');
+      $('name-input').focus();
+      return false;
+    }
+    return true;
+  }
+  $('btn-create').addEventListener('click', () => { if (requireName()) enterRoom(R.generateCode(), true, $('both-local').checked); });
+  $('btn-join').addEventListener('click', () => {
+    if (!requireName()) return;
+    $('join-code').value = '';
+    $('join-error').classList.add('hidden');
+    showModal('dialog-join', true);
+    $('join-code').focus();
+  });
+  $('join-cancel').addEventListener('click', () => showModal('dialog-join', false));
+  $('join-ok').addEventListener('click', () => {
+    const code = R.normalizeCode($('join-code').value);
+    if (code.length !== 8) { $('join-error').classList.remove('hidden'); return; }
+    showModal('dialog-join', false);
+    enterRoom(code, false, $('both-local').checked);
+  });
+  $('join-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('join-ok').click(); });
+  $('home-local-file').addEventListener('change', (e) => useLocalFile(e.target.files && e.target.files[0]));
+  $('local-file').addEventListener('change', (e) => useLocalFile(e.target.files && e.target.files[0]));
+
+  $('btn-leave').addEventListener('click', leaveRoom);
+  $('code-chip').addEventListener('click', () => {
+    const text = R.prettyCode(state.roomCode);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast('کد اتاق کپی شد')).catch(() => {});
+    toast('کد اتاق: ' + text);
+  });
+  $('btn-close-room').addEventListener('click', () => {
+    if (!state.isHost) return;
+    if (!confirm('اتاق برای همه بسته شود؟')) return;
+    try { send({ t: 'room_closed' }); } catch (_) {}
+    toast('اتاق برای همه بسته شد.');
+    leaveRoom();
+  });
+  $('btn-chat').addEventListener('click', () => { if (state.drawerOpen && state.drawerTab === 'chat') closeDrawer(); else openDrawer('chat'); });
+  $('people-chip').addEventListener('click', () => { if (state.drawerOpen && state.drawerTab === 'people') closeDrawer(); else openDrawer('people'); });
+  $('panel-close').addEventListener('click', closeDrawer);
+  $('tab-chat').addEventListener('click', () => openDrawer('chat'));
+  $('tab-people').addEventListener('click', () => openDrawer('people'));
+  $('btn-source').addEventListener('click', openSourceDialog);
+  $('src-close').addEventListener('click', () => showModal('dialog-source', false));
+  $('src-url-btn').addEventListener('click', () => { $('src-url-box').classList.toggle('hidden'); $('url-input').focus(); });
+  $('url-ok').addEventListener('click', () => {
+    if (setUrlSource($('url-input').value)) { showModal('dialog-source', false); toast('فیلم برای همه تنظیم شد'); }
+    else $('url-error').classList.remove('hidden');
+  });
+  $('btn-upload').addEventListener('click', uploadSelected);
+  $('btn-tg-bot').addEventListener('click', () => window.open('https://t.me/catuploadbot', '_blank', 'noopener'));
+  $('btn-subs').addEventListener('click', () => { renderSubsDialog(); showModal('dialog-subs', true); });
+  $('subs-close').addEventListener('click', () => showModal('dialog-subs', false));
+  $('subs-file').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    let text = await f.text();
+    if (/\.srt$/i.test(f.name)) text = srtToVtt(text);
+    if (state.externalSub) URL.revokeObjectURL(state.externalSub.url);
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/vtt' }));
+    state.externalSub = { name: f.name, url };
+    state.subtitlesOff = false;
+    applyActiveSubtitle();
+    renderSubsDialog();
+    toast('زیرنویس اضافه شد');
+  });
+  $('subs-remove').addEventListener('click', () => {
+    if (state.externalSub) URL.revokeObjectURL(state.externalSub.url);
+    state.externalSub = null;
+    state.subtitlesOff = true;
+    resetSubtitleTrack();
+    renderSubsDialog();
+  });
+  $('sub-size').addEventListener('input', (e) => {
+    state.subSize = Number(e.target.value) || 20;
+    localStorage.setItem('wmt_sub_size', String(state.subSize));
+    applySubSettings();
+  });
+  $('sub-bg').addEventListener('change', (e) => {
+    state.subBg = e.target.value;
+    localStorage.setItem('wmt_sub_bg', state.subBg);
+    applySubSettings();
+  });
+  $('btn-play').addEventListener('click', togglePlay);
+  $('btn-back10').addEventListener('click', () => skipBy(-10000));
+  $('btn-fwd10').addEventListener('click', () => skipBy(10000));
+  $('btn-jump').addEventListener('click', () => { $('jump-input').value = ''; $('jump-error').classList.add('hidden'); showModal('dialog-jump', true); $('jump-input').focus(); });
+  $('jump-cancel').addEventListener('click', () => showModal('dialog-jump', false));
+  $('jump-ok').addEventListener('click', () => {
+    const ms = parseTime($('jump-input').value);
+    if (ms == null) { $('jump-error').classList.remove('hidden'); return; }
+    showModal('dialog-jump', false);
+    seekTo(ms);
+  });
+  $('jump-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('jump-ok').click(); });
+  $('btn-fullscreen').addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      const el = document.getElementById('screen-room');
+      (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).catch(() => {});
+    } else document.exitFullscreen().catch(() => {});
+  });
+  $('full-ok').addEventListener('click', () => { showModal('room-full', false); leaveRoom(); });
+  $('seek-slider').addEventListener('input', () => { sliderDragging = true; updateTimes(); });
+  $('seek-slider').addEventListener('change', () => {
+    sliderDragging = false;
+    const dur = durationMs();
+    if (dur > 0) seekTo(Number($('seek-slider').value) / 1000 * dur);
+  });
+  $('chat-send').addEventListener('click', () => { const t = $('chat-input').value; $('chat-input').value = ''; sendChat(t); });
+  $('chat-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); const t = $('chat-input').value; $('chat-input').value = ''; sendChat(t); }
+  });
+  $('chat-input').addEventListener('input', () => {
+    if ($('chat-input').value.trim()) notifyTyping(); else stopTyping();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (state.screen !== 'room' || e.target.matches('input, textarea, select')) return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); skipBy(5000); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); skipBy(-5000); }
+  });
+  window.addEventListener('beforeunload', () => { try { if (state.conn) state.conn.close(); } catch (_) {} });
+
+  applySubSettings();
+  renderRecent();
+  updateControls();
+  updateUnread();
+  renderSupportless();
+  function renderSupportless() {}
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
+})();

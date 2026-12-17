@@ -12,7 +12,7 @@
 <section id="screen-home" class="screen active">
   <div class="home-wrap">
     <header class="home-header">
-      <div class="logo"><span class="logo-mark">▶</span><div><h1>WMT</h1><p>تماشای فیلم با هم</p></div></div>
+      <div class="logo"><img class="logo-img" src="../assets/icon-192.png" alt="WMT"><div><h1>WMT</h1><p>تماشای فیلم با هم</p></div></div>
       <span class="version" id="version-label"></span>
     </header>
     <div class="hero">
@@ -28,8 +28,13 @@
       <input id="name-input" class="input" maxlength="24" placeholder="نامت را بنویس">
       <div id="name-error" class="error hidden">اول نامت را بنویس.</div>
     </div>
+    <div class="card hidden" id="recent-card">
+      <div class="card-head"><span class="badge purple">🕘</span><div><h3>اتاق‌های اخیر</h3><p>بدون وارد کردن دوباره‌ی کد برگرد.</p></div></div>
+      <div id="recent-list" class="lib-list"></div>
+    </div>
     <div class="card">
       <div class="card-head"><span class="badge blue">🎬</span><div><h3>اتاق آنلاین</h3><p>یک اتاق بساز یا با کد وارد شو؛ حداکثر ۸ نفر.</p></div></div>
+      <label class="check-row"><input type="checkbox" id="both-local"> <span>هر دو فیلم را داریم — هر دستگاه فایل محلی خودش را پخش می‌کند و فقط کنترل و چت از اینترنت رد می‌شود.</span></label>
       <div class="row-btns">
         <button id="btn-create" class="btn primary big">➕ ساختن اتاق جدید</button>
         <button id="btn-join" class="btn outline big">ورود با کد</button>
@@ -39,6 +44,9 @@
       <div class="card-head"><span class="badge cyan">📁</span><div><h3>کتابخانه‌ی فیلم‌های من</h3><p>فیلم را در حافظه‌ی برنامه ذخیره کن و در اتاق پخش کن.</p></div></div>
       <div id="home-library" class="lib-list"></div>
       <button id="btn-home-add" class="btn cyan big">➕ افزودن فیلم از کامپیوتر</button>
+    </div>
+    <div class="card clickable" id="btn-ai">
+      <div class="card-head"><span class="badge cyan">✨</span><div><h3>انتخاب فیلم با هوش مصنوعی</h3><p>دیپ‌سیک را در پنجره‌ی داخلی برنامه باز کن (کپچا را خودت انجام بده).</p></div></div>
     </div>
     <div class="card clickable" id="btn-support">
       <div class="card-head"><span class="badge purple">💬</span><div><h3>پشتیبانی</h3><p>در تلگرام با ما حرف بزن — @famo2004</p></div></div>
@@ -81,6 +89,7 @@
             <span class="flex1"></span>
             <button id="people-chip" class="glass-chip" title="افراد اتاق">👥 <span id="people-count">1/8</span></button>
             <button id="btn-chat" class="icon-btn" title="چت">💬<span id="unread-badge" class="badge-dot hidden">0</span></button>
+            <button id="btn-close-room" class="icon-btn hidden" title="بستن اتاق برای همه">⛔</button>
             <button id="btn-source" class="icon-btn" title="تغییر فیلم">🎞️</button>
             <button id="btn-subs" class="icon-btn" title="زیرنویس">CC</button>
           </div>
@@ -131,6 +140,14 @@
     </div>
     <div class="divider"></div>
     <button id="src-add-btn" class="btn cyan big">➕ افزودن فیلم از کامپیوتر به کتابخانه</button>
+    <div class="divider"></div>
+    <div class="upload-box">
+      <div class="muted small">آپلود فیلم و گرفتن لینک پخش (بدون حساب کاربری):</div>
+      <button id="src-upload-tempsh" class="btn primary">⬆️ آپلود با temp.sh (تا ۴ گیگ، ۳ روز)</button>
+      <button id="src-upload-tmpfiles" class="btn outline">⬆️ آپلود با tmpfiles.org (فایل کوچک‌تر)</button>
+      <button id="src-tg-bot" class="btn ghost">ارسال به ربات @catuploadbot در تلگرام</button>
+      <div id="upload-status" class="muted small"></div>
+    </div>
     <div id="src-library" class="lib-list"></div>
     <p class="muted small">فیلم کتابخانه از طریق وای‌فای محلی برای بقیه‌ی افراد اتاق پخش می‌شود؛ همه باید روی یک وای‌فای باشند.</p>
     <div class="modal-actions"><button id="src-close" class="btn ghost">بستن</button></div>
@@ -141,6 +158,20 @@
     <div id="subs-list" class="subs-list"></div>
     <button id="subs-add-btn" class="btn primary big">➕ افزودن فایل زیرنویس (SRT / VTT)</button>
     <div id="subs-name" class="muted small"></div>
+    <div class="divider"></div>
+    <div class="sub-style">
+      <div class="muted small">ظاهر زیرنویس (فقط روی این دستگاه)</div>
+      <label class="field-label" for="sub-size">اندازه‌ی زیرنویس: <span id="sub-size-val">20</span></label>
+      <input id="sub-size" class="slider" type="range" min="12" max="40" value="20">
+      <label class="field-label" for="sub-bg">پس‌زمینه‌ی زیرنویس</label>
+      <select id="sub-bg" class="input">
+        <option value="rgba(0,0,0,0.8)">مشکی</option>
+        <option value="rgba(0,0,0,0)">بدون پس‌زمینه</option>
+        <option value="rgba(76,29,149,0.8)">ارغوانی</option>
+        <option value="rgba(180,83,9,0.8)">زرد</option>
+        <option value="rgba(29,78,216,0.8)">آبی</option>
+      </select>
+    </div>
     <div class="modal-actions"><button id="subs-close" class="btn ghost">بستن</button></div>
   </div></div>
 

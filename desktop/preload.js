@@ -16,9 +16,12 @@ contextBridge.exposeInMainWorld('wmt', {
   },
   pickSubtitle: () => ipcRenderer.invoke('dialog:subtitle'),
   pickVideoFile: () => ipcRenderer.invoke('dialog:video'),
+  uploadFile: (service) => ipcRenderer.invoke('upload:file', service),
+  onUploadProgress: (cb) => ipcRenderer.on('upload:progress', (_e, p) => cb(p)),
   notify: (title, body) => ipcRenderer.send('app:notify', { title, body }),
   openTelegram: (text) => ipcRenderer.invoke('app:openTelegram', text),
   copyText: (text) => ipcRenderer.invoke('app:copy', text),
   openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),
+  openDeepSeek: () => ipcRenderer.invoke('app:openDeepSeek'),
   getInfo: () => ipcRenderer.invoke('app:info')
 });
