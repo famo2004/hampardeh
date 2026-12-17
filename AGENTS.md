@@ -15,7 +15,9 @@
 4. Ask the user before each change batch; report after.
 
 ## Current state
-- Latest release: v1.3.0 (2026-12-17, tag `v1.3.0`). Previous: v1.2.0, v1.1.0, v1.0.0.
+- Latest release: v2.0.0 (2026-12-17, tag `v2.0.0`). Previous: v1.4.0, v1.3.0, v1.2.0, v1.1.0, v1.0.0.
+- Latest desktop release: win-v1.1.0 (`WMT-1.1.0-portable.exe`). Previous: win-v1.0.0.
+- Web PWA: https://famo2004.github.io/wmt/ (source in `web/`, deployed by `.github/workflows/pages.yml`; Pages build type = workflow).
 - Testing status: compile gate + JVM unit tests + R8/signed dry-run pass in CI. The app has NOT been run on a real phone by the agent; user tests the APK on two phones.
 - Key backup given to user: yes (2026-12-17) — copies at `~/OpenCode/keys/hampardeh/` and `/sdcard/OpenCode/keys-backup/hampardeh/`.
 - Stack: Kotlin 2.0.21, Compose BOM 2024.12.01, AGP 8.7.3, Gradle 8.11.1, minSdk 26, targetSdk 35.
@@ -79,3 +81,18 @@
 - `desktop/` is an Electron app (main.js + room.js + preload.js + renderer/{index.html,style.css,app.js}); `room.js` replicates Android's RoomCipher (AES-256-GCM, key SHA-256("hampardeh/v1|CODE"), base64 nopad(iv+ct+tag), topic SHA-256("topic|CODE") first 8 bytes hex) and MQTT-over-WSS (wss://broker.emqx.io:8084/mqtt, subprotocol mqtt).
 - Protocol JSON messages match Android: hello/presence/state/source/sync/tick/chat/full/room_full/bye. Voice/screen messages are not implemented on Windows (People tab shows a note); external SRT/VTT subtitles only.
 - Workflow `.github/workflows/windows.yml` runs node tests + builds a portable exe with electron-builder and publishes release `win-v1.0.0` (asset `WMT-1.0.0-portable.exe`).
+
+## v2.0.0 notes (2026-12-17)
+- Branding applied: new adaptive/monochrome launcher icons in `res/mipmap-*`, `ic_notification` in `res/drawable-*` (white, purple notification colour `#7C3AED`), `wmt_logo` in `res/drawable-nodpi`.
+- `WatchConfig.bothLocal`: mode 1 "both have the film" (online room, each device plays local file; protocol source kind `both`, no LAN video server). Helpers in `WatchViewModel.useBothLocalVideo/applySourceInternal`.
+- `room_closed` protocol message + host menu item `closeRoomForAll`; UI shows "Room closed" and leaves.
+- `data/RoomHistory.kt` stores recent rooms in prefs `recent_rooms`; home lists/rejoins/removes.
+- `net/FileUploader.kt` uploads to temp.sh (POST multipart `file`) / tmpfiles.org (POST multipart, `/dl/` link); UI in WatchScreen UploadDialog + Telegram bot button `https://t.me/catuploadbot`. Desktop main.js `upload:file` IPC streams multipart with Node https.
+- Subtitle prefs `sub_size` (10–40sp) / `sub_bg` (ARGB int), applied to Media3 `subtitleView` (CaptionStyleCompat) and CSS vars on desktop/web.
+- `data/AiRecommender.kt` offline catalogue + scoring; `ui/ai/AiScreen.kt` genres/liked films + in-app DeepSeek WebView (`https://chat.deepseek.com/`). Desktop opens a child BrowserWindow; web PWA doesn't include AI screen.
+- i18n: `util/AppLanguages.kt` 33 languages, `resourceConfigurations` includes all codes, RTL set; `values-{ar,tr,ru,de,fr,es,pt,zh,hi,ur,id}` partial core translations with English fallback. Home language button opens picker dialog.
+- Sync tuning: ExoPlayer DefaultLoadControl 1500/15000/700/1200, SeekParameters.CLOSEST_SYNC, SyncPolicy TICK_MS=1000, HEARTBEAT_MS=1800, DRIFT_COOLDOWN_MS=1200, thresholds online 400ms / LAN 160ms.
+- UI: `GradientButton` redesigned (shadow, border, icon badge, min-height, 2-line wrap); SoftCard/IconBadge polished.
+- Web PWA `web/`: WebCrypto AES-GCM + browser MQTT WebSocket (`web/room.js`), UI in `web/app.js`; PWA manifest + service worker; test `web/test.js`.
+- Optional VirusTotal step in release.yml/windows.yml uses `scripts/vt_scan.sh` and secret `VIRUSTOTAL_API_KEY` (not configured yet, so skipped); releases include SHA256SUMS.txt.
+- Emulator test passed on API 30 after language dialog + AI screen updates; dry-run signed release passed; v2.0.0 APK SHA256: `377abd9207ba4b649bc6a93ff4bd17fee89162548e3d6a1f3d5220c7e20a58d3`; win-v1.1.0 exe SHA256: `d1c19cff54184bd55190cf41fccb505821f5da6c0f0b5c3bd9465bf12a8f1f81`.
