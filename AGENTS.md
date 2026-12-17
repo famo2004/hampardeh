@@ -15,8 +15,8 @@
 4. Ask the user before each change batch; report after.
 
 ## Current state
-- Latest release: v2.0.1 (2026-12-17, tag `v2.0.1`). Previous: v2.0.0, v1.4.0, v1.3.0, v1.2.0, v1.1.0, v1.0.0.
-- Latest desktop release: win-v1.1.1 (`WMT-1.1.1-portable.exe`). Previous: win-v1.1.0, win-v1.0.0.
+- Latest release: v2.0.2 (2026-12-17, tag `v2.0.2`). Previous: v2.0.1, v2.0.0, v1.4.0, v1.3.0, v1.2.0, v1.1.0, v1.0.0.
+- Latest desktop release: win-v1.1.2 (`WMT-1.1.2-portable.exe`). Previous: win-v1.1.1, win-v1.1.0, win-v1.0.0.
 - WMT full name: **Watch Movies Together** (use this everywhere; do not write "Watch Movie Together").
 - Web PWA: https://famo2004.github.io/wmt/ (source in `web/`, deployed by `.github/workflows/pages.yml`; Pages build type = workflow).
 - Testing status: compile gate + JVM unit tests + R8/signed dry-run pass in CI. The app has NOT been run on a real phone by the agent; user tests the APK on two phones.
@@ -104,3 +104,14 @@
 - Desktop `renderer/ai.js` and web `ai.js` hold the offline recommender catalogue (generated from `AiRecommender.kt`); desktop and web AI dialogs use it. Desktop still opens DeepSeek in a child BrowserWindow; web opens chat.deepseek.com in a new tab.
 - GitHub repo description (Persian, WMT = Watch Movies Together), homepage and topics set via API; README has a Persian description, feature list and an all-versions download box.
 - Desktop version 1.1.1; release notes `win-v1.1.1.md`; Android notes `v2.0.1.md`.
+
+## v2.0.2 notes (2026-12-17/18)
+- Upload service fixed: `net/FileUploader.kt`, desktop `main.js` and web `app.js` now upload to `pomf2.lain.la` (`POST /upload.php`, multipart field `files[]`, JSON `files[0].url`), direct Range-capable video URLs up to 1 GiB. temp.sh/tmpfiles removed (they returned HTML pages). Telegram bot button remains for larger files.
+- Update checker: `update/UpdateChecker.kt` (GitHub releases API, semver compare, prefs `update_notified_tag`/`update_dialog_dismissed`), `ChatNotifier.CHANNEL_UPDATES` + `notifyUpdate`, HomeScreen update card/dialog/manual check; DownloadManager on API 29+ else browser. Desktop `app:checkUpdate` + `app:downloadUpdate` (saves to Downloads) + banner; web `APP_VERSION='2.0.2'` + `checkWebUpdate` + banner.
+- Tabs: `ui/MainTabs.kt` (Watch/Home, AI, Support) with `NavigationBar`; AppRoot hoists `tab`/`tabHistory` (back returns to previous tab/page); Support/AI back call `backInTabs`; AppFlowTest uses `TAB_SUPPORT`/`TAB_AI`/`TAB_WATCH`. Desktop and web home have matching main tabs.
+- Host approval: guest roles start `approved=false`; `buildHello` includes `pending`; new messages `join_pending`, `join_ok`, `join_reject`; host keeps pending map, shows `PendingGuestsDialog` (approve/reject); guest shows `WaitingApprovalScreen` with Snake game until approved (120s pending timeout).
+- Typing: `typingNames` now also shows a top-center purple banner in WatchScreen (visible with controls closed), plus desktop/web `#typing-banner`.
+- Subtitles: prefs `sub_opacity`, `sub_text`, `sub_bold` (plus existing `sub_size`, `sub_bg`); Media3 CaptionStyleCompat uses combined alpha, text colour, Typeface bold; desktop/web CSS vars `--cue-color`, `--cue-weight` and UI controls.
+- AI tab: responsive layout, internal sub-tabs Recommend / Assistant chat (`data/LocalAiAssistant.kt` offline simulated assistant), WebView improvements (back handling, reload, progress, error card with fallback to local assistant).
+- Voice: `VoiceChat.kt` now 48 kHz mono AAC-LC 48 kbps (~21 ms frames), `VOICE_COMMUNICATION` source with AcousticEchoCanceler/NoiseSuppressor, low-latency AudioTrack + non-blocking writes, decode drain order fixed.
+- Releases: v2.0.2 APK SHA256 `ef8cbc4693e8040fd7b6b3ad3423ccd76393e92966f7a6ad2263a61a2e19423b`; win-v1.1.2 EXE SHA256 `5e40dbe36646e4ffbb8e9128e4066e6057dc10f3848617f35dc03580702e9935`. Verify, dry-run, emulator, Windows build, Pages all passed.
