@@ -346,7 +346,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxSize()
             )
-            else -> EmptyRoomLayer(ui, vm, onPickSource, onCopyCode, onShareCode, copyText, Modifier.fillMaxSize())
+            else -> EmptyRoomLayer(ui, vm, pickSource, copyCode, shareCode, copyText, Modifier.fillMaxSize())
         }
 
         // 2. Player error card

@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -196,8 +197,14 @@ class ScreenShareService : Service() {
             }
         }
         virtualDisplay = mp.createVirtualDisplay(
-            "WMT-Screen", w, h, dm.densityDpi,
-            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, inputSurface, null, null
+            /* name = */ "WMT-Screen",
+            /* width = */ w,
+            /* height = */ h,
+            /* densityDpi = */ dm.densityDpi,
+            /* flags = */ DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+            /* surface = */ inputSurface,
+            /* callback = */ null as VirtualDisplay.Callback?,
+            /* handler = */ null
         )
         sharing = true
         ScreenShareHub.setSharing(true)
@@ -207,7 +214,7 @@ class ScreenShareService : Service() {
     private suspend fun drainEncoder(enc: MediaCodec) {
         val info = MediaCodec.BufferInfo()
         try {
-            while (isActive && sharing) {
+            while (currentCoroutineContext().isActive && sharing) {
                 val outIdx = enc.dequeueOutputBuffer(info, 20_000)
                 if (outIdx == MediaCodec.INFO_TRY_AGAIN_LATER) continue
                 if (outIdx < 0) continue
