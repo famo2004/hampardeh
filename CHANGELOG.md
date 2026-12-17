@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.0.2] - 2026-12-17
+### Added
+- Host approval for joining rooms with pending-request dialog; waiting screen with a playable Snake game.
+- Bottom tab navigation (Watch / AI picker / Support) with Back history returning to the previous page.
+- Typing banner at the top of the video for everyone; typing still pauses the film.
+- In-app update checker with notification, dialog and direct download buttons for Android APK, Windows EXE and Web PWA.
+- Subtitle background opacity, text colour and bold text options.
+- Simulated local DeepSeek-like assistant and fixed in-app DeepSeek WebView; responsive AI tab.
+- Voice chat: 48 kHz AAC-LC (~21 ms frames), echo cancellation/noise suppression, low-latency non-blocking playback.
+
+### Fixed
+- Upload film now uses pomf2.lain.la with real direct video links (temp.sh/tmpfiles links were HTML pages and did not play on other devices).
+- Full 33-language translations for all strings.
+
 ## [2.0.1] - 2026-12-17
 ### Fixed
 - Corrected the WMT full name to "Watch Movies Together" in the app and documentation.

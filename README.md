@@ -6,8 +6,8 @@
 
 | نسخه | دانلود | مناسب برای |
 |---|---|---|
-| اندروید `v2.0.1` | [WMT-v2.0.1-universal.apk](https://github.com/famo2004/wmt/releases/download/v2.0.1/WMT-v2.0.1-universal.apk) | اندروید ۸.۰ به بالا — یک فایل برای همه‌ی گوشی‌ها |
-| ویندوز `win-v1.1.1` | [WMT-1.1.1-portable.exe](https://github.com/famo2004/wmt/releases/download/win-v1.1.1/WMT-1.1.1-portable.exe) | ویندوز ۱۰ و ۱۱ — پرتابل بدون نصب |
+| اندروید `v2.0.2` | [WMT-v2.0.2-universal.apk](https://github.com/famo2004/wmt/releases/download/v2.0.2/WMT-v2.0.2-universal.apk) | اندروید ۸.۰ به بالا — یک فایل برای همه‌ی گوشی‌ها |
+| ویندوز `win-v1.1.2` | [WMT-1.1.2-portable.exe](https://github.com/famo2004/wmt/releases/download/win-v1.1.2/WMT-1.1.2-portable.exe) | ویندوز ۱۰ و ۱۱ — پرتابل بدون نصب |
 | وب / آیفون (PWA) | [باز کردن نسخه‌ی وب](https://famo2004.github.io/wmt/) | آیفون، اندروید و مرورگر — با «افزودن به صفحه‌ی اصلی» نصب می‌شود |
 | همه‌ی انتشارها | [صفحه‌ی Releases](https://github.com/famo2004/wmt/releases) | نسخه‌های قبلی، یادداشت انتشار و فایل هش |
 
@@ -16,19 +16,23 @@
 ## امکانات و آپشن‌های برنامه
 
 - **اتاق آنلاین ۲ تا ۸ نفره**: ساختن اتاق با کد ۸ حرفی یا ورود با کد؛ پیام‌ها با AES-GCM و کلید ساخته‌شده از کد اتاق رمزگذاری می‌شوند.
+- **تأیید ورود توسط میزبان**: مهمان تا وقتی میزبان اجازه نداده در صفحه‌ی انتظار می‌ماند و می‌تواند بازی مار بازی کند؛ میزبان درخواست‌ها را قبول یا رد می‌کند.
+- **اعلان «در حال نوشتن» بالای صفحه**: وقتی کسی در حال تایپ است، بالای تصویر فیلم نشان داده می‌شود و فیلم برای همه متوقف می‌شود.
+- **اعلان نسخه‌ی جدید و دانلود مستقیم**: برنامه نسخه‌های جدید را از گیت‌هاب بررسی می‌کند، نوتیف می‌دهد و دکمه‌ی دانلود مستقیم APK، نسخه‌ی ویندوز و نسخه‌ی وب نشان می‌دهد.
+- **تب‌های جدا**: بخش تماشا، هوش مصنوعی و پشتیبانی هر کدام تب جداگانه دارند و دکمه‌ی برگشت به صفحه‌ی قبلی برمی‌گردد.
 - **لینک مستقیم فیلم**: پخش MP4 و HLS (m3u8) روی همه‌ی دستگاه‌ها.
 - **همگام‌سازی پخش**: پخش، توقف، جستجو و جلو/عقب ۱۰ ثانیه برای همه هم‌زمان؛ تیک‌های یک‌ثانیه‌ای و اصلاح خودکار اختلاف زمانی.
 - **حالت «هر دو فیلم را داریم»**: هر دستگاه نسخه‌ی محلی خودش را پخش می‌کند و فقط پیام‌های کنترلی و چت از اینترنت رد می‌شود؛ هیچ دیتای ویدیویی مصرف نمی‌شود.
-- **آپلود فیلم و گرفتن لینک پخش**: آپلود رایگان به `temp.sh` (تا ۴ گیگابایت، ۳ روز) یا `tmpfiles.org` و تبدیل خودکار به فیلم اتاق، به‌همراه دکمه‌ی انتقال به ربات `@catuploadbot` در تلگرام برای فایل‌های بزرگ و pixeldrain.
+- **آپلود فیلم و گرفتن لینک پخش**: آپلود رایگان به `pomf2.lain.la` (تا ۱ گیگابایت، لینک مستقیم ویدیو که روی همه‌ی دستگاه‌ها پخش می‌شود)، به‌همراه دکمه‌ی انتقال به ربات `@catuploadbot` در تلگرام برای فایل‌های بزرگ‌تر.
 - **چت اتاق**: پنل کناری ریسپانسیو با نشانگر تایپ، پیام‌های خوانده‌نشده و اعلان پیام؛ تایپ کردن فیلم را برای همه متوقف می‌کند.
-- **گفتگوی صوتی**: میکروفون زنده در اتاق (اندروید)؛ روشن کردن میکروفون فیلم را متوقف می‌کند.
+- **گفتگوی صوتی**: میکروفون زنده در اتاق (اندروید) با کیفیت ۴۸ کیلوهرتز، تأخیر کمتر، حذف نویز و اکوی صدا؛ روشن کردن میکروفون فیلم را متوقف می‌کند.
 - **اشتراک صفحه**: نمایش صفحه‌ی گوشی برای همه‌ی اعضای اتاق با H.264 (اندروید).
-- **زیرنویس**: انتخاب زیرنویس داخلی فیلم یا افزودن فایل SRT/VTT، تنظیم اندازه و پس‌زمینه‌ی زیرنویس برای هر دستگاه.
+- **زیرنویس**: انتخاب زیرنویس داخلی فیلم یا افزودن فایل SRT/VTT، تنظیم اندازه، پس‌زمینه، شفافیت پس‌زمینه، رنگ متن و ضخیم بودن (بولد) برای هر دستگاه.
 - **کتابخانه‌ی فیلم**: ذخیره‌ی فیلم در حافظه‌ی برنامه و پخش بعدی؛ پخش روی وای‌فای محلی برای اعضای اتاق.
 - **حالت آفلاین روی وای‌فای/هات‌اسپات**: میزبان فیلم را روی شبکه‌ی محلی پخش می‌کند، مهمان‌ها بدون اینترنت وصل می‌شوند.
 - **بستن اتاق برای همه**: میزبان اتاق را می‌بندد و همه به صفحه‌ی اصلی برمی‌گردند.
 - **اتاق‌های اخیر**: ذخیره‌ی اتاق‌های قبلی و ورود دوباره بدون وارد کردن کد.
-- **انتخاب فیلم با هوش مصنوعی**: انتخاب ژانرهای مورد علاقه‌ی خود و پارتنر و فیلم‌های پسندیده‌ی قبلی، پیشنهاد از کاتالوگ داخلی بدون اینترنت، و باز شدن `chat.deepseek.com` در مرورگر داخلی برنامه (کپچا را خود کاربر انجام می‌دهد).
+- **انتخاب فیلم با هوش مصنوعی**: انتخاب ژانرهای مورد علاقه‌ی خود و پارتنر و فیلم‌های پسندیده‌ی قبلی، پیشنهاد از کاتالوگ داخلی بدون اینترنت، چت با دستیار شبیه‌سازی‌شده‌ی داخلی، و باز شدن `chat.deepseek.com` در مرورگر داخلی برنامه (کپچا را خود کاربر انجام می‌دهد).
 - **۳۳ زبان با انتخابگر زبان**: فارسی، انگلیسی، عربی، ترکی، روسی، آلمانی، فرانسوی، اسپانیایی، پرتغالی، چینی، ژاپنی، کره‌ای، هندی، اردو، اندونزیایی و زبان‌های دیگر با پشتیبانی راست‌به‌چپ.
 - **حرکات لمسی پخش‌کننده**: کشیدن افقی برای جستجو، کشیدن عمودی برای صدا و نور، دوبار لمس برای ۱۰± ثانیه، رفتن به زمان دلخواه.
 - **پشتیبانی**: صفحه‌ی چت‌مانند متصل به تلگرام `@famo2004` و ارسال گزارش خطای آخر برنامه.
@@ -125,11 +129,11 @@ The release page includes `SHA256SUMS.txt` if you want to verify the download.
 
 ## Web PWA (iPhone / browser)
 
-The installable web app is published on GitHub Pages: https://famo2004.github.io/wmt/ — open it in Safari/Chrome and choose "Add to Home Screen". It supports online rooms (encrypted, compatible with Android and Windows), direct MP4/HLS links, chat, synchronization, both-have-the-film mode (each device opens its own file), external SRT/VTT subtitles with size/background, recent rooms, room closing, uploading a film to get a link, and the AI film picker with the offline recommender. Voice chat and screen sharing are not included in the first web phase.
+The installable web app is published on GitHub Pages: https://famo2004.github.io/wmt/ — open it in Safari/Chrome and choose "Add to Home Screen". It supports online rooms (encrypted, compatible with Android and Windows), direct MP4/HLS links, chat, synchronization, both-have-the-film mode (each device opens its own file), external SRT/VTT subtitles with size/background/opacity/text colour/bold, recent rooms, room closing, uploading a film to get a direct link, update banner with direct downloads, separate Watch/AI/Support tabs, and the AI film picker with the offline recommender and local simulated assistant. Voice chat and screen sharing are not included in the first web phase.
 
 ## Windows desktop client
 
-A portable Windows client is available from the [Windows release](https://github.com/famo2004/wmt/releases/tag/win-v1.1.0) (`WMT-1.1.0-portable.exe`, no installation needed; built from the `desktop/` Electron project). It is compatible with Android online rooms (same encrypted room protocol) and supports: up to 8 people per room, mandatory name, direct MP4/HLS links, synchronized playback/seek/jump-to-time, chat in a right-side panel that shrinks the film, typing pauses the film, desktop notifications, external SRT/VTT subtitles with size/background, persistent film library shared over local Wi-Fi, both-have-the-film mode, closing the room for everyone, recent rooms, upload-to-link (temp.sh / tmpfiles.org), a complete AI film picker (offline recommender + in-app DeepSeek window), player gestures and Telegram support page. Voice chat and screen sharing are not available in the Windows client yet, and embedded subtitles of local files are not read (use an SRT/VTT file). Build it with the `Windows Build` GitHub Actions workflow.
+A portable Windows client is available from the [Windows release](https://github.com/famo2004/wmt/releases/tag/win-v1.1.2) (`WMT-1.1.2-portable.exe`, no installation needed; built from the `desktop/` Electron project). It is compatible with Android online rooms (same encrypted room protocol) and supports: up to 8 people per room, mandatory name, direct MP4/HLS links, synchronized playback/seek/jump-to-time, chat in a right-side panel that shrinks the film, typing pauses the film, desktop notifications, external SRT/VTT subtitles with size/background/opacity/text colour/bold, persistent film library shared over local Wi-Fi, both-have-the-film mode, closing the room for everyone, recent rooms, upload-to-link (pomf2.lain.la), separate Watch/AI/Support tabs, an update banner with direct downloads, a complete AI film picker (offline recommender + in-app DeepSeek window), player gestures and Telegram support page. Voice chat and screen sharing are not available in the Windows client yet, and embedded subtitles of local files are not read (use an SRT/VTT file). Build it with the `Windows Build` GitHub Actions workflow.
 
 ## Build
 

@@ -48,7 +48,11 @@
     localCopyUrl: '',
     localCopyName: '',
     subSize: Number(localStorage.getItem('wmt_sub_size') || 20),
-    subBg: localStorage.getItem('wmt_sub_bg') || 'rgba(0,0,0,0.8)'
+    subBg: localStorage.getItem('wmt_sub_bg') || 'rgba(0,0,0,1)',
+    subOpacity: Number(localStorage.getItem('wmt_sub_opacity') || 0.8),
+    subColor: localStorage.getItem('wmt_sub_color') || '#ffffff',
+    subBold: localStorage.getItem('wmt_sub_bold') === '1',
+    homeTab: 'watch'
   };
   localStorage.setItem('wmt_client_id', state.clientId);
 
@@ -776,8 +780,15 @@
   function renderTyping() {
     const names = Array.from(state.peers.values()).filter(p => p.typing && p.typingUntil > Date.now()).map(p => p.name);
     const row = $('typing-row');
-    if (!names.length) { row.classList.add('hidden'); row.textContent = ''; }
-    else { row.classList.remove('hidden'); row.textContent = names.join('، ') + ' در حال تایپ است...'; }
+    const banner = $('typing-banner');
+    if (!names.length) {
+      row.classList.add('hidden'); row.textContent = '';
+      if (banner) { banner.classList.add('hidden'); banner.textContent = ''; }
+    } else {
+      const text = names.join('، ') + ' در حال نوشتن است...';
+      row.classList.remove('hidden'); row.textContent = text;
+      if (banner) { banner.textContent = '✏️ ' + text; banner.classList.remove('hidden'); }
+    }
   }
   function renderPeople() {
     const list = $('people-list');
@@ -1000,8 +1011,7 @@
     enterRoom(code, false, $('both-local').checked);
   });
   $('btn-home-add').addEventListener('click', () => addFilmToLibrary());
-  $('btn-support').addEventListener('click', () => { showScreen('support'); renderSupport(); });
-  $('support-back').addEventListener('click', () => { showScreen('home'); refreshLibrary(); });
+  $('support-back').addEventListener('click', () => { switchMainTab(state.homeTab || 'watch'); refreshLibrary(); });
   $('support-send').addEventListener('click', sendSupport);
   $('support-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendSupport(); });
 
@@ -1066,14 +1076,28 @@
       box.appendChild(d);
     }
   }
-  if ($('btn-ai')) $('btn-ai').addEventListener('click', () => {
+  function openAiTab() {
     $('ai-liked').value = localStorage.getItem('wmt_ai_liked') || '';
-    $('ai-results').innerHTML = '';
     renderAiChips();
-    showModal('dialog-ai', true);
-  });
+    switchMainTab('ai');
+  }
+  function switchMainTab(tab) {
+    if (tab === 'support') { showScreen('support'); renderSupport(); return; }
+    state.homeTab = tab === 'ai' ? 'ai' : 'watch';
+    showScreen('home');
+    $('tab-watch').classList.toggle('hidden', tab !== 'watch');
+    $('tab-ai').classList.toggle('hidden', tab !== 'ai');
+    $('main-tab-watch').classList.toggle('active', tab !== 'ai');
+    $('main-tab-ai').classList.toggle('active', tab === 'ai');
+    if (tab === 'ai') {
+      $('ai-liked').value = localStorage.getItem('wmt_ai_liked') || '';
+      renderAiChips();
+    }
+  }
+  if ($('main-tab-watch')) $('main-tab-watch').addEventListener('click', () => switchMainTab('watch'));
+  if ($('main-tab-ai')) $('main-tab-ai').addEventListener('click', () => openAiTab());
+  if ($('main-tab-support')) $('main-tab-support').addEventListener('click', () => switchMainTab('support'));
   if ($('ai-recommend')) $('ai-recommend').addEventListener('click', runAiRecommend);
-  if ($('ai-close')) $('ai-close').addEventListener('click', () => { saveAi(); showModal('dialog-ai', false); });
   if ($('ai-deepseek')) $('ai-deepseek').addEventListener('click', () => wmt.openDeepSeek());
   async function doUpload(service) {
     const status = $('upload-status');
@@ -1091,8 +1115,7 @@
     }
   }
   if (wmt.onUploadProgress) wmt.onUploadProgress((p) => { const st = $('upload-status'); if (st) st.textContent = 'در حال آپلود... ' + p + '%'; });
-  if ($('src-upload-tempsh')) $('src-upload-tempsh').addEventListener('click', () => doUpload('temp.sh'));
-  if ($('src-upload-tmpfiles')) $('src-upload-tmpfiles').addEventListener('click', () => doUpload('tmpfiles.org'));
+  if ($('src-upload-pomf')) $('src-upload-pomf').addEventListener('click', () => doUpload('pomf2.lain.la'));
   if ($('src-tg-bot')) $('src-tg-bot').addEventListener('click', () => wmt.openExternal('https://t.me/catuploadbot'));
   $('code-chip').addEventListener('click', () => wmt.copyText(prettyCode(state.roomCode)).then(() => toast('کد اتاق کپی شد')));
   $('btn-chat').addEventListener('click', () => { if (state.drawerOpen && state.drawerTab === 'chat') closeDrawer(); else openDrawer('chat'); });
@@ -1163,12 +1186,25 @@
     else if (e.code === 'ArrowLeft') { e.preventDefault(); skipBy(-5000); }
   });
 
+  function cueBackground() {
+    const m = String(state.subBg || '').match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/);
+    if (!m) return state.subBg;
+    const baseA = m[4] === undefined ? 1 : Number(m[4]);
+    const alpha = Math.max(0, Math.min(1, baseA * state.subOpacity));
+    return 'rgba(' + m[1] + ',' + m[2] + ',' + m[3] + ',' + alpha.toFixed(3) + ')';
+  }
   function applySubSettings() {
     document.documentElement.style.setProperty('--cue-size', state.subSize + 'px');
-    document.documentElement.style.setProperty('--cue-bg', state.subBg);
+    document.documentElement.style.setProperty('--cue-bg', cueBackground());
+    document.documentElement.style.setProperty('--cue-color', state.subColor);
+    document.documentElement.style.setProperty('--cue-weight', state.subBold ? '800' : '500');
     if ($('sub-size')) $('sub-size').value = String(state.subSize);
     if ($('sub-size-val')) $('sub-size-val').textContent = String(state.subSize);
     if ($('sub-bg')) $('sub-bg').value = state.subBg;
+    if ($('sub-opacity')) $('sub-opacity').value = String(Math.round(state.subOpacity * 100));
+    if ($('sub-opacity-val')) $('sub-opacity-val').textContent = String(Math.round(state.subOpacity * 100));
+    if ($('sub-color')) $('sub-color').value = state.subColor;
+    if ($('sub-bold')) $('sub-bold').checked = !!state.subBold;
   }
   if ($('sub-size')) $('sub-size').addEventListener('input', (e) => {
     state.subSize = Number(e.target.value) || 20;
@@ -1180,8 +1216,58 @@
     localStorage.setItem('wmt_sub_bg', state.subBg);
     applySubSettings();
   });
+  if ($('sub-opacity')) $('sub-opacity').addEventListener('input', (e) => {
+    state.subOpacity = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+    localStorage.setItem('wmt_sub_opacity', String(state.subOpacity));
+    applySubSettings();
+  });
+  if ($('sub-color')) $('sub-color').addEventListener('change', (e) => {
+    state.subColor = e.target.value;
+    localStorage.setItem('wmt_sub_color', state.subColor);
+    applySubSettings();
+  });
+  if ($('sub-bold')) $('sub-bold').addEventListener('change', (e) => {
+    state.subBold = !!e.target.checked;
+    localStorage.setItem('wmt_sub_bold', state.subBold ? '1' : '0');
+    applySubSettings();
+  });
   applySubSettings();
   renderRecent();
+
+  // Update banner (GitHub releases)
+  let updateInfo = null;
+  function checkAppUpdate() {
+    if (!wmt.checkUpdate) return;
+    wmt.checkUpdate().then((res) => {
+      if (!res || !res.updateAvailable) return;
+      updateInfo = res;
+      const key = (res.androidTag || '') + '|' + (res.windowsTag || '');
+      if (localStorage.getItem('wmt_update_dismissed') === key) return;
+      $('update-banner').classList.remove('hidden');
+      $('update-text').textContent = 'نسخه‌ی ' + (res.androidVersion || res.windowsVersion || '') + ' آماده‌ی دانلود است.';
+      if (res.apkUrl) $('update-apk').classList.remove('hidden'); else $('update-apk').classList.add('hidden');
+      if (res.windowsUrl) $('update-win').classList.remove('hidden'); else $('update-win').classList.add('hidden');
+      if (localStorage.getItem('wmt_update_notified') !== key) {
+        localStorage.setItem('wmt_update_notified', key);
+        try { wmt.notify('نسخه‌ی جدید WMT در دسترس است', 'نسخه‌ی ' + (res.androidVersion || res.windowsVersion) + ' آماده‌ی دانلود است.'); } catch (_) {}
+      }
+    }).catch(() => {});
+  }
+  if ($('update-apk')) $('update-apk').addEventListener('click', () => {
+    if (updateInfo && updateInfo.apkUrl) { wmt.downloadUpdate(updateInfo.apkUrl); toast('دانلود APK شروع شد...'); }
+  });
+  if ($('update-win')) $('update-win').addEventListener('click', () => {
+    if (updateInfo && updateInfo.windowsUrl) { wmt.downloadUpdate(updateInfo.windowsUrl); toast('دانلود نسخه‌ی ویندوز شروع شد...'); }
+  });
+  if ($('update-web')) $('update-web').addEventListener('click', () => {
+    wmt.openExternal((updateInfo && updateInfo.webUrl) || 'https://famo2004.github.io/wmt/');
+  });
+  if ($('update-dismiss')) $('update-dismiss').addEventListener('click', () => {
+    $('update-banner').classList.add('hidden');
+    if (updateInfo) localStorage.setItem('wmt_update_dismissed', (updateInfo.androidTag || '') + '|' + (updateInfo.windowsTag || ''));
+  });
+  if (wmt.onUpdateDownloaded) wmt.onUpdateDownloaded((name) => toast('دانلود کامل شد: ' + name));
+  checkAppUpdate();
   wmt.getInfo().then(info => { $('version-label').textContent = 'v' + info.version + ' • Windows'; }).catch(() => {});
   refreshLibrary();
   renderSupport();

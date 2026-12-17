@@ -161,11 +161,12 @@ body { background: #070b18; color: #e6e9f7; user-select: none; }
 ::-webkit-scrollbar-track { background: transparent; }
 
 /* v1.1 additions: brand, responsive buttons, both-local, upload, subtitle style */
-:root { --cue-bg: rgba(0,0,0,0.8); --cue-size: 20px; }
+:root { --cue-bg: rgba(0,0,0,0.8); --cue-size: 20px; --cue-color: #ffffff; --cue-weight: 500; }
 video::cue {
   background: var(--cue-bg);
-  color: #fff;
+  color: var(--cue-color);
   font-size: var(--cue-size);
+  font-weight: var(--cue-weight);
   font-family: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
   text-shadow: 0 1px 3px #000;
 }
@@ -193,3 +194,12 @@ video::cue {
 .ai-result b { display: block; font-size: 14px; direction: ltr; text-align: right; }
 .ai-result small { color: #9db2ff; font-size: 11px; }
 .ai-result p { margin: 6px 0 0; font-size: 12px; color: #b7bed8; line-height: 1.8; }
+
+.main-tabs { display: flex; gap: 8px; background: #101528; border: 1px solid #2a3350; border-radius: 18px; padding: 6px; }
+.main-tab { flex: 1; min-height: 44px; border-radius: 13px; border: none; background: transparent; color: #b7bed8; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; padding: 6px 8px; line-height: 1.5; }
+.main-tab.active { background: linear-gradient(120deg, #2563eb, #4f46e5, #7c3aed); color: #fff; box-shadow: 0 8px 20px rgba(79,70,229,.3); }
+.main-tab:hover { color: #fff; }
+.tab-pane { display: flex; flex-direction: column; gap: 14px; }
+.update-card { border-color: rgba(124,58,237,.65); }
+.typing-banner { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); max-width: 88%; padding: 8px 16px; border-radius: 999px; background: rgba(124,58,237,.94); color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,.45); z-index: 6; direction: rtl; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.empty-logo-img { width: 78px; height: 78px; border-radius: 24px; box-shadow: 0 14px 34px rgba(79,70,229,.4); }

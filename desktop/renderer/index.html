@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: file: data:; media-src 'self' blob: file: http: https:; script-src 'self' 'unsafe-inline' file:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;">
-<title>WMT</title>
+<title>WMT — Watch Movies Together</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,43 +15,70 @@
       <div class="logo"><img class="logo-img" src="../assets/icon-192.png" alt="WMT"><div><h1>WMT</h1><p>تماشای فیلم با هم</p></div></div>
       <span class="version" id="version-label"></span>
     </header>
-    <div class="hero">
-      <div>
-        <h2>با هم فیلم ببینید</h2>
-        <p>اتاق آنلاین تا ۸ نفر، چت، زیرنویس و کتابخانه‌ی فیلم</p>
-        <div class="chips"><span>تا ۸ نفر</span><span>همگام‌سازی دقیق</span><span>زیرنویس</span></div>
-      </div>
-      <div class="hero-play">▶</div>
-    </div>
-    <div class="card">
-      <label class="field-label" for="name-input">نام تو (اجباری)</label>
-      <input id="name-input" class="input" maxlength="24" placeholder="نامت را بنویس">
-      <div id="name-error" class="error hidden">اول نامت را بنویس.</div>
-    </div>
-    <div class="card hidden" id="recent-card">
-      <div class="card-head"><span class="badge purple">🕘</span><div><h3>اتاق‌های اخیر</h3><p>بدون وارد کردن دوباره‌ی کد برگرد.</p></div></div>
-      <div id="recent-list" class="lib-list"></div>
-    </div>
-    <div class="card">
-      <div class="card-head"><span class="badge blue">🎬</span><div><h3>اتاق آنلاین</h3><p>یک اتاق بساز یا با کد وارد شو؛ حداکثر ۸ نفر.</p></div></div>
-      <label class="check-row"><input type="checkbox" id="both-local"> <span>هر دو فیلم را داریم — هر دستگاه فایل محلی خودش را پخش می‌کند و فقط کنترل و چت از اینترنت رد می‌شود.</span></label>
+    <nav class="main-tabs">
+      <button id="main-tab-watch" class="main-tab active">🎬 تماشا</button>
+      <button id="main-tab-ai" class="main-tab">✨ هوش مصنوعی</button>
+      <button id="main-tab-support" class="main-tab">💬 پشتیبانی</button>
+    </nav>
+    <div class="card update-card hidden" id="update-banner">
+      <div class="card-head"><span class="badge purple">🚀</span><div><h3>نسخه‌ی جدید در دسترس است</h3><p id="update-text"></p></div></div>
       <div class="row-btns">
-        <button id="btn-create" class="btn primary big">➕ ساختن اتاق جدید</button>
-        <button id="btn-join" class="btn outline big">ورود با کد</button>
+        <button id="update-apk" class="btn primary big">دانلود APK اندروید</button>
+        <button id="update-win" class="btn cyan big">دانلود نسخه‌ی ویندوز</button>
+        <button id="update-web" class="btn outline big">باز کردن نسخه‌ی وب</button>
+        <button id="update-dismiss" class="btn ghost small">بستن</button>
       </div>
     </div>
-    <div class="card">
-      <div class="card-head"><span class="badge cyan">📁</span><div><h3>کتابخانه‌ی فیلم‌های من</h3><p>فیلم را در حافظه‌ی برنامه ذخیره کن و در اتاق پخش کن.</p></div></div>
-      <div id="home-library" class="lib-list"></div>
-      <button id="btn-home-add" class="btn cyan big">➕ افزودن فیلم از کامپیوتر</button>
+
+    <div id="tab-watch" class="tab-pane">
+      <div class="hero">
+        <div>
+          <h2>با هم فیلم ببینید</h2>
+          <p>اتاق آنلاین تا ۸ نفر، چت، زیرنویس و کتابخانه‌ی فیلم</p>
+          <div class="chips"><span>تا ۸ نفر</span><span>همگام‌سازی دقیق</span><span>زیرنویس</span></div>
+        </div>
+        <div class="hero-play">▶</div>
+      </div>
+      <div class="card">
+        <label class="field-label" for="name-input">نام تو (اجباری)</label>
+        <input id="name-input" class="input" maxlength="24" placeholder="نامت را بنویس">
+        <div id="name-error" class="error hidden">اول نامت را بنویس.</div>
+      </div>
+      <div class="card hidden" id="recent-card">
+        <div class="card-head"><span class="badge purple">🕘</span><div><h3>اتاق‌های اخیر</h3><p>بدون وارد کردن دوباره‌ی کد برگرد.</p></div></div>
+        <div id="recent-list" class="lib-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge blue">🎬</span><div><h3>اتاق آنلاین</h3><p>یک اتاق بساز یا با کد وارد شو؛ حداکثر ۸ نفر.</p></div></div>
+        <label class="check-row"><input type="checkbox" id="both-local"> <span>هر دو فیلم را داریم — هر دستگاه فایل محلی خودش را پخش می‌کند و فقط کنترل و چت از اینترنت رد می‌شود.</span></label>
+        <div class="row-btns">
+          <button id="btn-create" class="btn primary big">➕ ساختن اتاق جدید</button>
+          <button id="btn-join" class="btn outline big">ورود با کد</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="badge cyan">📁</span><div><h3>کتابخانه‌ی فیلم‌های من</h3><p>فیلم را در حافظه‌ی برنامه ذخیره کن و در اتاق پخش کن.</p></div></div>
+        <div id="home-library" class="lib-list"></div>
+        <button id="btn-home-add" class="btn cyan big">➕ افزودن فیلم از کامپیوتر</button>
+      </div>
+      <footer class="note">نسخه‌ی ویندوز — تماشای هم‌زمان فیلم، چت و زیرنویس. گفتگوی صوتی و اشتراک صفحه در نسخه‌ی بعدی ویندوز اضافه می‌شود.</footer>
     </div>
-    <div class="card clickable" id="btn-ai">
-      <div class="card-head"><span class="badge cyan">✨</span><div><h3>انتخاب فیلم با هوش مصنوعی</h3><p>دیپ‌سیک را در پنجره‌ی داخلی برنامه باز کن (کپچا را خودت انجام بده).</p></div></div>
+
+    <div id="tab-ai" class="tab-pane hidden">
+      <div class="card">
+        <div class="card-head"><span class="badge purple">✨</span><div><h3>انتخاب فیلم با هوش مصنوعی</h3><p>موتور پیشنهاد داخلی بدون اینترنت؛ ژانر مورد علاقه‌ی خودت و پارتنر را انتخاب کن.</p></div></div>
+        <div class="field-label">ژانرهای من</div>
+        <div id="ai-my-genres" class="chip-row"></div>
+        <div class="field-label">ژانرهای پارتنر</div>
+        <div id="ai-partner-genres" class="chip-row"></div>
+        <input id="ai-liked" class="input" placeholder="فیلم‌های پسندیده قبلی (با ویرگول جدا کن)">
+        <div class="row-btns">
+          <button id="ai-recommend" class="btn primary big">پیشنهاد بده</button>
+          <button id="ai-deepseek" class="btn outline big">باز کردن دیپ‌سیک در پنجره‌ی داخلی</button>
+        </div>
+        <div id="ai-results" class="ai-results"></div>
+      </div>
     </div>
-    <div class="card clickable" id="btn-support">
-      <div class="card-head"><span class="badge purple">💬</span><div><h3>پشتیبانی</h3><p>در تلگرام با ما حرف بزن — @famo2004</p></div></div>
-    </div>
-    <footer class="note">نسخه‌ی ویندوز — تماشای هم‌زمان فیلم، چت و زیرنویس. گفتگوی صوتی و اشتراک صفحه در نسخه‌ی بعدی ویندوز اضافه می‌شود.</footer>
   </div>
   <div id="dialog-join" class="modal hidden"><div class="modal-box">
     <h3>ورود به اتاق</h3>
@@ -75,19 +102,20 @@
       <div class="stage" id="stage">
         <video id="video" playsinline></video>
         <div id="empty-room" class="empty-room">
-          <div class="empty-logo">▶</div>
+          <img src="../assets/icon-192.png" class="empty-logo-img" alt="">
           <h2>WMT</h2>
           <div id="empty-code" class="room-code-big"></div>
           <p id="empty-prompt" class="muted"></p>
           <div id="empty-actions" class="empty-actions"></div>
         </div>
+        <div id="typing-banner" class="typing-banner hidden"></div>
         <div id="hud" class="hud hidden"></div>
         <div id="controls-layer" class="controls-layer">
           <div class="room-top">
             <button id="btn-leave" class="icon-btn" title="خروج از اتاق">→</button>
             <button id="code-chip" class="glass-chip" title="کپی کد اتاق">—</button>
             <span class="flex1"></span>
-            <button id="people-chip" class="glass-chip" title="افراد اتاق">👥 <span id="people-count">1/8</span></button>
+            <button id="people-chip" class="glass-chip" title="اعضا">👥 <span id="people-count">1/8</span></button>
             <button id="btn-chat" class="icon-btn" title="چت">💬<span id="unread-badge" class="badge-dot hidden">0</span></button>
             <button id="btn-close-room" class="icon-btn hidden" title="بستن اتاق برای همه">⛔</button>
             <button id="btn-source" class="icon-btn" title="تغییر فیلم">🎞️</button>
@@ -142,9 +170,8 @@
     <button id="src-add-btn" class="btn cyan big">➕ افزودن فیلم از کامپیوتر به کتابخانه</button>
     <div class="divider"></div>
     <div class="upload-box">
-      <div class="muted small">آپلود فیلم و گرفتن لینک پخش (بدون حساب کاربری):</div>
-      <button id="src-upload-tempsh" class="btn primary">⬆️ آپلود با temp.sh (تا ۴ گیگ، ۳ روز)</button>
-      <button id="src-upload-tmpfiles" class="btn outline">⬆️ آپلود با tmpfiles.org (فایل کوچک‌تر)</button>
+      <div class="muted small">آپلود فیلم و گرفتن لینک پخش مستقیم (بدون حساب کاربری، تا ۱ گیگابایت):</div>
+      <button id="src-upload-pomf" class="btn primary">⬆️ آپلود با pomf2.lain.la و گرفتن لینک مستقیم</button>
       <button id="src-tg-bot" class="btn ghost">ارسال به ربات @catuploadbot در تلگرام</button>
       <div id="upload-status" class="muted small"></div>
     </div>
@@ -165,12 +192,24 @@
       <input id="sub-size" class="slider" type="range" min="12" max="40" value="20">
       <label class="field-label" for="sub-bg">پس‌زمینه‌ی زیرنویس</label>
       <select id="sub-bg" class="input">
-        <option value="rgba(0,0,0,0.8)">مشکی</option>
+        <option value="rgba(0,0,0,1)">مشکی</option>
         <option value="rgba(0,0,0,0)">بدون پس‌زمینه</option>
-        <option value="rgba(76,29,149,0.8)">ارغوانی</option>
-        <option value="rgba(180,83,9,0.8)">زرد</option>
-        <option value="rgba(29,78,216,0.8)">آبی</option>
+        <option value="rgba(76,29,149,1)">ارغوانی</option>
+        <option value="rgba(180,83,9,1)">زرد</option>
+        <option value="rgba(29,78,216,1)">آبی</option>
       </select>
+      <label class="field-label" for="sub-opacity">شفافیت پس‌زمینه: <span id="sub-opacity-val">80</span>٪</label>
+      <input id="sub-opacity" class="slider" type="range" min="0" max="100" value="80">
+      <label class="field-label" for="sub-color">رنگ متن</label>
+      <select id="sub-color" class="input">
+        <option value="#ffffff">سفید</option>
+        <option value="#ffff00">زرد</option>
+        <option value="#22d3ee">فیروزه‌ای</option>
+        <option value="#4ade80">سبز</option>
+        <option value="#fb923c">نارنجی</option>
+        <option value="#f472b6">صورتی</option>
+      </select>
+      <label class="check-row"><input type="checkbox" id="sub-bold"> <span>متن ضخیم (بولد)</span></label>
     </div>
     <div class="modal-actions"><button id="subs-close" class="btn ghost">بستن</button></div>
   </div></div>
@@ -183,19 +222,6 @@
   </div></div>
 
   <div id="room-full" class="modal hidden"><div class="modal-box"><h3>اتاق پر است</h3><p>این اتاق ۸ نفر دارد.</p><div class="modal-actions"><button id="full-ok" class="btn primary">باشه</button></div></div></div>
-
-  <div id="dialog-ai" class="modal hidden"><div class="modal-box wide">
-    <h3>✨ انتخاب فیلم با هوش مصنوعی</h3>
-    <div class="muted small">موتور پیشنهاد داخلی بدون اینترنت؛ ژانر مورد علاقه‌ی خودت و پارتنر را انتخاب کن.</div>
-    <div class="field-label">ژانرهای من</div>
-    <div id="ai-my-genres" class="chip-row"></div>
-    <div class="field-label">ژانرهای پارتنر</div>
-    <div id="ai-partner-genres" class="chip-row"></div>
-    <input id="ai-liked" class="input" placeholder="فیلم‌های پسندیده قبلی (با ویرگول جدا کن)">
-    <div class="modal-actions"><button id="ai-recommend" class="btn primary">پیشنهاد بده</button><button id="ai-deepseek" class="btn outline">باز کردن دیپ‌سیک در پنجره‌ی داخلی</button></div>
-    <div id="ai-results" class="ai-results"></div>
-    <div class="modal-actions"><button id="ai-close" class="btn ghost">بستن</button></div>
-  </div></div>
 </section>
 
 <script src="../node_modules/hls.js/dist/hls.min.js"></script>

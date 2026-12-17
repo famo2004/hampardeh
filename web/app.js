@@ -40,7 +40,11 @@
     controlsVisible: true,
     controlsTimer: null,
     subSize: Number(localStorage.getItem('wmt_sub_size') || 20),
-    subBg: localStorage.getItem('wmt_sub_bg') || 'rgba(0,0,0,0.8)',
+    subBg: localStorage.getItem('wmt_sub_bg') || 'rgba(0,0,0,1)',
+    subOpacity: Number(localStorage.getItem('wmt_sub_opacity') || 0.8),
+    subColor: localStorage.getItem('wmt_sub_color') || '#ffffff',
+    subBold: localStorage.getItem('wmt_sub_bold') === '1',
+    homeTab: 'watch',
     pendingSeek: null,
     closed: false
   };
@@ -690,8 +694,15 @@
   function renderTyping() {
     const names = Array.from(state.peers.values()).filter(p => p.typing && p.typingUntil > Date.now()).map(p => p.name);
     const row = $('typing-row');
-    if (!names.length) { row.classList.add('hidden'); row.textContent = ''; }
-    else { row.classList.remove('hidden'); row.textContent = names.join('، ') + ' در حال تایپ است...'; }
+    const banner = $('typing-banner');
+    if (!names.length) {
+      row.classList.add('hidden'); row.textContent = '';
+      if (banner) { banner.classList.add('hidden'); banner.textContent = ''; }
+    } else {
+      const text = names.join('، ') + ' در حال نوشتن است...';
+      row.classList.remove('hidden'); row.textContent = text;
+      if (banner) { banner.textContent = '✏️ ' + text; banner.classList.remove('hidden'); }
+    }
   }
   function renderPeople() {
     const list = $('people-list');
@@ -751,12 +762,11 @@
     const fileInput = $('upload-file');
     const file = fileInput.files && fileInput.files[0];
     if (!file) { toast('اول یک فایل فیلم انتخاب کن.'); return; }
-    const service = $('upload-service').value;
     const status = $('upload-status');
     status.textContent = 'در حال آپلود...';
     const fd = new FormData();
-    fd.append('file', file, file.name);
-    const url = service === 'tmpfiles.org' ? 'https://tmpfiles.org/api/v1/upload' : 'https://temp.sh/upload';
+    fd.append('files[]', file, file.name);
+    const url = 'https://pomf2.lain.la/upload.php';
     try {
       const text = await new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
@@ -768,20 +778,14 @@
         xhr.onerror = () => reject(new Error('network'));
         xhr.send(fd);
       });
-      let link = '';
-      if (service === 'tmpfiles.org') {
-        const j = JSON.parse(text);
-        const raw = (j && j.data && j.data.url) || '';
-        link = raw.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
-      } else {
-        link = (text.split(/\r?\n/).find(l => /^https?:\/\//.test(l.trim())) || '').trim();
-      }
+      const j = JSON.parse(text);
+      const link = (j && j.files && j.files[0] && j.files[0].url) || '';
       if (!link) throw new Error('no url');
       status.textContent = 'لینک آماده شد: ' + link;
       setUrlSource(link);
       toast('آپلود تمام شد و لینک به عنوان فیلم اتاق تنظیم شد.');
     } catch (e) {
-      status.textContent = 'آپلود نشد (ممکن است سرویس CORS یا مرورگر اجازه ندهد). از لینک مستقیم یا ربات تلگرام استفاده کن.';
+      status.textContent = 'آپلود نشد (ممکن است مرورگر به‌خاطر CORS اجازه ندهد). از لینک مستقیم یا ربات تلگرام استفاده کن.';
       toast('آپلود از مرورگر ناموفق بود.');
     }
   }
@@ -789,12 +793,25 @@
     $('subs-state').textContent = state.externalSub ? ('فایل فعلی: ' + state.externalSub.name + (state.subtitlesOff ? ' (خاموش)' : '')) : 'زیرنویسی اضافه نشده.';
     $('subs-remove').classList.toggle('hidden', !state.externalSub);
   }
+  function cueBackground() {
+    const m = String(state.subBg || '').match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/);
+    if (!m) return state.subBg;
+    const baseA = m[4] === undefined ? 1 : Number(m[4]);
+    const alpha = Math.max(0, Math.min(1, baseA * state.subOpacity));
+    return 'rgba(' + m[1] + ',' + m[2] + ',' + m[3] + ',' + alpha.toFixed(3) + ')';
+  }
   function applySubSettings() {
     document.documentElement.style.setProperty('--cue-size', state.subSize + 'px');
-    document.documentElement.style.setProperty('--cue-bg', state.subBg);
+    document.documentElement.style.setProperty('--cue-bg', cueBackground());
+    document.documentElement.style.setProperty('--cue-color', state.subColor);
+    document.documentElement.style.setProperty('--cue-weight', state.subBold ? '800' : '500');
     $('sub-size').value = String(state.subSize);
     $('sub-size-val').textContent = String(state.subSize);
     $('sub-bg').value = state.subBg;
+    $('sub-opacity').value = String(Math.round(state.subOpacity * 100));
+    $('sub-opacity-val').textContent = String(Math.round(state.subOpacity * 100));
+    $('sub-color').value = state.subColor;
+    $('sub-bold').checked = !!state.subBold;
   }
 
   // ---------------------------------------------------------------- events
@@ -890,6 +907,21 @@
     localStorage.setItem('wmt_sub_bg', state.subBg);
     applySubSettings();
   });
+  $('sub-opacity').addEventListener('input', (e) => {
+    state.subOpacity = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+    localStorage.setItem('wmt_sub_opacity', String(state.subOpacity));
+    applySubSettings();
+  });
+  $('sub-color').addEventListener('change', (e) => {
+    state.subColor = e.target.value;
+    localStorage.setItem('wmt_sub_color', state.subColor);
+    applySubSettings();
+  });
+  $('sub-bold').addEventListener('change', (e) => {
+    state.subBold = !!e.target.checked;
+    localStorage.setItem('wmt_sub_bold', state.subBold ? '1' : '0');
+    applySubSettings();
+  });
   $('btn-play').addEventListener('click', togglePlay);
   $('btn-back10').addEventListener('click', () => skipBy(-10000));
   $('btn-fwd10').addEventListener('click', () => skipBy(10000));
@@ -930,7 +962,26 @@
   });
   window.addEventListener('beforeunload', () => { try { if (state.conn) state.conn.close(); } catch (_) {} });
 
-  // AI film picker (offline recommender)
+  // Main tabs (Watch / AI / Support)
+  function switchMainTab(tab) {
+    state.homeTab = tab;
+    for (const t of ['watch', 'ai', 'support']) {
+      const el = $('tab-' + t);
+      if (el) el.classList.toggle('hidden', t !== tab);
+      const b = $('main-tab-' + t);
+      if (b) b.classList.toggle('active', t === tab);
+    }
+    if (tab === 'ai') {
+      $('ai-liked').value = localStorage.getItem('wmt_ai_liked') || '';
+      renderAiChips();
+    }
+  }
+  $('main-tab-watch').addEventListener('click', () => switchMainTab('watch'));
+  $('main-tab-ai').addEventListener('click', () => switchMainTab('ai'));
+  $('main-tab-support').addEventListener('click', () => switchMainTab('support'));
+  $('btn-tg-support').addEventListener('click', () => window.open('https://t.me/famo2004', '_blank', 'noopener'));
+
+  // AI film picker (offline recommender + local DeepSeek-like chat)
   const aiMy = new Set(JSON.parse(localStorage.getItem('wmt_ai_my') || '[]'));
   const aiPartner = new Set(JSON.parse(localStorage.getItem('wmt_ai_partner') || '[]'));
   function renderAiChips() {
@@ -983,15 +1034,155 @@
       box.appendChild(d);
     }
   }
-  if ($('btn-ai')) $('btn-ai').addEventListener('click', () => {
-    $('ai-liked').value = localStorage.getItem('wmt_ai_liked') || '';
-    $('ai-results').innerHTML = '';
-    renderAiChips();
-    showModal('dialog-ai', true);
+  $('ai-recommend').addEventListener('click', runAiRecommend);
+  $('ai-deepseek').addEventListener('click', () => window.open('https://chat.deepseek.com/', '_blank', 'noopener'));
+  $('ai-sub-pick').addEventListener('click', () => {
+    $('ai-pane-pick').classList.remove('hidden');
+    $('ai-pane-chat').classList.add('hidden');
+    $('ai-sub-pick').classList.add('active');
+    $('ai-sub-chat').classList.remove('active');
   });
-  if ($('ai-recommend')) $('ai-recommend').addEventListener('click', runAiRecommend);
-  if ($('ai-close')) $('ai-close').addEventListener('click', () => { saveAi(); showModal('dialog-ai', false); });
-  if ($('ai-deepseek')) $('ai-deepseek').addEventListener('click', () => window.open('https://chat.deepseek.com/', '_blank', 'noopener'));
+  $('ai-sub-chat').addEventListener('click', () => {
+    $('ai-pane-pick').classList.add('hidden');
+    $('ai-pane-chat').classList.remove('hidden');
+    $('ai-sub-chat').classList.add('active');
+    $('ai-sub-pick').classList.remove('active');
+  });
+
+  const genreKeywords = {
+    'اکشن': ['action'], 'action': ['action'], 'ماجراجویی': ['adventure'], 'adventure': ['adventure'],
+    'انیمیشن': ['animation'], 'animation': ['animation'], 'کارتون': ['animation'],
+    'کمدی': ['comedy'], 'comedy': ['comedy'], 'جنایی': ['crime'], 'crime': ['crime'],
+    'مستند': ['documentary'], 'documentary': ['documentary'], 'درام': ['drama'], 'drama': ['drama'],
+    'خانوادگی': ['family'], 'خانواده': ['family'], 'family': ['family'], 'فانتزی': ['fantasy'], 'fantasy': ['fantasy'],
+    'ترسناک': ['horror'], 'horror': ['horror'], 'معمایی': ['mystery'], 'mystery': ['mystery'],
+    'عاشقانه': ['romance'], 'رمانتیک': ['romance'], 'romance': ['romance'],
+    'علمی تخیلی': ['sci_fi'], 'علمی-تخیلی': ['sci_fi'], 'sci-fi': ['sci_fi'], 'sci_fi': ['sci_fi'], 'scifi': ['sci_fi'],
+    'هیجان انگیز': ['thriller'], 'هیجان‌انگیز': ['thriller'], 'thriller': ['thriller'],
+    'جنگی': ['war'], 'war': ['war'], 'تاریخی': ['history'], 'history': ['history'],
+    'موسیقی': ['music'], 'music': ['music'], 'ورزشی': ['sport'], 'sport': ['sport']
+  };
+  function localAssistantReply(raw) {
+    const AI = window.WMTWebAI;
+    if (!AI) return 'دستیار در دسترس نیست.';
+    const q = String(raw || '').trim();
+    const lower = q.toLowerCase();
+    if (!q) return 'سؤالت را بنویس.';
+    if (/^(سلام|درود|hi|hello|hey)\b/.test(lower)) {
+      return 'سلام! بگو چه ژانری دوست داری یا اسم یک فیلم را بنویس تا پیشنهاد بدهم. مثلاً: «یک فیلم علمی-تخیلی و هیجان‌انگیز».';
+    }
+    const mentioned = AI.MOVIES.find(m => {
+      const t = m.title.toLowerCase();
+      return lower.includes(t) || (t.split(':')[0].trim().length > 3 && lower.includes(t.split(':')[0].trim()));
+    });
+    if (mentioned) {
+      const sim = AI.recommend(new Set(mentioned.genres), new Set(), [mentioned.id], null, 4);
+      const tail = sim.length ? '\n\nاگر دوست داشتی این‌ها را هم ببین:\n' + sim.map(r => '• ' + r.movie.title + ' (' + r.movie.year + ') — ' + r.movie.descFa).join('\n') : '';
+      return mentioned.title + ' (' + mentioned.year + ') — ' + mentioned.descFa + tail;
+    }
+    const genres = new Set();
+    for (const [k, v] of Object.entries(genreKeywords)) {
+      if (lower.includes(k)) v.forEach(g => genres.add(g));
+    }
+    const isSeries = lower.includes('سریال') || lower.includes('series');
+    const isMovie = lower.includes('فیلم') || lower.includes('movie') || lower.includes('film');
+    const type = isSeries && !isMovie ? 'series' : (isMovie && !isSeries ? 'movie' : null);
+    let use = genres;
+    let fromSaved = false;
+    if (!use.size && (aiMy.size || aiPartner.size)) { use = aiMy; fromSaved = true; }
+    if (!use.size) return 'بگو چه ژانری دوست داری (اکشن، کمدی، ترسناک، علمی-تخیلی، عاشقانه، انیمیشن، معمایی، هیجان‌انگیز...) و اینکه فیلم می‌خواهی یا سریال.';
+    const recs = AI.recommend(use, aiPartner, [], type, 5);
+    if (!recs.length) return 'برای این ترکیب چیزی پیدا نکردم؛ یک ژانر دیگر امتحان کن.';
+    return (fromSaved ? 'بر اساس سلیقه‌های ذخیره‌شده‌ات، این‌ها را پیشنهاد می‌دهم:' : 'این چند تا را پیشنهاد می‌دهم:') + '\n' +
+      recs.map(r => '• ' + r.movie.title + ' (' + r.movie.year + ') — ' + (r.movie.type === 'series' ? 'سریال' : 'فیلم') + ' — ' + r.movie.descFa).join('\n');
+  }
+  function addAiChat(text, mine) {
+    const log = $('ai-chat-log');
+    const d = document.createElement('div');
+    d.className = 'ai-msg ' + (mine ? 'mine' : 'theirs');
+    d.textContent = text;
+    log.appendChild(d);
+    log.scrollTop = log.scrollHeight;
+  }
+  function sendAiChat(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return;
+    addAiChat(text, true);
+    addAiChat(localAssistantReply(text), false);
+    $('ai-chat-input').value = '';
+  }
+  addAiChat('سلام! من دستیار فیلم WMT هستم (شبیه‌سازی داخلی دیپ‌سیک). بگو چه ژانری دوست داری یا اسم یک فیلم را بنویس.', false);
+  $('ai-chat-send').addEventListener('click', () => sendAiChat($('ai-chat-input').value));
+  $('ai-chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendAiChat($('ai-chat-input').value); });
+  document.querySelectorAll('.ai-prompt').forEach(btn => btn.addEventListener('click', () => sendAiChat(btn.getAttribute('data-q'))));
+
+  // Update checker (GitHub releases)
+  const APP_VERSION = '2.0.2';
+  let updateInfo = null;
+  function isNewerVer(remote, current) {
+    const r = String(remote || '0.0.0').split('.').map(x => parseInt(x, 10) || 0);
+    const c = String(current || '0.0.0').split('.').map(x => parseInt(x, 10) || 0);
+    for (let i = 0; i < Math.max(r.length, c.length); i++) {
+      const rv = r[i] || 0, cv = c[i] || 0;
+      if (rv !== cv) return rv > cv;
+    }
+    return false;
+  }
+  function checkWebUpdate() {
+    fetch('https://api.github.com/repos/famo2004/wmt/releases?per_page=30', { headers: { 'Accept': 'application/vnd.github+json' } })
+      .then(r => r.ok ? r.json() : null)
+      .then(releases => {
+        if (!Array.isArray(releases)) return;
+        let aVer = '0.0.0', aTag = '', apk = null, wVer = '0.0.0', wTag = '', win = null;
+        for (const rel of releases) {
+          if (!rel || rel.draft) continue;
+          const tag = rel.tag || '';
+          const assets = Array.isArray(rel.assets) ? rel.assets : [];
+          let fApk = null, uApk = null, fExe = null;
+          for (const a of assets) {
+            const n = String(a.name || '').toLowerCase();
+            if (n.endsWith('.apk')) { if (!fApk) fApk = a.browser_download_url; if (n.includes('universal')) uApk = a.browser_download_url; }
+            if (n.endsWith('.exe') && !fExe) fExe = a.browser_download_url;
+          }
+          let m = /^v(\d+\.\d+\.\d+)$/.exec(tag);
+          if (m && (uApk || fApk) && isNewerVer(m[1], aVer)) { aVer = m[1]; aTag = tag; apk = uApk || fApk; }
+          m = /^win-v(\d+\.\d+\.\d+)$/.exec(tag);
+          if (m && fExe && isNewerVer(m[1], wVer)) { wVer = m[1]; wTag = tag; win = fExe; }
+        }
+        if (!(isNewerVer(aVer, APP_VERSION) || isNewerVer(wVer, APP_VERSION))) return;
+        updateInfo = { androidVersion: aVer, androidTag: aTag, apkUrl: apk, windowsVersion: wVer, windowsTag: wTag, windowsUrl: win, webUrl: 'https://famo2004.github.io/wmt/' };
+        const key = aTag + '|' + wTag;
+        if (localStorage.getItem('wmt_update_dismissed') === key) return;
+        $('update-banner').classList.remove('hidden');
+        $('update-text').textContent = 'نسخه‌ی ' + (aVer !== '0.0.0' ? aVer : wVer) + ' آماده‌ی دانلود است.';
+        if (!apk) $('update-apk').classList.add('hidden');
+        if (!win) $('update-win').classList.add('hidden');
+        if (localStorage.getItem('wmt_update_notified') !== key) {
+          localStorage.setItem('wmt_update_notified', key);
+          try {
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification('نسخه‌ی جدید WMT در دسترس است', { body: 'نسخه‌ی ' + (aVer !== '0.0.0' ? aVer : wVer) + ' آماده‌ی دانلود است.' });
+            }
+          } catch (_) {}
+        }
+      }).catch(() => {});
+  }
+  $('update-apk').addEventListener('click', () => { if (updateInfo && updateInfo.apkUrl) window.open(updateInfo.apkUrl, '_blank', 'noopener'); });
+  $('update-win').addEventListener('click', () => { if (updateInfo && updateInfo.windowsUrl) window.open(updateInfo.windowsUrl, '_blank', 'noopener'); });
+  $('update-web').addEventListener('click', async () => {
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.update()));
+      }
+    } catch (_) {}
+    location.reload();
+  });
+  $('update-dismiss').addEventListener('click', () => {
+    $('update-banner').classList.add('hidden');
+    if (updateInfo) localStorage.setItem('wmt_update_dismissed', (updateInfo.androidTag || '') + '|' + (updateInfo.windowsTag || ''));
+  });
+  checkWebUpdate();
 
   applySubSettings();
   renderRecent();

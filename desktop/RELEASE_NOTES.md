@@ -1,5 +1,8 @@
-# WMT Desktop win-v1.1.1 (Windows)
+# WMT Desktop win-v1.1.2 (Windows)
 
-- WMT = Watch Movies Together: name corrected across the app and documentation.
-- The AI film picker is now complete on Windows: choose favourite genres for you and your partner, add liked films, get offline suggestions from the 60-title catalogue, and open DeepSeek in the in-app window (you solve the captcha yourself).
-- Includes all win-v1.1.0 features: both-have-the-film mode, room closing for everyone, recent rooms, upload-to-link (temp.sh / tmpfiles.org), Telegram bot hand-off, subtitle size/background, faster sync and the new WMT brand.
+- Separate tabs for Watch, AI picker and Support; Back returns to the previous tab.
+- Upload film directly to pomf2.lain.la and get a real direct playback link (up to 1 GB), plus the Telegram bot hand-off.
+- Update banner with direct download of the new Android APK / Windows EXE and a button for the Web PWA, with a native notification when a new version is available.
+- Subtitle appearance now includes background opacity, text colour and bold text.
+- Top-of-player "X is typing..." banner in addition to the chat panel indicator.
+- Version 1.1.2, name WMT = Watch Movies Together.
