@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">Xanh</string>
     <string name="subtitle_color_purple">Tím</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="kick_member">Xóa khỏi phòng</string>
+    <string name="kicked_text">Bạn đã bị chủ nhà đưa ra khỏi phòng.</string>
 </resources>

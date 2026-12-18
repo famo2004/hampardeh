@@ -145,7 +145,8 @@ data class WatchUiState(
     val pendingGuests: List<PendingGuestUi> = emptyList(),
     val cueText: String = "",
     val jpegShare: Bitmap? = null,
-    val jpegSenderName: String? = null
+    val jpegSenderName: String? = null,
+    val kicked: Boolean = false
 )
 
 class WatchViewModel(private val app: Application, val config: WatchConfig) {
@@ -474,6 +475,10 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         if (from in blockedIds) return
         val now = SystemClock.elapsedRealtime()
         val msgName = json.optString("name").trim()
+        if (type == "kick") {
+            if (!isHost && to == clientId) _ui.update { it.copy(kicked = true) }
+            return
+        }
         if (!isHost) {
             when (type) {
                 "join_pending" -> {
@@ -508,6 +513,21 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         var peer = peers[from]
         if (peer == null) {
             if (isHost) {
+                if (json.optBoolean("noapproval", false)) {
+                    if (peers.size >= SyncPolicy.MAX_PARTICIPANTS - 1) {
+                        send(JSONObject().put("t", "full").put("to", from))
+                        return
+                    }
+                    val fallback = if (json.optString("role") == "host") app.getString(R.string.voice_badge_host) else app.getString(R.string.guest_name)
+                    val quick = Peer(from, msgName.ifBlank { fallback }, now)
+                    peers[from] = quick
+                    ChatNotifier.notifyMember(app, quick.name, true)
+                    send(JSONObject().put("t", "join_ok").put("to", from).put("name", myName).put("role", "host"))
+                    sendStateTo(from)
+                    updatePendingUi()
+                    updateParticipantsUi()
+                    return
+                }
                 val pend = pending[from]
                 if (pend == null) {
                     val fallback = if (json.optString("role") == "host") app.getString(R.string.voice_badge_host) else app.getString(R.string.guest_name)
@@ -1463,6 +1483,15 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         sendStateTo(id)
         updatePendingUi()
         updateParticipantsUi()
+    }
+
+    fun kickPeer(id: String) {
+        if (closed || !isHost || id == clientId) return
+        blockedIds.add(id)
+        pending.remove(id)
+        send(JSONObject().put("t", "kick").put("to", id).put("name", myName))
+        removePeer(id)
+        updatePendingUi()
     }
 
     fun rejectGuest(id: String) {

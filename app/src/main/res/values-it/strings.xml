@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">Blu</string>
     <string name="subtitle_color_purple">Viola</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="kick_member">Togliere dalla stanza</string>
+    <string name="kicked_text">Sei stato rimosso dalla stanza dall\'host.</string>
 </resources>

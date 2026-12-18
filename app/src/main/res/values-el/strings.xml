@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">Μπλε</string>
     <string name="subtitle_color_purple">Μωβ</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="kick_member">Αφαίρεση από το δωμάτιο</string>
+    <string name="kicked_text">Απομακρυνθήκατε από το δωμάτιο από τον οικοδεσπότη.</string>
 </resources>

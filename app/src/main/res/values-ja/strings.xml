@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">ブルー</string>
     <string name="subtitle_color_purple">パープル</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="kick_member">部屋から削除</string>
+    <string name="kicked_text">あなたはホストによってルームから削除されました。</string>
 </resources>

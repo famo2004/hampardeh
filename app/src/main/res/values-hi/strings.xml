@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">नीला</string>
     <string name="subtitle_color_purple">बैंगनी</string>
     <string name="size_mb">%1$s एमबी</string>
+    <string name="kick_member">कमरे से निकालें</string>
+    <string name="kicked_text">आपको मेज़बान द्वारा कमरे से बाहर निकाल दिया गया।</string>
 </resources>

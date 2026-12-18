@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">кабуд</string>
     <string name="subtitle_color_purple">арғувон</string>
     <string name="size_mb">%1$s МБ</string>
+    <string name="kick_member">Аз ҳуҷра хориҷ кунед</string>
+    <string name="kicked_text">Шуморо соҳибхона аз утоқ хориҷ карданд.</string>
 </resources>

@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">Bleu</string>
     <string name="subtitle_color_purple">Violet</string>
     <string name="size_mb">%1$s Mo</string>
+    <string name="kick_member">Supprimer de la pièce</string>
+    <string name="kicked_text">Vous avez été expulsé de la salle par l\'hôte.</string>
 </resources>

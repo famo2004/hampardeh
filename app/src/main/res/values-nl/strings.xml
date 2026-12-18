@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">Blauw</string>
     <string name="subtitle_color_purple">Paars</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="kick_member">Verwijderen uit de kamer</string>
+    <string name="kicked_text">U bent door de host uit de kamer verwijderd.</string>
 </resources>

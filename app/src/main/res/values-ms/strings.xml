@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">Biru</string>
     <string name="subtitle_color_purple">Ungu</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="kick_member">Keluarkan dari bilik</string>
+    <string name="kicked_text">Anda telah dialih keluar dari bilik oleh hos.</string>
 </resources>

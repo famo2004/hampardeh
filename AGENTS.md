@@ -133,3 +133,9 @@
 
 ## Revised 1.0.0 work (same version, no bump)
 - Snake slower + D-pad spacing; Android PiP (`MainActivity` callbacks + manifest supportsPictureInPicture); subtitle overlay drawn in Compose from `onCues` (rounded/no stroke, opacity only background); bottom CC removed; Android custom chat keyboard; smaller room controls; 24 kHz ADPCM voice; Web/Windows approval protocol + pending dialog + waiting screen; Web/Windows JPEG screen share + Android JPEG viewer; Windows NSIS installer + compression/electronLanguages; update manifest `version.json` (jsDelivr/raw fallback) used by Android/Windows/Web; repo description rewritten.
+
+## Web approval removal + kick/copy/share (same 1.0.0)
+- Web host auto-accepts everyone; web guest sends `noapproval: true` in `hello` and never waits (approved=true). Android/Windows hosts auto-accept guests that send `noapproval`. Android/Windows guest still uses approval with Windows pending dialog/notification.
+- New `kick` protocol message: host removes a member in Android (`kickPeer` in VoicePanel/Drawer), Web and Desktop (`kickPeer` button in People list); target guest shows kicked message and leaves. Host adds id to blocked set.
+- Web/Desktop room bar has copy room link (`https://famo2004.github.io/wmt/?room=CODE`) and share buttons; web parses `?room=` and opens Join dialog prefilled.
+- README/release notes note: use the same app version on all devices for best compatibility.

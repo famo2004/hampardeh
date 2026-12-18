@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">블루</string>
     <string name="subtitle_color_purple">퍼플</string>
     <string name="size_mb">%1$sMB</string>
+    <string name="kick_member">방에서 제거</string>
+    <string name="kicked_text">호스트가 귀하를 방에서 퇴장시켰습니다.</string>
 </resources>

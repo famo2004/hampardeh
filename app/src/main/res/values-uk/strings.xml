@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">Синій</string>
     <string name="subtitle_color_purple">Фіолетовий</string>
     <string name="size_mb">%1$s Мб</string>
+    <string name="kick_member">Видалити з кімнати</string>
+    <string name="kicked_text">Вас видалив із кімнати господар.</string>
 </resources>

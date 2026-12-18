@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">Синий</string>
     <string name="subtitle_color_purple">Фиолетовый</string>
     <string name="size_mb">%1$s МБ</string>
+    <string name="kick_member">Удалить из комнаты</string>
+    <string name="kicked_text">Хозяин удалил вас из комнаты.</string>
 </resources>

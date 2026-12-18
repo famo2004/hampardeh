@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">نیلي</string>
     <string name="subtitle_color_purple">ارغواني</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="kick_member">له کوټې څخه لرې کړئ</string>
+    <string name="kicked_text">تاسو د کوربه لخوا د خونې څخه لیرې شوي.</string>
 </resources>

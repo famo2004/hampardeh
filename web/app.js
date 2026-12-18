@@ -59,7 +59,8 @@
     shareTimer: null,
     shareVideo: null,
     remoteShareFrom: '',
-    hostId: ''
+    hostId: '',
+    blocked: new Set()
   };
   localStorage.setItem('wmt_client_id', state.clientId);
 
@@ -311,7 +312,7 @@
     if (b) { b.textContent = state.micLocal ? '🎙️' : '🎤'; b.classList.toggle('on', state.micLocal); }
   }
   function buildHello() {
-    return { t: 'hello', from: state.clientId, name: state.name || 'کاربر', role: state.isHost ? 'host' : 'guest', mic: state.micLocal, typing: state.typingLocal, pending: !state.approved };
+    return { t: 'hello', from: state.clientId, name: state.name || 'کاربر', role: state.isHost ? 'host' : 'guest', mic: state.micLocal, typing: state.typingLocal, pending: false, noapproval: true };
   }
   function sendPresence() { send({ t: 'presence', mic: state.micLocal, typing: state.typingLocal }); }
   function masterId() {
@@ -385,6 +386,44 @@
     sendPresence();
   }
 
+  function kickPeer(id) {
+    if (!state.isHost || !id) return;
+    if (state.blocked) state.blocked.add(id);
+    if (state.pendingGuests) delete state.pendingGuests[id];
+    state.peers.delete(id);
+    send({ t: 'kick', to: id, name: state.name || 'کاربر' });
+    renderPeople();
+    renderTyping();
+    updateStatusUi();
+    if (typeof renderPending === 'function') renderPending();
+  }
+  function roomShareLink() {
+    const code = String(state.roomCode || '').trim();
+    return 'https://famo2004.github.io/wmt/?room=' + encodeURIComponent(code);
+  }
+  function copyRoomLink() {
+    const link = roomShareLink();
+    if (typeof wmt !== 'undefined' && wmt.copyText) {
+      wmt.copyText(link).then(() => toast('لینک اتاق کپی شد'));
+      return;
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(() => toast('لینک اتاق کپی شد')).catch(() => toast('کپی نشد: ' + link));
+        return;
+      }
+    } catch (_) {}
+    toast('لینک اتاق: ' + link);
+  }
+  function shareRoomLink() {
+    const link = roomShareLink();
+    const text = 'بیا با هم فیلم ببینیم! کد اتاق: ' + (typeof prettyCode === 'function' ? prettyCode(state.roomCode) : state.roomCode);
+    if (navigator.share) {
+      navigator.share({ title: 'WMT', text, url: link }).catch(() => copyRoomLink());
+    } else {
+      copyRoomLink();
+    }
+  }
   function renderPending() {
     try { if (state.screen === 'room') { /* keep members list updated */ } } catch (_) {}
     const box = $('pending-list');
@@ -472,6 +511,7 @@
     if (!from || from === state.clientId) return;
     const to = msg.to || '';
     if (to && to !== state.clientId) return;
+    if (state.blocked && state.blocked.has(from)) return;
     const now = Date.now();
     const msgName = String(msg.name || '').trim();
     if (type === 'join_pending') { if (!state.isHost && !state.joinHostId) state.joinHostId = from; return; }
@@ -487,20 +527,15 @@
       }
       return;
     }
+    if (type === 'kick') { if (!state.isHost && to === state.clientId) { toast('میزبان شما را از اتاق حذف کرد.'); leaveRoom(); } return; }
     if (type === 'join_reject') { if (!state.isHost) { state.joinRejected = true; state.approved = false; updateWaitingUi(); } return; }
     if (!state.isHost && !state.approved) return;
     let peer = state.peers.get(from);
     if (!peer) {
       if (state.isHost) {
-        const pend = state.pendingGuests[from];
-        if (!pend) {
-          state.pendingGuests[from] = { id: from, name: msgName || 'کاربر', lastSeen: now };
-          send({ t: 'join_pending', to: from, name: state.name || 'کاربر', role: 'host' });
-          renderPending();
-        } else { pend.lastSeen = now; if (msgName) pend.name = msgName; }
-        return;
-      }
-      if (state.peers.size >= 7) {
+        // Web host auto-accepts everyone (no approval queue on web).
+        if (state.peers.size >= 7) { send({ t: 'full', to: from }); return; }
+      } else if (state.peers.size >= 7) {
         if (!to) send({ t: 'full', to: from });
         return;
       }
@@ -508,7 +543,10 @@
       if (roleHost) state.hostId = from;
       peer = { id: from, name: msgName || 'کاربر', lastSeen: now, micOn: false, typing: false, typingUntil: 0, role: roleHost ? 'host' : 'guest' };
       state.peers.set(from, peer);
-      if (state.isHost) sendStateTo(from);
+      if (state.isHost) {
+        send({ t: 'join_ok', to: from, name: state.name || 'کاربر', role: 'host' });
+        sendStateTo(from);
+      }
       renderPeople();
     } else {
       peer.lastSeen = now;
@@ -662,7 +700,7 @@
     state.closed = false;
     state.transportReady = false;
     state.everReady = false;
-    state.approved = isHost;
+    state.approved = true;
     state.joinHostId = '';
     state.joinRejected = false;
     state.pendingGuests = {};
@@ -727,6 +765,7 @@
     state.drawerOpen = false;
     destroyVideo();
     state.approved = true;
+    state.blocked = new Set();
     updateWaitingUi();
     showModal('pending-dialog', false);
     showScreen('home');
@@ -958,6 +997,13 @@
       sub.textContent = 'در اتاق';
       info.appendChild(nm); info.appendChild(sub);
       row.appendChild(avatar); row.appendChild(info);
+      if (state.isHost && !p.isMe) {
+        const kick = document.createElement('button');
+        kick.className = 'btn ghost small';
+        kick.textContent = 'حذف';
+        kick.addEventListener('click', () => kickPeer(p.id));
+        row.appendChild(kick);
+      }
       list.appendChild(row);
     }
     if (state.isHost && state.pendingGuests && Object.keys(state.pendingGuests).length) {
@@ -1100,6 +1146,8 @@
   $('local-file').addEventListener('change', (e) => useLocalFile(e.target.files && e.target.files[0]));
 
   $('btn-leave').addEventListener('click', leaveRoom);
+  if ($('btn-copy-link')) $('btn-copy-link').addEventListener('click', copyRoomLink);
+  if ($('btn-share-link')) $('btn-share-link').addEventListener('click', shareRoomLink);
   if ($('btn-share')) $('btn-share').addEventListener('click', () => { if (state.sharing) stopShare(); else startShare(); });
     // Screen sharing (JPEG frames over the room protocol; works between Web and Windows, viewable on Android)
   function updateShareButton() {
@@ -1476,6 +1524,15 @@
   checkWebUpdate();
   setInterval(checkWebUpdate, 30 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkWebUpdate(); });
+
+  try {
+    const roomParam = new URLSearchParams(location.search).get('room') || '';
+    const cleanRoom = R.normalizeCode(roomParam);
+    if (cleanRoom.length === 8) {
+      $('join-code').value = R.prettyCode(cleanRoom);
+      showModal('dialog-join', true);
+    }
+  } catch (_) {}
 
   applySubSettings();
   renderRecent();

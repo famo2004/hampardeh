@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">Şîn</string>
     <string name="subtitle_color_purple">Purple</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="kick_member">Ji odeyê derxînin</string>
+    <string name="kicked_text">Hûn ji hêla mêvandar ve ji odeyê hatin derxistin.</string>
 </resources>

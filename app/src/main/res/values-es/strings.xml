@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">Azul</string>
     <string name="subtitle_color_purple">Púrpura</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="kick_member">Quitar de la habitación</string>
+    <string name="kicked_text">El anfitrión lo sacó de la habitación.</string>
 </resources>

@@ -269,4 +269,6 @@
     <string name="subtitle_color_blue">آبی</string>
     <string name="subtitle_color_purple">بنفش</string>
     <string name="size_mb">%1$s مگابایت</string>
+    <string name="kick_member">حذف از اتاق</string>
+    <string name="kicked_text">میزبان شما را از اتاق حذف کرد.</string>
 </resources>

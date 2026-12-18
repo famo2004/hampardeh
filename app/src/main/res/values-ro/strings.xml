@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">Albastru</string>
     <string name="subtitle_color_purple">Mov</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="kick_member">Scoateți din cameră</string>
+    <string name="kicked_text">Ați fost eliminat din cameră de către gazdă.</string>
 </resources>

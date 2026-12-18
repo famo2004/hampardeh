@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">நீலம்</string>
     <string name="subtitle_color_purple">ஊதா</string>
     <string name="size_mb">%1$s மெ.பை</string>
+    <string name="kick_member">அறையிலிருந்து அகற்று</string>
+    <string name="kicked_text">ஹோஸ்ட்டால் நீங்கள் அறையிலிருந்து அகற்றப்பட்டீர்கள்.</string>
 </resources>

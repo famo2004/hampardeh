@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">Blå</string>
     <string name="subtitle_color_purple">Lila</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="kick_member">Ta bort från rummet</string>
+    <string name="kicked_text">Du togs bort från rummet av värden.</string>
 </resources>

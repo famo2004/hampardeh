@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">Mavi</string>
     <string name="subtitle_color_purple">Bənövşəyi</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="kick_member">Otaqdan çıxarın</string>
+    <string name="kicked_text">Siz ev sahibi tərəfindən otaqdan çıxarıldınız.</string>
 </resources>

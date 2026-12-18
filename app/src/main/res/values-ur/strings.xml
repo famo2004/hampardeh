@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">نیلا</string>
     <string name="subtitle_color_purple">جامنی</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="kick_member">کمرے سے ہٹا دیں۔</string>
+    <string name="kicked_text">آپ کو میزبان نے کمرے سے نکال دیا تھا۔</string>
 </resources>

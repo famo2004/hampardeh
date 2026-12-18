@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">Azul</string>
     <string name="subtitle_color_purple">Roxo</string>
     <string name="size_mb">%1$sMB</string>
+    <string name="kick_member">Remover da sala</string>
+    <string name="kicked_text">Você foi removido da sala pelo anfitrião.</string>
 </resources>

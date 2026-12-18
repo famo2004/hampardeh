@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">สีน้ำเงิน</string>
     <string name="subtitle_color_purple">สีม่วง</string>
     <string name="size_mb">%1$s เมกะไบต์</string>
+    <string name="kick_member">นำออกจากห้อง</string>
+    <string name="kicked_text">คุณถูกลบออกจากห้องโดยโฮสต์</string>
 </resources>

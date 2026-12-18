@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">蓝色</string>
     <string name="subtitle_color_purple">紫色</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="kick_member">从房间中移除</string>
+    <string name="kicked_text">您已被主持人带出房间。</string>
 </resources>

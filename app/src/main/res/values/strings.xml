@@ -269,4 +269,6 @@
     <string name="subtitle_color_blue">Blue</string>
     <string name="subtitle_color_purple">Purple</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="kick_member">Remove from room</string>
+    <string name="kicked_text">You were removed from the room by the host.</string>
 </resources>

@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">নীল</string>
     <string name="subtitle_color_purple">বেগুনি</string>
     <string name="size_mb">%1$s এমবি</string>
+    <string name="kick_member">রুম থেকে সরান</string>
+    <string name="kicked_text">হোস্ট আপনাকে রুম থেকে সরিয়ে দিয়েছে।</string>
 </resources>

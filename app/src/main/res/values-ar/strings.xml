@@ -259,4 +259,6 @@
     <string name="subtitle_color_blue">أزرق</string>
     <string name="subtitle_color_purple">أرجواني</string>
     <string name="size_mb">%1$s ميجابايت</string>
+    <string name="kick_member">أخرج من الغرفة</string>
+    <string name="kicked_text">لقد تمت إزالتك من الغرفة بواسطة المضيف.</string>
 </resources>

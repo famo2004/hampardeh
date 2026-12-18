@@ -381,6 +381,13 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
             onLeave()
         }
     }
+    LaunchedEffect(ui.kicked) {
+        if (ui.kicked) {
+            toast(context.getString(R.string.kicked_text))
+            delay(700)
+            onLeave()
+        }
+    }
     LaunchedEffect(ui.isPlaying, controlsVisible, drawerOpen, ui.screenShare != null) {
         if (ui.isPlaying && controlsVisible && !drawerOpen && ui.screenShare == null) {
             delay(4200)
@@ -724,7 +731,8 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                 onStartShare = startScreenShare,
                 onStopShare = stopScreenShare,
                 onAllowGuest = vm::approveGuest,
-                onRejectGuest = vm::rejectGuest
+                onRejectGuest = vm::rejectGuest,
+                onKickPeer = vm::kickPeer
             )
         }
 
@@ -1528,7 +1536,8 @@ private fun DrawerPanel(
     onStartShare: () -> Unit,
     onStopShare: () -> Unit,
     onAllowGuest: (String) -> Unit,
-    onRejectGuest: (String) -> Unit
+    onRejectGuest: (String) -> Unit,
+    onKickPeer: (String) -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -1585,7 +1594,7 @@ private fun DrawerPanel(
             if (tab == 0) {
                 ChatPanel(ui, onSendChat, onTyping, onStopTyping, Modifier.weight(1f))
             } else {
-                VoicePanel(ui, onToggleMic, onStartShare, onStopShare, onAllowGuest, onRejectGuest, Modifier.weight(1f))
+                VoicePanel(ui, onToggleMic, onStartShare, onStopShare, onAllowGuest, onRejectGuest, onKickPeer, vm.isHost, Modifier.weight(1f))
             }
         }
     }
@@ -1900,9 +1909,11 @@ private fun VoicePanel(
     onStopShare: () -> Unit,
     onAllowGuest: (String) -> Unit,
     onRejectGuest: (String) -> Unit,
+    onKickPeer: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val micOn = ui.participants.firstOrNull { it.isMe }?.micOn == true
+    val iAmHost = ui.participants.firstOrNull { it.isMe }?.isMaster == true && false
     Column(
         modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -2096,6 +2107,16 @@ private fun VoicePanel(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                        if (iAmHost && !p.isMe) {
+                            IconButton(onClick = { onKickPeer(p.id) }, modifier = Modifier.size(32.dp)) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.kick_member),
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                         Icon(
                             imageVector = if (p.micOn) Icons.Rounded.Mic else Icons.Rounded.MicOff,
