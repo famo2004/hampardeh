@@ -258,4 +258,5 @@
     <string name="subtitle_color_red">Merah</string>
     <string name="subtitle_color_blue">Biru</string>
     <string name="subtitle_color_purple">Ungu</string>
+    <string name="size_mb">%1$s MB</string>
 </resources>

@@ -184,7 +184,7 @@ private fun SnakeGame(prefs: android.content.SharedPreferences) {
 
     LaunchedEffect(running, gameOver) {
         while (running && !gameOver) {
-            delay((180 - minOf(score * 5, 80)).toLong().coerceAtLeast(90L))
+            delay((420 - minOf(score * 7, 210)).toLong().coerceAtLeast(210L))
             val cur = snake
             val d = nextDir
             dir = d
@@ -346,9 +346,12 @@ private fun SnakeGame(prefs: android.content.SharedPreferences) {
             style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.Center
         )
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             DpadButton(Icons.Rounded.KeyboardArrowUp) { setDir(0, -1) }
-            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 DpadButton(Icons.Rounded.KeyboardArrowLeft) { setDir(-1, 0) }
                 DpadButton(Icons.Rounded.KeyboardArrowDown) { setDir(0, 1) }
                 DpadButton(Icons.Rounded.KeyboardArrowRight) { setDir(1, 0) }
@@ -362,7 +365,7 @@ private fun DpadButton(icon: androidx.compose.ui.graphics.vector.ImageVector, on
     IconButton(
         onClick = onClick,
         modifier = Modifier
-            .size(52.dp)
+            .size(58.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.12f))
     ) {

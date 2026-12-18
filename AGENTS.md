@@ -130,3 +130,6 @@
 
 ## Clean release 1.0.0 (2026-12-18)
 - Repository reset to a clean first public release `v1.0.0` / `win-v1.0.0`: all old releases/tags/workflow runs/release-notes deleted; version numbers set to 1.0.0 in gradle.properties, desktop/package.json, desktop/main.js and web/app.js; README download box updated.
+
+## Revised 1.0.0 work (same version, no bump)
+- Snake slower + D-pad spacing; Android PiP (`MainActivity` callbacks + manifest supportsPictureInPicture); subtitle overlay drawn in Compose from `onCues` (rounded/no stroke, opacity only background); bottom CC removed; Android custom chat keyboard; smaller room controls; 24 kHz ADPCM voice; Web/Windows approval protocol + pending dialog + waiting screen; Web/Windows JPEG screen share + Android JPEG viewer; Windows NSIS installer + compression/electronLanguages; update manifest `version.json` (jsDelivr/raw fallback) used by Android/Windows/Web; repo description rewritten.

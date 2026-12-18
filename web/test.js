@@ -24,12 +24,12 @@ const { generateCode, normalizeCode, prettyCode, RoomCipher } = global.WMTWebRoo
   assert.ok(recs.length > 0);
   assert.deepStrictEqual(global.WMTWebAI.matchLikedIds('Inception, Friends'), [1, 45]);
   require('./voice.js');
-  const pcm = new Int16Array(640);
-  for (let i = 0; i < 640; i++) pcm[i] = Math.round(Math.sin(i / 8) * 12000);
+  const pcm = new Int16Array(960);
+  for (let i = 0; i < 960; i++) pcm[i] = Math.round(Math.sin(i / 8) * 12000);
   const adpcmEnc = global.WMTVoice.encodeAdpcm(pcm);
-  assert.strictEqual(adpcmEnc.length, 320);
-  const adpcmDec = global.WMTVoice.decodeAdpcm(adpcmEnc, 640);
-  assert.strictEqual(adpcmDec.length, 640);
+  assert.strictEqual(adpcmEnc.length, 480);
+  const adpcmDec = global.WMTVoice.decodeAdpcm(adpcmEnc, 960);
+  assert.strictEqual(adpcmDec.length, 960);
   assert.ok(Math.abs(adpcmDec[100] - pcm[100]) < 4000);
   console.log('web tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });

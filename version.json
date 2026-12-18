@@ -1,0 +1,16 @@
+{
+  "android": {
+    "version": "1.0.0",
+    "tag": "v1.0.0",
+    "url": "https://github.com/famo2004/wmt/releases/download/v1.0.0/WMT-v1.0.0-universal.apk",
+    "publishedAt": "2026-12-18"
+  },
+  "windows": {
+    "version": "1.0.0",
+    "tag": "win-v1.0.0",
+    "portableUrl": "https://github.com/famo2004/wmt/releases/download/win-v1.0.0/WMT-1.0.0-portable.exe",
+    "installerUrl": "https://github.com/famo2004/wmt/releases/download/win-v1.0.0/WMT-1.0.0-setup.exe",
+    "publishedAt": "2026-12-18"
+  },
+  "webUrl": "https://famo2004.github.io/wmt/"
+}

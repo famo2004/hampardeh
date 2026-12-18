@@ -258,4 +258,5 @@
     <string name="subtitle_color_red">אדום</string>
     <string name="subtitle_color_blue">כחול</string>
     <string name="subtitle_color_purple">סגול</string>
+    <string name="size_mb">%1$s MB</string>
 </resources>

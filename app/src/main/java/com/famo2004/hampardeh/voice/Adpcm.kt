@@ -2,8 +2,8 @@ package com.famo2004.hampardeh.voice
 
 /** IMA ADPCM mono 16-bit codec used for cross-platform low-latency voice (Android, Windows, Web). */
 object Adpcm {
-    const val SAMPLE_RATE = 16000
-    const val CHUNK_SAMPLES = 640 // 40 ms
+    const val SAMPLE_RATE = 24000
+    const val CHUNK_SAMPLES = 960 // 40 ms
     const val FRAME_US = 40_000L
 
     private val indexTable = intArrayOf(-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8)

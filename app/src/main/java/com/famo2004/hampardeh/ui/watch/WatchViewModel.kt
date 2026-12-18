@@ -2,6 +2,8 @@ package com.famo2004.hampardeh.ui.watch
 
 import android.app.Application
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -15,6 +17,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.common.text.CueGroup
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
@@ -139,7 +142,10 @@ data class WatchUiState(
     val subtitleBold: Boolean = false,
     val approved: Boolean = true,
     val joinRejected: Boolean = false,
-    val pendingGuests: List<PendingGuestUi> = emptyList()
+    val pendingGuests: List<PendingGuestUi> = emptyList(),
+    val cueText: String = "",
+    val jpegShare: Bitmap? = null,
+    val jpegSenderName: String? = null
 )
 
 class WatchViewModel(private val app: Application, val config: WatchConfig) {
@@ -256,6 +262,11 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
 
         override fun onTracksChanged(tracks: Tracks) {
             updateSubtitleTracks(tracks)
+        }
+
+        override fun onCues(cueGroup: CueGroup) {
+            val text = cueGroup.cues.mapNotNull { it.text?.toString()?.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
+            if (text != _ui.value.cueText) _ui.update { it.copy(cueText = text) }
         }
     }
 
@@ -622,6 +633,20 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                 }
             }
             "screen_stop" -> if (screenSenderId == from) stopIncomingScreen()
+            "jpeg_cfg" -> {
+                _ui.update { it.copy(jpegShare = null, jpegSenderName = p.name, screenShare = ScreenShareUi(from, p.name, 16, 9)) }
+                send(JSONObject().put("t", "screen_key").put("to", from))
+            }
+            "jpeg_frame" -> {
+                val data = decodeB64(json.optString("data"))
+                if (data != null) {
+                    val bmp = runCatching { BitmapFactory.decodeByteArray(data, 0, data.size) }.getOrNull()
+                    if (bmp != null) _ui.update { it.copy(jpegShare = bmp, jpegSenderName = p.name) }
+                }
+            }
+            "jpeg_stop" -> if (_ui.value.screenShare?.senderId == from || uiSenderJpeg(from)) {
+                _ui.update { it.copy(jpegShare = null, jpegSenderName = null, screenShare = null) }
+            }
             "screen_key" -> if (to == clientId && ScreenShareHub.sharing.value) {
                 ScreenShareHub.syncRequest?.invoke()
             }
@@ -631,11 +656,14 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         if (dirty) updateParticipantsUi()
     }
 
+    private fun uiSenderJpeg(id: String): Boolean = _ui.value.screenShare?.senderId == id && _ui.value.jpegShare != null
+
     private fun removePeer(id: String) {
         val removed = peers.remove(id) ?: return
         ChatNotifier.notifyMember(app, removed.name, false)
         voice?.onRemoteStop(id)
         if (screenSenderId == id) stopIncomingScreen()
+        if (_ui.value.screenShare?.senderId == id) _ui.update { it.copy(jpegShare = null, jpegSenderName = null, screenShare = null) }
         updateParticipantsUi()
     }
 
@@ -775,7 +803,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
             .build()
-        _ui.update { it.copy(subtitlesOff = true) }
+        _ui.update { it.copy(subtitlesOff = true, cueText = "") }
     }
 
     fun selectSubtitleTrack(groupIndex: Int) {

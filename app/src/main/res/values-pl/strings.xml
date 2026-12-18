@@ -258,4 +258,5 @@
     <string name="subtitle_color_red">Czerwony</string>
     <string name="subtitle_color_blue">Niebieski</string>
     <string name="subtitle_color_purple">Fioletowy</string>
+    <string name="size_mb">%1$s MB</string>
 </resources>

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, Notification, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Notification, clipboard, desktopCapturer } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -33,6 +33,12 @@ function createWindow() {
   try {
     win.webContents.session.setPermissionRequestHandler((_wc, permission, callback) => {
       callback(permission === 'media' || permission === 'notifications' || permission === 'audioCapture');
+    });
+    win.webContents.session.setDisplayMediaRequestHandler((_request, callback) => {
+      desktopCapturer.getSources({ types: ['screen', 'window'] }).then((sources) => {
+        if (sources && sources.length) callback({ video: sources[0] });
+        else callback({});
+      }).catch(() => callback({}));
     });
   } catch (_) {}
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -227,6 +233,24 @@ function httpsGetJson(url) {
 
 ipcMain.handle('app:checkUpdate', async () => {
   try {
+    // Fast, CDN-friendly manifest first (works where GitHub API is blocked/limited).
+    for (const vurl of ['https://cdn.jsdelivr.net/gh/famo2004/wmt@main/version.json', 'https://raw.githubusercontent.com/famo2004/wmt/main/version.json']) {
+      try {
+        const j = await httpsGetJson(vurl);
+        if (j && j.android && j.android.version) {
+          const a = j.android, w = j.windows || {};
+          const curWin = app.getVersion();
+          const updateAvailable = isNewerVersion(a.version, WMT_ANDROID_VERSION) || isNewerVersion(w.version || '0.0.0', curWin);
+          return {
+            updateAvailable,
+            androidVersion: a.version, androidTag: a.tag || ('v' + a.version), apkUrl: a.url || null,
+            windowsVersion: w.version || '0.0.0', windowsTag: w.tag || '', windowsUrl: w.installerUrl || w.portableUrl || null,
+            windowsPortableUrl: w.portableUrl || null, publishedAt: a.publishedAt || w.publishedAt || '',
+            webUrl: j.webUrl || 'https://famo2004.github.io/wmt/'
+          };
+        }
+      } catch (_) {}
+    }
     const releases = await httpsGetJson('https://api.github.com/repos/famo2004/wmt/releases?per_page=30');
     let androidVer = '0.0.0', androidTag = '', apkUrl = null;
     let winVer = '0.0.0', winTag = '', winUrl = null, publishedAt = '';

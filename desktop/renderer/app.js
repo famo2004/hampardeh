@@ -55,7 +55,16 @@
     homeTab: 'watch',
     micLocal: false,
     voiceSeq: 0,
-    voice: null
+    voice: null,
+    approved: false,
+    joinHostId: '',
+    joinRejected: false,
+    pendingGuests: {},
+    sharing: false,
+    shareStream: null,
+    shareTimer: null,
+    shareVideo: null,
+    remoteShareFrom: ''
   };
   localStorage.setItem('wmt_client_id', state.clientId);
 
@@ -313,7 +322,7 @@
     if (b) { b.textContent = state.micLocal ? '🎙️' : '🎤'; b.classList.toggle('on', state.micLocal); }
   }
   function buildHello() {
-    return { t: 'hello', from: state.clientId, name: state.name || 'کاربر', role: state.isHost ? 'host' : 'guest', mic: state.micLocal, typing: state.typingLocal };
+    return { t: 'hello', from: state.clientId, name: state.name || 'کاربر', role: state.isHost ? 'host' : 'guest', mic: state.micLocal, typing: state.typingLocal, pending: !state.approved };
   }
   function sendPresence() { send({ t: 'presence', mic: state.micLocal, typing: state.typingLocal }); }
   function masterId() {
@@ -374,6 +383,65 @@
     sendPresence();
   }
 
+  function renderPending() {
+    const box = $('pending-list');
+    if (!box) return;
+    const ids = Object.keys(state.pendingGuests || {});
+    if (!ids.length) { showModal('pending-dialog', false); return; }
+    box.innerHTML = '';
+    $('pending-title').textContent = 'درخواست‌های ورود (' + ids.length + ')';
+    for (const id of ids) {
+      const g = state.pendingGuests[id];
+      const row = document.createElement('div');
+      row.className = 'pending-row';
+      const nm = document.createElement('div');
+      nm.className = 'pending-name';
+      nm.textContent = g.name || 'کاربر';
+      const allow = document.createElement('button');
+      allow.className = 'btn primary small';
+      allow.textContent = 'اجازه بده';
+      allow.addEventListener('click', () => approveGuest(id));
+      const rej = document.createElement('button');
+      rej.className = 'btn outline small';
+      rej.textContent = 'رد کن';
+      rej.addEventListener('click', () => rejectGuest(id));
+      row.appendChild(nm); row.appendChild(allow); row.appendChild(rej);
+      box.appendChild(row);
+    }
+    showModal('pending-dialog', true);
+  }
+  function approveGuest(id) {
+    const g = state.pendingGuests[id];
+    if (!g) return;
+    delete state.pendingGuests[id];
+    if (state.peers.size >= 7) {
+      send({ t: 'join_reject', to: id, name: state.name || 'کاربر' });
+      renderPending();
+      return;
+    }
+    state.peers.set(id, { id, name: g.name || 'کاربر', lastSeen: Date.now(), micOn: false, typing: false, typingUntil: 0 });
+    send({ t: 'join_ok', to: id, name: state.name || 'کاربر', role: 'host' });
+    sendStateTo(id);
+    renderPending();
+    renderPeople();
+    updateStatusUi();
+  }
+  function rejectGuest(id) {
+    delete state.pendingGuests[id];
+    send({ t: 'join_reject', to: id, name: state.name || 'کاربر' });
+    renderPending();
+  }
+  function updateWaitingUi() {
+    const ov = $('waiting-overlay');
+    if (!ov) return;
+    const show = !state.isHost && !state.approved;
+    ov.classList.toggle('hidden', !show);
+    if (show) {
+      $('waiting-code').textContent = typeof prettyCode === 'function' ? prettyCode(state.roomCode) : (typeof R !== 'undefined' ? R.prettyCode(state.roomCode) : state.roomCode);
+      $('waiting-title').textContent = state.joinRejected ? 'درخواست شما رد شد' : 'در انتظار تایید میزبان';
+      $('waiting-text').textContent = state.joinRejected ? 'میزبان اجازه‌ی ورود نداد. می‌توانید خارج شوید.' : 'لطفاً منتظر بمانید تا میزبان ورود شما را تایید کند...';
+    }
+  }
   function handleStatus(st) {
     if (state.screen !== 'room') return;
     if (st.phase === 'ready') {
@@ -398,9 +466,33 @@
     if (to && to !== state.clientId) return;
     if (state.blocked.has(from)) return;
     const now = Date.now();
-    let peer = state.peers.get(from);
     const msgName = String(msg.name || '').trim();
+    if (type === 'join_pending') { if (!state.isHost && !state.joinHostId) state.joinHostId = from; return; }
+    if (type === 'join_ok') {
+      if (state.isHost) return;
+      if (state.joinHostId && state.joinHostId !== from && !state.peers.has(from)) return;
+      state.joinHostId = from;
+      if (!state.approved) {
+        state.approved = true; state.joinRejected = false;
+        if (!state.peers.has(from)) state.peers.set(from, { id: from, name: msgName || 'میزبان', lastSeen: Date.now(), micOn: false, typing: false, typingUntil: 0 });
+        send(buildHello());
+        updateWaitingUi(); renderPeople(); updateStatusUi();
+      }
+      return;
+    }
+    if (type === 'join_reject') { if (!state.isHost) { state.joinRejected = true; state.approved = false; updateWaitingUi(); } return; }
+    if (!state.isHost && !state.approved) return;
+    let peer = state.peers.get(from);
     if (!peer) {
+      if (state.isHost) {
+        const pend = state.pendingGuests[from];
+        if (!pend) {
+          state.pendingGuests[from] = { id: from, name: msgName || 'کاربر', lastSeen: now };
+          send({ t: 'join_pending', to: from, name: state.name || 'کاربر', role: 'host' });
+          renderPending();
+        } else { pend.lastSeen = now; if (msgName) pend.name = msgName; }
+        return;
+      }
       if (state.peers.size >= 7) {
         if (!to) send({ t: 'full', to: from });
         return;
@@ -449,6 +541,9 @@
         break;
       }
       case 'full': if (to === state.clientId) showModal('room-full', true); break;
+      case 'jpeg_cfg': showRemoteShare(from); break;
+      case 'jpeg_frame': showRemoteShare(from, String(msg.data || '')); break;
+      case 'jpeg_stop': hideRemoteShare(from); break;
       case 'voice_frame': if (state.voice) state.voice.onRemoteFrame(from, String(msg.data || '')); break;
       case 'voice_stop': if (state.voice) state.voice.onRemoteStop(from); break;
       case 'bye': removePeer(from); break;
@@ -473,6 +568,11 @@
       if (now - p.lastSeen > 9000) { state.peers.delete(id); changed = true; continue; }
       if (p.typing && p.typingUntil && now > p.typingUntil) { p.typing = false; p.typingUntil = 0; changed = true; }
     }
+    if (state.isHost && state.pendingGuests) {
+      let pchanged = false;
+      for (const id of Object.keys(state.pendingGuests)) { if (now - state.pendingGuests[id].lastSeen > 120000) { delete state.pendingGuests[id]; pchanged = true; } }
+      if (pchanged) renderPending();
+    }
     if (changed) { renderPeople(); renderTyping(); updateStatusUi(); }
     if (isMaster() && state.loaded && state.peers.size > 0 && now - state.lastTickAt >= 1000) {
       state.lastTickAt = now;
@@ -492,6 +592,11 @@
     state.conn = 'connecting';
     state.transportReady = false;
     state.everReady = false;
+    state.approved = isHost;
+    state.joinHostId = '';
+    state.joinRejected = false;
+    state.pendingGuests = {};
+    showModal('pending-dialog', false);
     state.peers.clear();
     state.blocked.clear();
     state.messages = [];
@@ -519,6 +624,8 @@
       ? 'هر دو فیلم را دارید: هر دستگاه نسخه‌ی محلی خودش را پخش می‌کند و فقط کنترل و چت از اینترنت رد می‌شود.'
       : 'کد اتاق را برای بقیه بفرست تا وارد شوند.';
     $('btn-close-room').classList.toggle('hidden', !isHost);
+    stopShare();
+    hideRemoteShare();
     state.micLocal = false;
     try { state.voice?.stop(); } catch (_) {}
     ensureVoice().ensurePlayback();
@@ -531,6 +638,8 @@
     updateStatusUi();
     updateControls();
     resetControlsTimer();
+    renderPending();
+    updateWaitingUi();
   }
   function rememberRoom(code, isHost, bothLocal) {
     try {
@@ -591,6 +700,8 @@
     try { send({ t: 'bye' }); } catch (_) {}
     wmt.room.disconnect();
     state.transportReady = false;
+    stopShare();
+    hideRemoteShare();
     state.micLocal = false;
     try { state.voice?.stop(); } catch (_) {}
     updateMicButton();
@@ -598,6 +709,9 @@
     state.conn = 'disconnected';
     state.drawerOpen = false;
     destroyVideo();
+    state.approved = true;
+    updateWaitingUi();
+    showModal('pending-dialog', false);
     showScreen('home');
     refreshLibrary();
   }
@@ -691,7 +805,31 @@
     $('time-dur').textContent = fmtTime(dur);
     if (!sliderDragging) $('seek-slider').value = dur > 0 ? String(Math.round(cur / dur * 1000)) : '0';
   }
-  setInterval(updateTimes, 250);
+  function updateSubtitleOverlay() {
+    const el = $('subtitle-overlay');
+    if (!el) return;
+    if (state.subtitlesOff) { el.classList.add('hidden'); el.textContent = ''; return; }
+    const texts = [];
+    try {
+      const tracks = video.textTracks;
+      if (tracks) {
+        for (let i = 0; i < tracks.length; i++) {
+          const t = tracks[i];
+          if (t.kind !== 'subtitles' && t.kind !== 'captions') continue;
+          if (t.mode !== 'showing' || !t.activeCues) continue;
+          for (let j = 0; j < t.activeCues.length; j++) {
+            const c = t.activeCues[j];
+            const txt = String(c.text || '').replace(/<[^>]+>/g, '').trim();
+            if (txt) texts.push(txt);
+          }
+        }
+      }
+    } catch (_) {}
+    const merged = Array.from(new Set(texts)).join('\n').trim();
+    if (merged) { el.textContent = merged; el.classList.remove('hidden'); }
+    else { el.classList.add('hidden'); el.textContent = ''; }
+  }
+  setInterval(() => { updateTimes(); updateSubtitleOverlay(); }, 200);
   function showControls() {
     state.controlsVisible = true;
     $('controls-layer').classList.remove('dim');
@@ -1089,6 +1227,81 @@
   $('support-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendSupport(); });
 
   $('btn-leave').addEventListener('click', leaveRoom);
+  if ($('btn-share')) $('btn-share').addEventListener('click', () => { if (state.sharing) stopShare(); else startShare(); });
+    // Screen sharing (JPEG frames over the room protocol; works between Web and Windows, viewable on Android)
+  function updateShareButton() {
+    const b = $('btn-share');
+    if (b) { b.textContent = state.sharing ? '⏹️' : '🖥️'; b.classList.toggle('on', !!state.sharing); }
+  }
+  async function startShare() {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { toast('اشتراک صفحه در این دستگاه پشتیبانی نمی‌شود'); return; }
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      state.shareStream = stream;
+      state.sharing = true;
+      const v = document.createElement('video');
+      v.muted = true;
+      v.srcObject = stream;
+      await v.play().catch(() => {});
+      state.shareVideo = v;
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      send({ t: 'jpeg_cfg' });
+      state.shareTimer = setInterval(() => {
+        if (!state.sharing) return;
+        const vw = v.videoWidth, vh = v.videoHeight;
+        if (!vw || !vh) return;
+        const W = 480, H = Math.max(1, Math.round(vh * W / vw));
+        if (canvas.width !== W) canvas.width = W;
+        if (canvas.height !== H) canvas.height = H;
+        try { ctx.drawImage(v, 0, 0, W, H); } catch (_) { return; }
+        const data = canvas.toDataURL('image/jpeg', 0.55).split(',')[1];
+        if (data) send({ t: 'jpeg_frame', data });
+      }, 600);
+      const track = stream.getVideoTracks()[0];
+      if (track) track.addEventListener('ended', stopShare);
+      updateShareButton();
+      toast('اشتراک صفحه شروع شد');
+    } catch (e) {
+      toast('اشتراک صفحه شروع نشد');
+      stopShare();
+    }
+  }
+  function stopShare() {
+    const was = state.sharing || state.shareStream;
+    state.sharing = false;
+    if (state.shareTimer) { clearInterval(state.shareTimer); state.shareTimer = null; }
+    try { if (state.shareStream) state.shareStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+    state.shareStream = null;
+    state.shareVideo = null;
+    if (was) { try { send({ t: 'jpeg_stop' }); } catch (_) {} }
+    updateShareButton();
+  }
+  function showRemoteShare(from, b64) {
+    state.remoteShareFrom = from;
+    const el = $('remote-share');
+    if (!el) return;
+    el.classList.remove('hidden');
+    if (b64) {
+      const img = $('remote-share-img');
+      if (img) img.src = 'data:image/jpeg;base64,' + b64;
+    }
+    const peer = state.peers.get(from);
+    const label = $('remote-share-label');
+    if (label) label.textContent = (peer && peer.name ? peer.name : 'کاربر') + ' در حال اشتراک صفحه است';
+  }
+  function hideRemoteShare(from) {
+    if (from && state.remoteShareFrom && state.remoteShareFrom !== from) return;
+    state.remoteShareFrom = '';
+    const el = $('remote-share');
+    if (el) el.classList.add('hidden');
+    const img = $('remote-share-img');
+    if (img) img.removeAttribute('src');
+  }
+
+  updateShareButton();
+  if ($('waiting-leave')) $('waiting-leave').addEventListener('click', leaveRoom);
+  if ($('pending-close')) $('pending-close').addEventListener('click', () => showModal('pending-dialog', false));
   if ($('btn-mic')) $('btn-mic').addEventListener('click', () => setMic(!state.micLocal));
   $('btn-close-room').addEventListener('click', () => {
     if (!state.isHost) return;

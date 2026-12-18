@@ -11,6 +11,9 @@ import android.content.pm.PackageManager
 import android.graphics.SurfaceTexture
 import android.media.AudioManager
 import android.media.projection.MediaProjectionManager
+import android.app.PictureInPictureParams
+import android.os.Build
+import android.util.Rational
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.os.SystemClock
@@ -136,6 +139,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -203,6 +207,31 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
         onDispose { vm.close() }
     }
     val ui by vm.ui.collectAsStateWithLifecycle()
+    var inPip by remember { mutableStateOf(false) }
+    DisposableEffect(activity) {
+        val act = activity
+        if (act != null) {
+            act.onPipChanged = { inPip = it }
+            act.onUserLeave = {
+                runCatching {
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        val params = PictureInPictureParams.Builder()
+                            .setAspectRatio(Rational(16, 9))
+                            .setAutoEnterEnabled(true)
+                            .build()
+                        act.setPictureInPictureParams(params)
+                    }
+                    act.enterPictureInPictureMode()
+                }.isSuccess
+            }
+        }
+        onDispose {
+            if (act != null) {
+                act.onUserLeave = null
+                act.onPipChanged = null
+            }
+        }
+    }
     if (!vm.isHost && !ui.approved) {
         BackHandler { onLeave() }
         WaitingApprovalScreen(ui = ui, config = vm.config, onLeave = onLeave)
@@ -228,6 +257,12 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
     var pendingDismissed by remember { mutableStateOf(false) }
     var hud by remember { mutableStateOf<GestureHud?>(null) }
     var brightnessValue by remember { mutableFloatStateOf(-1f) }
+    LaunchedEffect(inPip) {
+        if (inPip) {
+            drawerOpen = false
+            controlsVisible = false
+        }
+    }
 
     fun toast(text: String) {
         Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
@@ -336,7 +371,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
             }
         }
     }
-    BackHandler {
+    BackHandler(enabled = !inPip) {
         if (drawerOpen) drawerOpen = false else onLeave()
     }
     LaunchedEffect(ui.roomClosed) {
@@ -420,7 +455,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val fullW = maxWidth
-        val sideDrawerW = if (fullW < 600.dp) fullW * 0.62f else minOf(340.dp, fullW * 0.38f)
+        val sideDrawerW = if (fullW < 600.dp) fullW * 0.72f else minOf(360.dp, fullW * 0.40f)
         val contentW by animateDpAsState(
             targetValue = if (drawerOpen) fullW - sideDrawerW else fullW,
             label = "filmWidth"
@@ -435,6 +470,26 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
         // 1. Main content
         val activeShare = ui.screenShare
         when {
+            activeShare != null && ui.jpegShare != null -> Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                Image(
+                    bitmap = ui.jpegShare!!.asImageBitmap(),
+                    contentDescription = stringResource(R.string.share_screen),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Surface(
+                    color = Color.Black.copy(alpha = 0.65f),
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 62.dp)
+                ) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.ScreenShare, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.share_screen_active_by, activeShare.senderName), style = MaterialTheme.typography.labelMedium, color = Color.White)
+                    }
+                }
+            }
             activeShare != null -> RemoteScreenLayer(vm, activeShare, Modifier.fillMaxSize())
             ui.hasSource -> AndroidView(
                 factory = { ctx ->
@@ -446,30 +501,9 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                     }
                 },
                 update = { pv ->
+                    // Subtitle text is drawn by our own rounded, stroke-free Compose overlay (using onCues).
                     val sv = pv.subtitleView
-                    if (sv != null) {
-                        val baseBg = ui.subtitleBgArgb
-                        val baseAlpha = android.graphics.Color.alpha(baseBg)
-                        val finalAlpha = ((baseAlpha / 255f) * ui.subtitleOpacity * 255f).toInt().coerceIn(0, 255)
-                        val bgColor = android.graphics.Color.argb(
-                            finalAlpha,
-                            android.graphics.Color.red(baseBg),
-                            android.graphics.Color.green(baseBg),
-                            android.graphics.Color.blue(baseBg)
-                        )
-                        val tf = if (ui.subtitleBold) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
-                        sv.setStyle(
-                            CaptionStyleCompat(
-                                bgColor,
-                                ui.subtitleTextArgb,
-                                android.graphics.Color.TRANSPARENT,
-                                CaptionStyleCompat.EDGE_TYPE_OUTLINE,
-                                android.graphics.Color.BLACK,
-                                tf
-                            )
-                        )
-                        sv.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, ui.subtitleSizeSp)
-                    }
+                    if (sv != null) sv.visibility = android.view.View.GONE
                 },
                 modifier = Modifier.fillMaxSize()
             )
@@ -512,7 +546,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
         }
 
         // 3. Gesture layer over the film
-        if (ui.hasSource && activeShare == null) {
+        if (!inPip && ui.hasSource && activeShare == null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -542,9 +576,45 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
             )
         }
 
+        // 3b. Custom subtitle overlay: rounded corners, no stroke, opacity only on background.
+        if (!inPip && ui.hasSource && activeShare == null && ui.cueText.isNotBlank() && !ui.subtitlesOff) {
+            val baseBg = ui.subtitleBgArgb
+            val baseAlpha = android.graphics.Color.alpha(baseBg)
+            val finalAlpha = ((baseAlpha / 255f) * ui.subtitleOpacity * 255f).toInt().coerceIn(0, 255)
+            val bgColor = android.graphics.Color.argb(
+                finalAlpha,
+                android.graphics.Color.red(baseBg),
+                android.graphics.Color.green(baseBg),
+                android.graphics.Color.blue(baseBg)
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp)
+                    .padding(bottom = 86.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(bgColor)
+                ) {
+                    Text(
+                        text = ui.cueText,
+                        color = Color(ui.subtitleTextArgb),
+                        fontSize = ui.subtitleSizeSp.sp,
+                        fontWeight = if (ui.subtitleBold) FontWeight.Bold else FontWeight.Normal,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+
         // 4. Top overlay
         AnimatedVisibility(
-            visible = controlsVisible || !ui.isPlaying || drawerOpen || activeShare != null,
+            visible = !inPip && (controlsVisible || !ui.isPlaying || drawerOpen || activeShare != null),
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.TopCenter)
@@ -573,7 +643,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
 
         // 5. Bottom playback controls
         AnimatedVisibility(
-            visible = (controlsVisible || !ui.isPlaying || drawerOpen) && ui.hasSource && activeShare == null,
+            visible = !inPip && (controlsVisible || !ui.isPlaying || drawerOpen) && ui.hasSource && activeShare == null,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter)
@@ -584,13 +654,12 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                 onSeek = vm::seekToPosition,
                 onSkip = vm::skipBy,
                 onJumpTime = { showTimeDialog = true },
-                onOpenSubtitles = { showSubtitleDialog = true },
                 onRotate = rotateScreen
             )
         }
 
         // 6. Gesture HUD
-        hud?.let {
+        if (!inPip) hud?.let {
             GestureHudView(it, Modifier.align(Alignment.Center))
         }
 
@@ -598,7 +667,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
 
         // 6b. Prominent typing banner at the top (visible even when controls/chat are closed)
         AnimatedVisibility(
-            visible = ui.typingNames.isNotEmpty(),
+            visible = !inPip && ui.typingNames.isNotEmpty(),
             enter = fadeIn() + slideInVertically(initialOffsetY = { -it }),
             exit = fadeOut() + slideOutVertically(targetOffsetY = { -it }),
             modifier = Modifier
@@ -631,7 +700,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
 
         // 7. Right-side side panel that shrinks the film instead of covering it
         AnimatedVisibility(
-            visible = drawerOpen,
+            visible = drawerOpen && !inPip,
             enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
             exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut(),
             modifier = Modifier
@@ -1023,14 +1092,15 @@ private fun TopOverlay(
                 )
             )
             .statusBarsPadding()
-            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .padding(horizontal = 2.dp, vertical = 2.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.WATCH_BACK)) {
+            IconButton(onClick = onBack, modifier = Modifier.size(40.dp).testTag(TestTags.WATCH_BACK)) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.watch_leave),
-                    tint = Color.White
+                    tint = Color.White,
+                    modifier = Modifier.size(21.dp)
                 )
             }
             if (online) {
@@ -1039,7 +1109,7 @@ private fun TopOverlay(
                         .clip(RoundedCornerShape(14.dp))
                         .background(Color.White.copy(alpha = 0.14f))
                         .clickable(onClick = onCopyCode)
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -1052,9 +1122,9 @@ private fun TopOverlay(
                     Text(
                         text = RoomCodes.pretty(vm.config.roomCode),
                         color = Color.White,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp
+                        letterSpacing = 0.4.sp
                     )
                 }
             } else {
@@ -1074,21 +1144,21 @@ private fun TopOverlay(
                     .background(Color.White.copy(alpha = 0.14f))
                     .clickable(onClick = onOpenVoice)
                     .testTag(TestTags.OPEN_VOICE)
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.People, contentDescription = stringResource(R.string.watch_people_label), tint = Color.White, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Rounded.People, contentDescription = stringResource(R.string.watch_people_label), tint = Color.White, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(3.dp))
                 Text(
                     text = "\u202A$count/8\u202C",
                     color = Color.White,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold
                 )
             }
             Box {
-                IconButton(onClick = onOpenChat, modifier = Modifier.testTag(TestTags.OPEN_CHAT)) {
-                    Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = stringResource(R.string.watch_chat_title), tint = Color.White)
+                IconButton(onClick = onOpenChat, modifier = Modifier.size(40.dp).testTag(TestTags.OPEN_CHAT)) {
+                    Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = stringResource(R.string.watch_chat_title), tint = Color.White, modifier = Modifier.size(21.dp))
                 }
                 if (ui.unreadCount > 0) {
                     Box(
@@ -1110,16 +1180,17 @@ private fun TopOverlay(
                 }
             }
             val myMicOn = ui.participants.firstOrNull { it.isMe }?.micOn == true
-            IconButton(onClick = onToggleMic, modifier = Modifier.testTag(TestTags.MIC_QUICK)) {
+            IconButton(onClick = onToggleMic, modifier = Modifier.size(40.dp).testTag(TestTags.MIC_QUICK)) {
                 Icon(
                     imageVector = if (myMicOn) Icons.Rounded.Mic else Icons.Rounded.MicOff,
                     contentDescription = stringResource(if (myMicOn) R.string.voice_mic_off else R.string.voice_mic_on),
-                    tint = if (myMicOn) Color(0xFFFCA5A5) else Color.White
+                    tint = if (myMicOn) Color(0xFFFCA5A5) else Color.White,
+                    modifier = Modifier.size(21.dp)
                 )
             }
             Box {
-                IconButton(onClick = { onMoreExpandedChange(true) }, modifier = Modifier.testTag(TestTags.MORE_MENU)) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.watch_more), tint = Color.White)
+                IconButton(onClick = { onMoreExpandedChange(true) }, modifier = Modifier.size(40.dp).testTag(TestTags.MORE_MENU)) {
+                    Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.watch_more), tint = Color.White, modifier = Modifier.size(21.dp))
                 }
                 DropdownMenu(expanded = moreExpanded, onDismissRequest = { onMoreExpandedChange(false) }) {
                     DropdownMenuItem(
@@ -1275,7 +1346,6 @@ private fun BottomControls(
     onSeek: (Long) -> Unit,
     onSkip: (Long) -> Unit,
     onJumpTime: () -> Unit,
-    onOpenSubtitles: () -> Unit,
     onRotate: () -> Unit
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
@@ -1323,18 +1393,18 @@ private fun BottomControls(
                 color = Color.White.copy(alpha = 0.82f)
             )
         }
-        Box(Modifier.fillMaxWidth().height(64.dp)) {
+        Box(Modifier.fillMaxWidth().height(54.dp)) {
             Row(
                 modifier = Modifier.align(Alignment.Center),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(26.dp)
+                horizontalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                IconButton(onClick = { onSkip(-10_000L) }, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Rounded.Replay10, contentDescription = stringResource(R.string.watch_back_10), tint = Color.White, modifier = Modifier.size(30.dp))
+                IconButton(onClick = { onSkip(-10_000L) }, modifier = Modifier.size(38.dp)) {
+                    Icon(Icons.Rounded.Replay10, contentDescription = stringResource(R.string.watch_back_10), tint = Color.White, modifier = Modifier.size(24.dp))
                 }
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(brandGradient())
                         .clickable(role = Role.Button, onClick = onToggle)
@@ -1342,29 +1412,26 @@ private fun BottomControls(
                     contentAlignment = Alignment.Center
                 ) {
                     if (ui.isBuffering && ui.isPlaying) {
-                        CircularProgressIndicator(modifier = Modifier.size(26.dp), color = Color.White, strokeWidth = 3.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(22.dp), color = Color.White, strokeWidth = 3.dp)
                     } else {
                         Icon(
                             imageVector = if (ui.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = stringResource(if (ui.isPlaying) R.string.watch_pause else R.string.watch_play),
                             tint = Color.White,
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(28.dp)
                         )
                     }
                 }
-                IconButton(onClick = { onSkip(10_000L) }, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Rounded.Forward10, contentDescription = stringResource(R.string.watch_forward_10), tint = Color.White, modifier = Modifier.size(30.dp))
+                IconButton(onClick = { onSkip(10_000L) }, modifier = Modifier.size(38.dp)) {
+                    Icon(Icons.Rounded.Forward10, contentDescription = stringResource(R.string.watch_forward_10), tint = Color.White, modifier = Modifier.size(24.dp))
                 }
             }
             Row(modifier = Modifier.align(Alignment.CenterEnd)) {
-                IconButton(onClick = onOpenSubtitles, modifier = Modifier.size(48.dp).testTag(TestTags.OPEN_SUBTITLES)) {
-                    Icon(Icons.Rounded.Subtitles, contentDescription = stringResource(R.string.subtitle_title), tint = Color.White, modifier = Modifier.size(24.dp))
+                IconButton(onClick = onJumpTime, modifier = Modifier.size(40.dp).testTag(TestTags.OPEN_TIME_JUMP)) {
+                    Icon(Icons.Rounded.Timer, contentDescription = stringResource(R.string.time_jump_title), tint = Color.White, modifier = Modifier.size(20.dp))
                 }
-                IconButton(onClick = onJumpTime, modifier = Modifier.size(48.dp).testTag(TestTags.OPEN_TIME_JUMP)) {
-                    Icon(Icons.Rounded.Timer, contentDescription = stringResource(R.string.time_jump_title), tint = Color.White, modifier = Modifier.size(24.dp))
-                }
-                IconButton(onClick = onRotate, modifier = Modifier.size(48.dp).testTag(TestTags.TOGGLE_ORIENTATION)) {
-                    Icon(Icons.Rounded.ScreenRotation, contentDescription = stringResource(R.string.rotate_screen), tint = Color.White, modifier = Modifier.size(24.dp))
+                IconButton(onClick = onRotate, modifier = Modifier.size(40.dp).testTag(TestTags.TOGGLE_ORIENTATION)) {
+                    Icon(Icons.Rounded.ScreenRotation, contentDescription = stringResource(R.string.rotate_screen), tint = Color.White, modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -1465,15 +1532,15 @@ private fun DrawerPanel(
         shape = RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp),
         shadowElevation = 18.dp
     ) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 2.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 0.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.drawer_title),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
@@ -1489,7 +1556,7 @@ private fun DrawerPanel(
                 }
             }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 DrawerTab(
@@ -1539,7 +1606,7 @@ private fun DrawerTab(
     val fg = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = modifier
-            .height(42.dp)
+            .height(36.dp)
             .clip(shape)
             .background(bg)
             .clickable(role = Role.Tab, onClick = onClick)
@@ -1548,7 +1615,7 @@ private fun DrawerTab(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
         Text(
             text = text,
@@ -1584,6 +1651,10 @@ private fun ChatPanel(
     modifier: Modifier = Modifier
 ) {
     var draft by remember { mutableStateOf("") }
+    var keyboardVisible by remember { mutableStateOf(true) }
+    var isPersian by remember {
+        mutableStateOf(androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "fa")
+    }
     val listState = rememberLazyListState()
     LaunchedEffect(ui.messages.size) {
         if (ui.messages.isNotEmpty()) {
@@ -1645,23 +1716,29 @@ private fun ChatPanel(
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.Bottom
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedTextField(
-                value = draft,
-                onValueChange = { if (it.length <= 2000) draft = it },
-                placeholder = { Text(stringResource(R.string.watch_chat_hint)) },
-                modifier = Modifier.weight(1f),
-                maxLines = 4,
-                shape = RoundedCornerShape(20.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { sendDraft() })
-            )
-            Spacer(Modifier.width(8.dp))
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { keyboardVisible = !keyboardVisible }
+            ) {
+                Text(
+                    text = draft.ifBlank { stringResource(R.string.watch_chat_hint) },
+                    color = if (draft.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                )
+            }
+            Spacer(Modifier.width(6.dp))
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
                     .background(
                         if (draft.isNotBlank()) brandGradient()
@@ -1673,9 +1750,99 @@ private fun ChatPanel(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.Send,
                     contentDescription = stringResource(R.string.watch_send),
-                    tint = Color.White
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
                 )
             }
+        }
+        if (keyboardVisible) {
+            ChatKeyboard(
+                persian = isPersian,
+                onLangToggle = { isPersian = !isPersian },
+                onKey = { ch -> if (draft.length < 2000) draft += ch },
+                onBackspace = { if (draft.isNotEmpty()) draft = draft.dropLast(1) },
+                onSend = sendDraft,
+                onHide = { keyboardVisible = false }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChatKeyboard(
+    persian: Boolean,
+    onLangToggle: () -> Unit,
+    onKey: (String) -> Unit,
+    onBackspace: () -> Unit,
+    onSend: () -> Unit,
+    onHide: () -> Unit
+) {
+    val faRows = listOf(
+        listOf("ض","ص","ث","ق","ف","غ","ع","ه"),
+        listOf("خ","ح","ج","چ","ش","س","ی","ب"),
+        listOf("ل","ا","ت","ن","م","ک","گ","و"),
+        listOf("ژ","ظ","ط","ز","ر","ذ","د","پ")
+    )
+    val enRows = listOf(
+        listOf("q","w","e","r","t","y","u","i"),
+        listOf("a","s","d","f","g","h","j","k"),
+        listOf("z","x","c","v","b","n","m","p"),
+        listOf("1","2","3","4","5","6","7","8")
+    )
+    val rows = if (persian) faRows else enRows
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            rows.forEach { row ->
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    row.forEach { ch ->
+                        Surface(
+                            shape = RoundedCornerShape(7.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(32.dp)
+                                .clickable { onKey(ch) }
+                        ) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = ch,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                KeyChip(if (persian) "EN" else "فا", Modifier.weight(1f), onLangToggle)
+                KeyChip("،", Modifier.weight(0.7f)) { onKey("،") }
+                KeyChip("؟", Modifier.weight(0.7f)) { onKey("؟") }
+                KeyChip("⎵", Modifier.weight(2.2f)) { onKey(" ") }
+                KeyChip("⌫", Modifier.weight(1f), onBackspace)
+                KeyChip("ارسال", Modifier.weight(1.4f), onSend)
+                KeyChip("⌨", Modifier.weight(0.8f), onHide)
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeyChip(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(7.dp),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+        modifier = modifier.height(32.dp).clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -1708,9 +1875,9 @@ private fun ChatBubble(msg: ChatMessage) {
                 modifier = Modifier.padding(start = 6.dp, bottom = 2.dp)
             )
         }
-        Surface(color = bubbleColor, shape = RoundedCornerShape(18.dp), modifier = Modifier.widthIn(max = 290.dp)) {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                Text(text = msg.text, color = textColor, style = MaterialTheme.typography.bodyMedium)
+        Surface(color = bubbleColor, shape = RoundedCornerShape(16.dp), modifier = Modifier.widthIn(max = 240.dp)) {
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                Text(text = msg.text, color = textColor, style = MaterialTheme.typography.bodySmall)
                 Text(
                     text = "\u202A$time\u202C",
                     color = textColor.copy(alpha = 0.65f),
@@ -2196,6 +2363,7 @@ private fun SourceDialog(
     onDeleteLibrary: (LibraryFilm) -> Unit,
     onUpload: () -> Unit
 ) {
+    val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = MaterialTheme.shapes.large,
@@ -2261,7 +2429,7 @@ private fun SourceDialog(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = formatSize(film.size),
+                                    text = formatSize(context, film.size),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -2428,7 +2596,7 @@ private fun SubtitleDialog(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = stringResource(R.string.subtitle_size) + "  " + ui.subtitleSizeSp.toInt() + "sp",
+                    text = stringResource(R.string.subtitle_size) + "  " + ui.subtitleSizeSp.toInt(),
                     style = MaterialTheme.typography.labelMedium
                 )
                 Slider(
@@ -2651,8 +2819,8 @@ private fun UploadDialog(
     )
 }
 
-private fun formatSize(bytes: Long): String =
-    if (bytes <= 0) "" else String.format(java.util.Locale.US, "%.1f MB", bytes / 1048576.0)
+private fun formatSize(context: Context, bytes: Long): String =
+    if (bytes <= 0) "" else context.getString(R.string.size_mb, String.format(java.util.Locale.US, "%.1f", bytes / 1048576.0))
 
 private fun queryDisplayName(context: Context, uri: Uri): String? {
     var name: String? = null

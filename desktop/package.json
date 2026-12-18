@@ -37,13 +37,28 @@
     ],
     "win": {
       "target": [
-        "portable"
+        "portable",
+        "nsis"
       ],
-      "artifactName": "WMT-${version}-portable.${ext}",
       "icon": "assets/icon.ico"
     },
     "portable": {
-      "artifactName": "WMT-${version}-portable.exe"
+      "artifactName": "WMT-${version}-portable.${ext}"
+    },
+    "compression": "maximum",
+    "electronLanguages": [
+      "en",
+      "fa"
+    ],
+    "npmRebuild": false,
+    "nsis": {
+      "artifactName": "WMT-${version}-setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "WMT"
     }
   }
 }

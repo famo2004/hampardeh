@@ -1,8 +1,8 @@
 // Cross-platform voice: 16 kHz mono IMA ADPCM over the room protocol (compatible with Android/Windows).
 (function (global) {
   'use strict';
-  const SAMPLE_RATE = 16000;
-  const CHUNK_SAMPLES = 640; // 40 ms
+  const SAMPLE_RATE = 24000;
+  const CHUNK_SAMPLES = 960; // 40 ms
   const indexTable = [-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8];
   const stepTable = [
     7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31,

@@ -258,4 +258,5 @@
     <string name="subtitle_color_red">লাল</string>
     <string name="subtitle_color_blue">নীল</string>
     <string name="subtitle_color_purple">বেগুনি</string>
+    <string name="size_mb">%1$s এমবি</string>
 </resources>

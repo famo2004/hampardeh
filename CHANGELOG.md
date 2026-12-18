@@ -12,3 +12,6 @@
 - Film picker with genres, liked films and poster images for 60 titles.
 - Update notifications with release date and direct download buttons (Android APK, Windows EXE, Web).
 - 33 languages with RTL support, WMT brand icons and notification icon.
+
+### Revised 1.0.0 fixes
+- Slower Snake game with spaced D-pad; host approval + waiting screen on Web/Windows; Windows NSIS installer + smaller package; robust update check via `version.json` CDN manifest; Android Picture-in-Picture; rounded stroke-free custom subtitle overlay; Android in-app chat keyboard; 24 kHz ADPCM voice; Web/Windows screen sharing; smaller room controls; autumn 2026 cleanup.

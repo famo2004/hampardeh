@@ -12,6 +12,7 @@ import com.famo2004.hampardeh.notify.ChatNotifier
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
+import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 data class UpdateInfo(
@@ -30,6 +31,10 @@ object UpdateChecker {
     const val WEB_URL = "https://famo2004.github.io/wmt/"
     private const val RELEASES_URL = "https://api.github.com/repos/famo2004/wmt/releases?per_page=30"
     private const val ATOM_URL = "https://github.com/famo2004/wmt/releases.atom"
+    private val VERSION_URLS = listOf(
+        "https://cdn.jsdelivr.net/gh/famo2004/wmt@main/version.json",
+        "https://raw.githubusercontent.com/famo2004/wmt/main/version.json"
+    )
     private val androidTagRx = Regex("^v(\\d+\\.\\d+\\.\\d+)$")
     private val winTagRx = Regex("^win-v(\\d+\\.\\d+\\.\\d+)$")
 
@@ -58,9 +63,42 @@ object UpdateChecker {
 
     /** Blocking network call; call from an IO dispatcher. Returns null when offline or no releases. */
     fun fetch(): UpdateInfo? {
+        val manifest = runCatching { fetchVersionJson() }.getOrNull()
+        if (manifest != null) return manifest
         val api = runCatching { fetchApi() }.getOrNull()
         if (api != null) return api
         return runCatching { fetchAtom() }.getOrNull()
+    }
+
+    private fun fetchVersionJson(): UpdateInfo? {
+        for (url in VERSION_URLS) {
+            val res = runCatching {
+                val req = Request.Builder().url(url).header("User-Agent", "WMT-Android").build()
+                client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use null
+                    val body = resp.body?.string().orEmpty()
+                    val root = JSONObject(body)
+                    val a = root.optJSONObject("android")
+                    val w = root.optJSONObject("windows")
+                    val aVer = a?.optString("version").orEmpty()
+                    if (aVer.isBlank()) return@use null
+                    UpdateInfo(
+                        androidVersion = aVer,
+                        androidTag = a?.optString("tag") ?: "v$aVer",
+                        apkUrl = a?.optString("url")?.takeIf { it.isNotBlank() },
+                        windowsVersion = w?.optString("version")?.takeIf { it.isNotBlank() },
+                        windowsTag = w?.optString("tag")?.takeIf { it.isNotBlank() },
+                        windowsUrl = (w?.optString("installerUrl")?.takeIf { it.isNotBlank() }
+                            ?: w?.optString("portableUrl")?.takeIf { it.isNotBlank() }),
+                        webUrl = root.optString("webUrl").takeIf { it.isNotBlank() } ?: WEB_URL,
+                        publishedAt = a?.optString("publishedAt")?.take(10)?.takeIf { it.length == 10 }
+                            ?: w?.optString("publishedAt")?.take(10)
+                    )
+                }
+            }.getOrNull()
+            if (res != null) return res
+        }
+        return null
     }
 
     private fun fetchAtom(): UpdateInfo? {
