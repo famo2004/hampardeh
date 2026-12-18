@@ -64,7 +64,8 @@
     shareStream: null,
     shareTimer: null,
     shareVideo: null,
-    remoteShareFrom: ''
+    remoteShareFrom: '',
+    hostId: ''
   };
   localStorage.setItem('wmt_client_id', state.clientId);
 
@@ -141,12 +142,15 @@
     if (dur > 0) t = Math.min(t, dur);
     try { video.currentTime = t / 1000; } catch (_) {}
   }
-  function applyRemoteSync(pos, playing) {
+  function applyRemoteSync(pos, playing, seek) {
     if (!state.loaded) return;
     try { video.playbackRate = 1; } catch (_) {}
-    seekVideo(pos);
+    const diff = Math.abs(currentPosMs() - pos);
+    if (seek || diff > 1800) {
+      seekVideo(pos);
+      state.lastRemoteSeek = Date.now();
+    }
     if (playing) playVideo(); else pauseVideo();
-    state.lastRemoteSeek = Date.now();
   }
   function applyTick(pos, playing) {
     if (!state.loaded) return;
@@ -326,6 +330,8 @@
   }
   function sendPresence() { send({ t: 'presence', mic: state.micLocal, typing: state.typingLocal }); }
   function masterId() {
+    if (state.isHost) return state.clientId;
+    if (state.hostId) return state.hostId;
     const ids = [state.clientId].concat(Array.from(state.peers.keys()));
     ids.sort();
     return ids[0] || state.clientId;
@@ -334,8 +340,8 @@
   function sendStateTo(toId) {
     send({ t: 'state', to: toId, playing: wantsPlaying(), pos: currentPosMs(), source: state.source || null });
   }
-  function broadcastSync(pos, playing) {
-    send({ t: 'sync', pos: Math.max(0, Math.round(pos)), playing: !!playing });
+  function broadcastSync(pos, playing, seek) {
+    send({ t: 'sync', pos: Math.max(0, Math.round(pos)), playing: !!playing, seek: !!seek });
   }
   function peerTalkStarted() {
     if (state.loaded && !video.paused) { pauseVideo(); updateControls(); }
@@ -346,7 +352,7 @@
       const pos = currentPosMs();
       pauseVideo();
       state.lastLocalAction = Date.now();
-      broadcastSync(pos, false);
+      broadcastSync(pos, false, false);
       updateControls();
     }
   }
@@ -384,6 +390,7 @@
   }
 
   function renderPending() {
+    try { if (state.screen === 'room') { /* keep members list updated */ } } catch (_) {}
     const box = $('pending-list');
     if (!box) return;
     const ids = Object.keys(state.pendingGuests || {});
@@ -409,6 +416,7 @@
       box.appendChild(row);
     }
     showModal('pending-dialog', true);
+    try { renderPeople(); } catch (_) {}
   }
   function approveGuest(id) {
     const g = state.pendingGuests[id];
@@ -470,8 +478,8 @@
     if (type === 'join_pending') { if (!state.isHost && !state.joinHostId) state.joinHostId = from; return; }
     if (type === 'join_ok') {
       if (state.isHost) return;
-      if (state.joinHostId && state.joinHostId !== from && !state.peers.has(from)) return;
       state.joinHostId = from;
+      state.hostId = from;
       if (!state.approved) {
         state.approved = true; state.joinRejected = false;
         if (!state.peers.has(from)) state.peers.set(from, { id: from, name: msgName || 'میزبان', lastSeen: Date.now(), micOn: false, typing: false, typingUntil: 0 });
@@ -497,13 +505,15 @@
         if (!to) send({ t: 'full', to: from });
         return;
       }
-      const wasMaster = isMaster();
-      peer = { id: from, name: msgName || 'کاربر', lastSeen: now, micOn: false, typing: false, typingUntil: 0 };
+      const roleHost = msg.role === 'host';
+      if (roleHost) state.hostId = from;
+      peer = { id: from, name: msgName || 'کاربر', lastSeen: now, micOn: false, typing: false, typingUntil: 0, role: roleHost ? 'host' : 'guest' };
       state.peers.set(from, peer);
-      if (wasMaster) sendStateTo(from);
+      if (state.isHost) sendStateTo(from);
       renderPeople();
     } else {
       peer.lastSeen = now;
+      if (msg.role === 'host') { peer.role = 'host'; state.hostId = from; }
       if (msgName && msgName !== peer.name) { peer.name = msgName; renderPeople(); renderMessages(); }
     }
     if (typeof msg.mic === 'boolean') {
@@ -528,7 +538,7 @@
         }
         break;
       }
-      case 'sync': applyRemoteSync(Number(msg.pos) || 0, !!msg.playing); break;
+      case 'sync': applyRemoteSync(Number(msg.pos) || 0, !!msg.playing, !!msg.seek); break;
       case 'tick': if (!isMaster()) applyTick(Number(msg.pos) || 0, !!msg.playing); break;
       case 'source': if (msg.source) applySource(msg.source); break;
       case 'state': {
@@ -741,19 +751,20 @@
   }
 
   // ---------------------------------------------------------------- local controls
-  function localSync(pos, playing) {
+  function localSync(pos, playing, seek) {
     try { video.playbackRate = 1; } catch (_) {}
     state.lastLocalAction = Date.now();
-    broadcastSync(pos, playing);
+    broadcastSync(pos, playing, seek);
   }
   function togglePlay() {
     if (!state.loaded) return;
     let pos = currentPosMs();
     let playing;
-    if (video.ended) { seekVideo(0); pos = 0; playVideo(); playing = true; }
+    let seekFlag = false;
+    if (video.ended) { seekVideo(0); pos = 0; playVideo(); playing = true; seekFlag = true; }
     else if (!video.paused) { pauseVideo(); playing = false; }
     else { playVideo(); playing = true; }
-    localSync(pos, playing);
+    localSync(pos, playing, seekFlag);
     updateControls();
   }
   function seekTo(ms) {
@@ -762,7 +773,7 @@
     let t = Math.max(0, Math.round(ms));
     if (dur > 0) t = Math.min(t, dur);
     seekVideo(t);
-    localSync(t, wantsPlaying());
+    localSync(t, wantsPlaying(), true);
     updateControls();
   }
   function skipBy(delta) { if (state.loaded) seekTo(currentPosMs() + delta); }
@@ -1031,6 +1042,30 @@
       row.appendChild(avatar);
       row.appendChild(info);
       list.appendChild(row);
+    }
+    if (state.isHost && state.pendingGuests && Object.keys(state.pendingGuests).length) {
+      const title = document.createElement('div');
+      title.className = 'muted small';
+      title.textContent = 'درخواست‌های ورود (' + Object.keys(state.pendingGuests).length + ')';
+      list.appendChild(title);
+      for (const id of Object.keys(state.pendingGuests)) {
+        const g = state.pendingGuests[id];
+        const row = document.createElement('div');
+        row.className = 'pending-row';
+        const nm = document.createElement('div');
+        nm.className = 'pending-name';
+        nm.textContent = g.name || 'کاربر';
+        const allow = document.createElement('button');
+        allow.className = 'btn primary small';
+        allow.textContent = 'اجازه بده';
+        allow.addEventListener('click', () => approveGuest(id));
+        const rej = document.createElement('button');
+        rej.className = 'btn outline small';
+        rej.textContent = 'رد کن';
+        rej.addEventListener('click', () => rejectGuest(id));
+        row.appendChild(nm); row.appendChild(allow); row.appendChild(rej);
+        list.appendChild(row);
+      }
     }
     $('people-count').textContent = people.length + '/8';
   }

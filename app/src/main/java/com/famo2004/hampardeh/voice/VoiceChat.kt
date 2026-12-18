@@ -7,9 +7,12 @@ import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AutomaticGainControl
 import android.media.audiofx.NoiseSuppressor
 import android.os.Handler
 import android.os.HandlerThread
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 
 /**
  * Cross-platform live voice over the room transport (Android, Windows, Web).
@@ -79,39 +82,62 @@ class VoiceChat(
         var record: AudioRecord? = null
         var aec: AcousticEchoCanceler? = null
         var ns: NoiseSuppressor? = null
+        var agc: AutomaticGainControl? = null
         var initialized = false
         try {
-            val rate = Adpcm.SAMPLE_RATE
-            val minBuf = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-            if (minBuf <= 0) { onError("audio init failed"); return }
-            fun openRecord(source: Int): AudioRecord = AudioRecord(
-                source, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf * 2, 4096)
-            )
-            var rec = openRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
-            if (rec.state != AudioRecord.STATE_INITIALIZED) {
-                runCatching { rec.release() }
-                rec = openRecord(MediaRecorder.AudioSource.MIC)
+            val targetRate = Adpcm.SAMPLE_RATE
+            fun makeRecord(capRate: Int, source: Int): AudioRecord? {
+                val minBuf = AudioRecord.getMinBufferSize(capRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                if (minBuf <= 0) return null
+                val r = AudioRecord(source, capRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf * 2, 8192))
+                if (r.state != AudioRecord.STATE_INITIALIZED) { runCatching { r.release() }; return null }
+                return r
             }
-            if (rec.state != AudioRecord.STATE_INITIALIZED) { rec.release(); onError("microphone unavailable"); return }
+            // Most phones apply echo cancellation/noise suppression/AGC properly at 48 kHz.
+            var capRate = 48000
+            var rec = makeRecord(48000, MediaRecorder.AudioSource.VOICE_COMMUNICATION)
+                ?: makeRecord(48000, MediaRecorder.AudioSource.MIC)
+            if (rec == null) {
+                capRate = targetRate
+                rec = makeRecord(targetRate, MediaRecorder.AudioSource.VOICE_COMMUNICATION)
+                    ?: makeRecord(targetRate, MediaRecorder.AudioSource.MIC)
+            }
+            if (rec == null) { onError("microphone unavailable"); return }
             record = rec
             aec = if (AcousticEchoCanceler.isAvailable()) runCatching { AcousticEchoCanceler.create(rec.audioSessionId) }.getOrNull() else null
             runCatching { aec?.enabled = true }
             ns = if (NoiseSuppressor.isAvailable()) runCatching { NoiseSuppressor.create(rec.audioSessionId) }.getOrNull() else null
             runCatching { ns?.enabled = true }
+            agc = if (AutomaticGainControl.isAvailable()) runCatching { AutomaticGainControl.create(rec.audioSessionId) }.getOrNull() else null
+            runCatching { agc?.enabled = true }
             rec.startRecording()
             initialized = true
             onConfig(ByteArray(0))
-            val shortBuf = ShortArray(Adpcm.CHUNK_SAMPLES)
+            val ratio = capRate / targetRate
+            val rawBuf = ShortArray(Adpcm.CHUNK_SAMPLES * ratio)
+            val outBuf = ShortArray(Adpcm.CHUNK_SAMPLES)
             while (micActive && !released) {
                 var filled = 0
-                while (filled < shortBuf.size && micActive && !released) {
-                    val n = rec.read(shortBuf, filled, shortBuf.size - filled)
+                while (filled < rawBuf.size && micActive && !released) {
+                    val n = rec.read(rawBuf, filled, rawBuf.size - filled)
                     if (n <= 0) break
                     filled += n
                 }
                 if (filled > 0) {
-                    val frame = if (filled == shortBuf.size) shortBuf else shortBuf.copyOf(filled)
-                    onFrame(Adpcm.encode(frame))
+                    if (ratio == 1) {
+                        val frame = if (filled == outBuf.size) rawBuf else rawBuf.copyOf(filled)
+                        onFrame(Adpcm.encode(frame))
+                    } else {
+                        for (i in 0 until Adpcm.CHUNK_SAMPLES) {
+                            var sum = 0
+                            for (j in 0 until ratio) {
+                                val idx = i * ratio + j
+                                if (idx < filled) sum += rawBuf[idx].toInt()
+                            }
+                            outBuf[i] = (sum / ratio).toShort()
+                        }
+                        onFrame(Adpcm.encode(outBuf))
+                    }
                 }
             }
         } catch (e: Exception) {
@@ -120,6 +146,7 @@ class VoiceChat(
             micActive = false
             runCatching { aec?.release() }
             runCatching { ns?.release() }
+            runCatching { agc?.release() }
             runCatching { record?.stop() }
             runCatching { record?.release() }
             if (initialized && !released) onCaptureStopped()
@@ -128,7 +155,9 @@ class VoiceChat(
 
     private inner class RemoteVoice(private val errorSink: (String) -> Unit) {
         private var track: AudioTrack? = null
-        private var released = false
+        @Volatile private var released = false
+        private val queue = LinkedBlockingQueue<ShortArray>(12)
+        private val thread = Thread({ playbackLoop() }, "wmt-voice-play").apply { isDaemon = true; start() }
 
         private fun ensureTrack(): AudioTrack? {
             if (released) return null
@@ -151,7 +180,7 @@ class VoiceChat(
                             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                             .build()
                     )
-                    .setBufferSizeInBytes(maxOf(minBuf, 2048))
+                    .setBufferSizeInBytes(maxOf(minBuf * 2, 4800))
                     .setTransferMode(AudioTrack.MODE_STREAM)
                     .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
                     .build()
@@ -171,18 +200,29 @@ class VoiceChat(
 
         fun onFrame(data: ByteArray) {
             if (released) return
-            val tr = ensureTrack() ?: return
-            try {
-                val pcm = Adpcm.decode(data)
-                // Non-blocking write; drop audio rather than build delay when the buffer is full.
-                runCatching { tr.write(pcm, 0, pcm.size, AudioTrack.WRITE_NON_BLOCKING) }
-            } catch (_: Exception) {
+            val pcm = runCatching { Adpcm.decode(data) }.getOrNull() ?: return
+            // Keep a small jitter buffer; drop oldest if the network burst is too large.
+            while (queue.remainingCapacity() == 0) queue.poll()
+            queue.offer(pcm)
+        }
+
+        private fun playbackLoop() {
+            while (!released) {
+                val pcm = try { queue.poll(200, TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { null } ?: continue
+                if (released) break
+                val tr = ensureTrack() ?: continue
+                try {
+                    // Blocking write keeps the stream smooth (no half-written frames).
+                    tr.write(pcm, 0, pcm.size)
+                } catch (_: Exception) {}
             }
         }
 
         fun release() {
             if (released) return
             released = true
+            runCatching { thread.interrupt() }
+            queue.clear()
             runCatching { track?.pause() }
             runCatching { track?.flush() }
             runCatching { track?.release() }

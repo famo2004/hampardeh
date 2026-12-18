@@ -722,7 +722,9 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                 onStopTyping = vm::stopTyping,
                 onToggleMic = toggleMic,
                 onStartShare = startScreenShare,
-                onStopShare = stopScreenShare
+                onStopShare = stopScreenShare,
+                onAllowGuest = vm::approveGuest,
+                onRejectGuest = vm::rejectGuest
             )
         }
 
@@ -1524,7 +1526,9 @@ private fun DrawerPanel(
     onStopTyping: () -> Unit,
     onToggleMic: () -> Unit,
     onStartShare: () -> Unit,
-    onStopShare: () -> Unit
+    onStopShare: () -> Unit,
+    onAllowGuest: (String) -> Unit,
+    onRejectGuest: (String) -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -1581,7 +1585,7 @@ private fun DrawerPanel(
             if (tab == 0) {
                 ChatPanel(ui, onSendChat, onTyping, onStopTyping, Modifier.weight(1f))
             } else {
-                VoicePanel(ui, onToggleMic, onStartShare, onStopShare, Modifier.weight(1f))
+                VoicePanel(ui, onToggleMic, onStartShare, onStopShare, onAllowGuest, onRejectGuest, Modifier.weight(1f))
             }
         }
     }
@@ -1894,13 +1898,44 @@ private fun VoicePanel(
     onToggleMic: () -> Unit,
     onStartShare: () -> Unit,
     onStopShare: () -> Unit,
+    onAllowGuest: (String) -> Unit,
+    onRejectGuest: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val micOn = ui.participants.firstOrNull { it.isMe }?.micOn == true
     Column(
-        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        // Pending join requests stay here until the host accepts or rejects them.
+        if (ui.pendingGuests.isNotEmpty()) {
+            Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(R.string.join_requests_title, ui.pendingGuests.size),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    ui.pendingGuests.forEach { g ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = g.name,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = { onAllowGuest(g.id) }) { Text(stringResource(R.string.join_allow)) }
+                            TextButton(onClick = { onRejectGuest(g.id) }) { Text(stringResource(R.string.join_reject)) }
+                        }
+                    }
+                }
+            }
+        }
         // Microphone card
         Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), modifier = Modifier.fillMaxWidth()) {
             Column(

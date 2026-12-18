@@ -154,7 +154,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     val player: ExoPlayer = ExoPlayer.Builder(app)
         .setLoadControl(
             DefaultLoadControl.Builder()
-                .setBufferDurationsMs(1500, 15000, 700, 1200)
+                .setBufferDurationsMs(2500, 40000, 800, 2200)
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build()
         )
@@ -198,13 +198,15 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         var lastSeen: Long,
         var micOn: Boolean = false,
         var typing: Boolean = false,
-        var typingUntil: Long = 0L
+        var typingUntil: Long = 0L,
+        var isHostRole: Boolean = false
     )
 
     private val peers = LinkedHashMap<String, Peer>()
     private val blockedIds = HashSet<String>()
     private val pending = LinkedHashMap<String, PendingPeer>()
     private var joinHostId: String? = null
+    @Volatile private var hostId: String? = if (isHost) clientId else null
     @Volatile private var approvedLocal = isHost
 
     private class PendingPeer(val id: String, var name: String, var lastSeen: Long)
@@ -288,7 +290,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         startLink()
         scope.launch {
             while (isActive) {
-                delay(250)
+                delay(400)
                 updateSnapshot()
             }
         }
@@ -424,7 +426,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
 
     // ------------------------------------------------------------------ participants & messages
 
-    private fun masterId(): String = SyncPolicy.masterId(clientId, peers.keys)
+    private fun masterId(): String = if (isHost) clientId else (hostId ?: SyncPolicy.masterId(clientId, peers.keys))
 
     private fun isMasterNow(): Boolean = masterId() == clientId
 
@@ -483,9 +485,12 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                     joinHostId = from
                     if (!approvedLocal) {
                         approvedLocal = true
+                        hostId = from
                         val hostName = msgName.ifBlank { app.getString(R.string.voice_badge_host) }
                         if (!peers.containsKey(from)) {
-                            peers[from] = Peer(from, hostName, now)
+                            peers[from] = Peer(from, hostName, now, isHostRole = true)
+                        } else {
+                            peers[from]?.isHostRole = true
                         }
                         send(buildHello())
                         updateParticipantsUi()
@@ -522,12 +527,13 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                 }
                 return
             }
-            val wasMaster = isMasterNow()
-            val fallback = if (json.optString("role") == "host") app.getString(R.string.voice_badge_host) else app.getString(R.string.guest_name)
-            peer = Peer(from, msgName.ifBlank { fallback }, now)
+            val isHostMsg = json.optString("role") == "host"
+            if (isHostMsg) hostId = from
+            val fallback = if (isHostMsg) app.getString(R.string.voice_badge_host) else app.getString(R.string.guest_name)
+            peer = Peer(from, msgName.ifBlank { fallback }, now, isHostRole = isHostMsg)
             peers[from] = peer
             ChatNotifier.notifyMember(app, peer.name, true)
-            if (wasMaster) sendStateTo(from)
+            if (isHost) sendStateTo(from)
             if (micLocal) {
                 lastVoiceConfig?.let { send(JSONObject().put("t", "voice_cfg").put("data", encodeB64(it))) }
             }
@@ -544,6 +550,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             updateParticipantsUi()
         } else {
             peer.lastSeen = now
+            if (json.optString("role") == "host") { peer.isHostRole = true; hostId = from }
             if (msgName.isNotBlank() && msgName != peer.name) {
                 peer.name = msgName
                 updateParticipantsUi()
@@ -578,7 +585,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                     ChatNotifier.notifyChatMessage(app, p.name, cut)
                 }
             }
-            "sync" -> applyRemoteSync(json.optLong("pos", 0L), json.optBoolean("playing", false))
+            "sync" -> applyRemoteSync(json.optLong("pos", 0L), json.optBoolean("playing", false), json.optBoolean("seek", false))
             "tick" -> if (!isMasterNow()) applyTick(json.optLong("pos", 0L), json.optBoolean("playing", false))
             "source" -> {
                 val src = json.optJSONObject("source")
@@ -1100,12 +1107,13 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         hasLoaded && player.playWhenReady &&
             player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE
 
-    private fun broadcastSync(pos: Long, playing: Boolean) {
+    private fun broadcastSync(pos: Long, playing: Boolean, seek: Boolean = false) {
         send(
             JSONObject()
                 .put("t", "sync")
                 .put("pos", pos.coerceAtLeast(0L))
                 .put("playing", playing)
+                .put("seek", seek)
         )
     }
 
@@ -1117,7 +1125,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             player.seekTo(0L)
             player.play()
             lastLocalActionAt = now
-            broadcastSync(0L, true)
+            broadcastSync(0L, true, true)
         } else if (player.playWhenReady) {
             val pos = player.currentPosition.coerceAtLeast(0L)
             player.pause()
@@ -1140,7 +1148,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         setSpeed(1f)
         player.seekTo(target)
         lastLocalActionAt = SystemClock.elapsedRealtime()
-        broadcastSync(target, wantsToPlay())
+        broadcastSync(target, wantsToPlay(), true)
         updateSnapshot()
     }
 
@@ -1156,12 +1164,16 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         }
     }
 
-    private fun applyRemoteSync(pos: Long, playing: Boolean) {
+    private fun applyRemoteSync(pos: Long, playing: Boolean, seek: Boolean) {
         if (!hasLoaded) return
         setSpeed(1f)
-        player.seekTo(pos.coerceAtLeast(0L))
+        val safePos = pos.coerceAtLeast(0L)
+        val diff = kotlin.math.abs(player.currentPosition - safePos)
+        if (seek || diff > 1800L) {
+            player.seekTo(safePos)
+            lastRemoteSeekAt = SystemClock.elapsedRealtime()
+        }
         if (playing) player.play() else player.pause()
-        lastRemoteSeekAt = SystemClock.elapsedRealtime()
         updateSnapshot()
     }
 

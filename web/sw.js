@@ -1,4 +1,4 @@
-const CACHE = 'wmt-web-v4';
+const CACHE = 'wmt-web-v5';
 const ASSETS = [
   './', './index.html', './style.css', './app.js', './room.js', './ai.js',
   './manifest.webmanifest', './assets/icon-192.png', './assets/icon-512.png'
@@ -14,11 +14,12 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Network-first so new versions (approval/voice fixes) load immediately; fall back to cache offline.
   e.respondWith(
-    caches.match(req).then((cached) => cached || fetch(req).then((res) => {
+    fetch(req).then((res) => {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
       return res;
-    }).catch(() => caches.match('./index.html')))
+    }).catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
   );
 });
