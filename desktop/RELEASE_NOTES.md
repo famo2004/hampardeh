@@ -1,9 +1,11 @@
-# WMT Desktop win-v1.2.0 (Windows)
+# WMT Desktop win-v1.0.0 (Windows)
 
-- Cross-platform voice chat (works with Android and Web rooms) using the shared ADPCM voice protocol.
-- Film picker with posters (AI/DeepSeek removed).
-- Upload film directly to pomf2.lain.la and get a real direct link; Telegram bot upload button removed.
-- More subtitle colours, background opacity, text colour and bold text.
-- Smooth sync correction (playback-rate based) and typing banner.
-- Update banner with release date and direct downloads (checks every 30 minutes while the app is open).
-- Separate Watch / Film picker / Support tabs.
+اولین انتشار تمیز نسخه‌ی ویندوز WMT (Watch Movies Together).
+
+- اتاق آنلاین سازگار با اندروید و وب (همان پروتکل رمزگذاری‌شده).
+- لینک مستقیم MP4/HLS، کتابخانه‌ی فیلم، حالت «هر دو فیلم را داریم»، اتاق‌های اخیر و بستن اتاق برای همه.
+- چت، اعلان «در حال نوشتن» بالای فیلم، زیرنویس با اندازه/رنگ/شفافیت/بولد.
+- گفتگوی صوتی سازگار با اندروید و وب با ADPCM.
+- آپلود فیلم و گرفتن لینک مستقیم (pomf2.lain.la).
+- انتخاب فیلم با ژانر و پوستر، تب‌های جدا برای تماشا / انتخاب فیلم / پشتیبانی.
+- اعلان نسخه‌ی جدید با تاریخ انتشار و دانلود مستقیم APK، نسخه‌ی ویندوز و نسخه‌ی وب.

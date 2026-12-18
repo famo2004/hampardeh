@@ -6,8 +6,8 @@
 
 | نسخه | دانلود | مناسب برای |
 |---|---|---|
-| اندروید `v2.1.0` | [WMT-v2.1.0-universal.apk](https://github.com/famo2004/wmt/releases/download/v2.1.0/WMT-v2.1.0-universal.apk) | اندروید ۸.۰ به بالا — یک فایل برای همه‌ی گوشی‌ها |
-| ویندوز `win-v1.2.0` | [WMT-1.2.0-portable.exe](https://github.com/famo2004/wmt/releases/download/win-v1.2.0/WMT-1.2.0-portable.exe) | ویندوز ۱۰ و ۱۱ — پرتابل بدون نصب |
+| اندروید `v1.0.0` | [WMT-v1.0.0-universal.apk](https://github.com/famo2004/wmt/releases/download/v1.0.0/WMT-v1.0.0-universal.apk) | اندروید ۸.۰ به بالا — یک فایل برای همه‌ی گوشی‌ها |
+| ویندوز `win-v1.0.0` | [WMT-1.0.0-portable.exe](https://github.com/famo2004/wmt/releases/download/win-v1.0.0/WMT-1.0.0-portable.exe) | ویندوز ۱۰ و ۱۱ — پرتابل بدون نصب |
 | وب / آیفون (PWA) | [باز کردن نسخه‌ی وب](https://famo2004.github.io/wmt/) | آیفون، اندروید و مرورگر — با «افزودن به صفحه‌ی اصلی» نصب می‌شود |
 | همه‌ی انتشارها | [صفحه‌ی Releases](https://github.com/famo2004/wmt/releases) | نسخه‌های قبلی، یادداشت انتشار و فایل هش |
 
@@ -133,7 +133,7 @@ The installable web app is published on GitHub Pages: https://famo2004.github.io
 
 ## Windows desktop client
 
-A portable Windows client is available from the [Windows release](https://github.com/famo2004/wmt/releases/tag/win-v1.2.0) (`WMT-1.2.0-portable.exe`, no installation needed; built from the `desktop/` Electron project). It is compatible with Android online rooms (same encrypted room protocol) and supports: up to 8 people per room, mandatory name, direct MP4/HLS links, synchronized playback/seek/jump-to-time, chat in a right-side panel that shrinks the film, typing pauses the film, desktop notifications, external SRT/VTT subtitles with size/background/opacity/text colour/bold, persistent film library shared over local Wi-Fi, both-have-the-film mode, closing the room for everyone, recent rooms, upload-to-link (pomf2.lain.la), separate Watch/Film picker/Support tabs, an update banner with direct downloads, a complete film picker with posters, voice chat, player gestures and Telegram support page. Screen sharing is not available in the Windows client yet, and embedded subtitles of local files are not read (use an SRT/VTT file). Build it with the `Windows Build` GitHub Actions workflow.
+A portable Windows client is available from the [Windows release](https://github.com/famo2004/wmt/releases/tag/win-v1.0.0) (`WMT-1.0.0-portable.exe`, no installation needed; built from the `desktop/` Electron project). It is compatible with Android online rooms (same encrypted room protocol) and supports: up to 8 people per room, mandatory name, direct MP4/HLS links, synchronized playback/seek/jump-to-time, chat in a right-side panel that shrinks the film, typing pauses the film, desktop notifications, external SRT/VTT subtitles with size/background/opacity/text colour/bold, persistent film library shared over local Wi-Fi, both-have-the-film mode, closing the room for everyone, recent rooms, upload-to-link (pomf2.lain.la), separate Watch/Film picker/Support tabs, an update banner with direct downloads, a complete film picker with posters, voice chat, player gestures and Telegram support page. Screen sharing is not available in the Windows client yet, and embedded subtitles of local files are not read (use an SRT/VTT file). Build it with the `Windows Build` GitHub Actions workflow.
 
 ## Build
 

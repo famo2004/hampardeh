@@ -1117,7 +1117,7 @@
   }
   $('ai-recommend').addEventListener('click', runAiRecommend);
   // Update checker (GitHub releases)
-  const APP_VERSION = '2.1.0';
+  const APP_VERSION = '1.0.0';
   let updateInfo = null;
   function isNewerVer(remote, current) {
     const r = String(remote || '0.0.0').split('.').map(x => parseInt(x, 10) || 0);

@@ -15,9 +15,9 @@
 4. Ask the user before each change batch; report after.
 
 ## Current state
-- Latest release: v2.1.0 (2026-12-18, tag `v2.1.0`) — the only release kept public after cleanup.
-- Latest desktop release: win-v1.2.0 (`WMT-1.2.0-portable.exe`) — the only desktop release kept.
-- Old releases/tags were removed to keep the repo clean; git commit history is kept.
+- Latest release: v1.0.0 (2026-12-18, tag `v1.0.0`) — clean public release.
+- Latest desktop release: win-v1.0.0 (`WMT-1.0.0-portable.exe`).
+- Repository cleaned: all previous releases, tags, old release-notes files and old workflow runs removed.
 - WMT full name: **Watch Movies Together** (use this everywhere; do not write "Watch Movie Together").
 - Web PWA: https://famo2004.github.io/wmt/ (source in `web/`, deployed by `.github/workflows/pages.yml`; Pages build type = workflow).
 - Testing status: compile gate + JVM unit tests + R8/signed dry-run pass in CI. The app has NOT been run on a real phone by the agent; user tests the APK on two phones.
@@ -127,3 +127,6 @@
 - Tabs and back history; typing banner; host approval + Snake game (Android).
 - Final clean releases: v2.1.0 APK SHA256 `904fd25e1d6df3d6cd236879a08aa0478536f6b82c5d01846b19f5dc628f2498`; win-v1.2.0 EXE SHA256 `0ac6772efe73a3bbb640644e5c21ca8c7d7a279c9bdcdb74d1204f4a059b05bf`.
 - Installed OpenCode skill `~/.config/opencode/skills/clean-repo-release-workflow/SKILL.md`.
+
+## Clean release 1.0.0 (2026-12-18)
+- Repository reset to a clean first public release `v1.0.0` / `win-v1.0.0`: all old releases/tags/workflow runs/release-notes deleted; version numbers set to 1.0.0 in gradle.properties, desktop/package.json, desktop/main.js and web/app.js; README download box updated.

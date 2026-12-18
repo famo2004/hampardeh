@@ -195,7 +195,7 @@ ipcMain.handle('upload:file', async (_e, service) => {
   return Object.assign({ canceled: false }, result);
 });
 
-const WMT_ANDROID_VERSION = '2.1.0';
+const WMT_ANDROID_VERSION = '1.0.0';
 
 function isNewerVersion(remote, current) {
   const r = String(remote || '0.0.0').split('.').map(x => parseInt(x, 10) || 0);
