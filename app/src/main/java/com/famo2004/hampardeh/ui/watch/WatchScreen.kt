@@ -209,26 +209,26 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     var inPip by remember { mutableStateOf(false) }
     DisposableEffect(activity) {
-        val act = activity
-        if (act != null) {
-            act.onPipChanged = { inPip = it }
-            act.onUserLeave = {
+        val mainAct = activity as? com.famo2004.hampardeh.MainActivity
+        if (mainAct != null) {
+            mainAct.onPipChanged = { inPip = it }
+            mainAct.onUserLeave = {
                 runCatching {
                     if (Build.VERSION.SDK_INT >= 31) {
                         val params = PictureInPictureParams.Builder()
                             .setAspectRatio(Rational(16, 9))
                             .setAutoEnterEnabled(true)
                             .build()
-                        act.setPictureInPictureParams(params)
+                        mainAct.setPictureInPictureParams(params)
                     }
-                    act.enterPictureInPictureMode()
+                    mainAct.enterPictureInPictureMode()
                 }.isSuccess
             }
         }
         onDispose {
-            if (act != null) {
-                act.onUserLeave = null
-                act.onPipChanged = null
+            if (mainAct != null) {
+                mainAct.onUserLeave = null
+                mainAct.onPipChanged = null
             }
         }
     }
@@ -1652,9 +1652,8 @@ private fun ChatPanel(
 ) {
     var draft by remember { mutableStateOf("") }
     var keyboardVisible by remember { mutableStateOf(true) }
-    var isPersian by remember {
-        mutableStateOf(androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "fa")
-    }
+    val cfgLocale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+    var isPersian by remember { mutableStateOf(cfgLocale == "fa") }
     val listState = rememberLazyListState()
     LaunchedEffect(ui.messages.size) {
         if (ui.messages.isNotEmpty()) {
