@@ -1910,10 +1910,11 @@ private fun VoicePanel(
     onAllowGuest: (String) -> Unit,
     onRejectGuest: (String) -> Unit,
     onKickPeer: (String) -> Unit,
+    isHost: Boolean,
     modifier: Modifier = Modifier
 ) {
     val micOn = ui.participants.firstOrNull { it.isMe }?.micOn == true
-    val iAmHost = ui.participants.firstOrNull { it.isMe }?.isMaster == true && false
+    val iAmHost = isHost
     Column(
         modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
