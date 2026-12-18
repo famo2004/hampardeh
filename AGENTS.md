@@ -15,8 +15,9 @@
 4. Ask the user before each change batch; report after.
 
 ## Current state
-- Latest release: v2.0.2 (2026-12-17, tag `v2.0.2`). Previous: v2.0.1, v2.0.0, v1.4.0, v1.3.0, v1.2.0, v1.1.0, v1.0.0.
-- Latest desktop release: win-v1.1.2 (`WMT-1.1.2-portable.exe`). Previous: win-v1.1.1, win-v1.1.0, win-v1.0.0.
+- Latest release: v2.1.0 (2026-12-18, tag `v2.1.0`) — the only release kept public after cleanup.
+- Latest desktop release: win-v1.2.0 (`WMT-1.2.0-portable.exe`) — the only desktop release kept.
+- Old releases/tags were removed to keep the repo clean; git commit history is kept.
 - WMT full name: **Watch Movies Together** (use this everywhere; do not write "Watch Movie Together").
 - Web PWA: https://famo2004.github.io/wmt/ (source in `web/`, deployed by `.github/workflows/pages.yml`; Pages build type = workflow).
 - Testing status: compile gate + JVM unit tests + R8/signed dry-run pass in CI. The app has NOT been run on a real phone by the agent; user tests the APK on two phones.
@@ -115,3 +116,14 @@
 - AI tab: responsive layout, internal sub-tabs Recommend / Assistant chat (`data/LocalAiAssistant.kt` offline simulated assistant), WebView improvements (back handling, reload, progress, error card with fallback to local assistant).
 - Voice: `VoiceChat.kt` now 48 kHz mono AAC-LC 48 kbps (~21 ms frames), `VOICE_COMMUNICATION` source with AcousticEchoCanceler/NoiseSuppressor, low-latency AudioTrack + non-blocking writes, decode drain order fixed.
 - Releases: v2.0.2 APK SHA256 `ef8cbc4693e8040fd7b6b3ad3423ccd76393e92966f7a6ad2263a61a2e19423b`; win-v1.1.2 EXE SHA256 `5e40dbe36646e4ffbb8e9128e4066e6057dc10f3848617f35dc03580702e9935`. Verify, dry-run, emulator, Windows build, Pages all passed.
+
+## v2.1.0 notes (2026-12-18)
+- Removed AI/DeepSeek and simulated assistant completely; `ui/ai/AiScreen.kt` is now a responsive film picker with genres, liked films and results with bundled poster images (`data/PosterAssets.kt`, `res/drawable-nodpi/poster_*.jpg`, `web/assets/posters/`, `desktop/renderer/posters/`).
+- Cross-platform voice: `voice/Adpcm.kt` + rewritten `voice/VoiceChat.kt` use 16 kHz mono IMA ADPCM, 40 ms frames, base64 in `voice_frame`; Android, Windows and Web (`web/voice.js` + `desktop/renderer/voice.js`) are wire-compatible. Mic button in room bar on all three; mic on pauses film + mutes remote voice.
+- Sync: `WatchViewModel.applyTick` and desktop/web `applyTick` use playback-rate smoothing for small drift, seek only for large drift (>1.4 s online), fixed play/pause seek target.
+- Subtitles: additional colours (red/blue/purple text, red/green bg), opacity/text/bold in all versions; web/desktop enable browser-exposed embedded text tracks.
+- Update notices: `UpdateWorker` + WorkManager 6h periodic check, Atom feed fallback, release date in `UpdateInfo.publishedAt` shown in UI; desktop/web poll every 30 min + visibilitychange.
+- Upload: pomf2.lain.la direct link across Android/Windows/Web; Telegram upload bot removed; unused old upload strings removed.
+- Tabs and back history; typing banner; host approval + Snake game (Android).
+- Final clean releases: v2.1.0 APK SHA256 `904fd25e1d6df3d6cd236879a08aa0478536f6b82c5d01846b19f5dc628f2498`; win-v1.2.0 EXE SHA256 `0ac6772efe73a3bbb640644e5c21ca8c7d7a279c9bdcdb74d1204f4a059b05bf`.
+- Installed OpenCode skill `~/.config/opencode/skills/clean-repo-release-workflow/SKILL.md`.
