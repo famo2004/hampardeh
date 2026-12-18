@@ -515,6 +515,11 @@
       peer.lastSeen = now;
       if (msg.role === 'host') { peer.role = 'host'; state.hostId = from; }
       if (msgName && msgName !== peer.name) { peer.name = msgName; renderPeople(); renderMessages(); }
+      if (state.isHost && msg.pending) {
+        // Guest still waiting (join_ok lost): resend approval and room state.
+        send({ t: 'join_ok', to: from, name: state.name || 'کاربر', role: 'host' });
+        sendStateTo(from);
+      }
     }
     if (typeof msg.mic === 'boolean') {
       if (msg.mic && !peer.micOn) { peer.micOn = true; peerTalkStarted(); } else if (!msg.mic) { peer.micOn = false; }

@@ -555,6 +555,11 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                 peer.name = msgName
                 updateParticipantsUi()
             }
+            if (isHost && json.optBoolean("pending", false)) {
+                // Guest still thinks it is waiting (join_ok may have been lost): resend approval.
+                send(JSONObject().put("t", "join_ok").put("to", from).put("name", myName).put("role", "host"))
+                sendStateTo(from)
+            }
         }
         val p = peer
         var dirty = false

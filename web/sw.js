@@ -1,4 +1,4 @@
-const CACHE = 'wmt-web-v5';
+const CACHE = 'wmt-web-v6';
 const ASSETS = [
   './', './index.html', './style.css', './app.js', './room.js', './ai.js',
   './manifest.webmanifest', './assets/icon-192.png', './assets/icon-512.png'
