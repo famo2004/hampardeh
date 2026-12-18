@@ -184,8 +184,8 @@
     <string name="home_both_desc">Κάθε συσκευή παίζει το δικό της τοπικό φιλμ. Μόνο τα χειριστήρια και οι συνομιλίες ταξιδεύουν μέσω Διαδικτύου. δεν χρησιμοποιούνται δεδομένα βίντεο.</string>
     <string name="home_both_create">Δημιουργία δωματίου (και τα δύο έχουν την ταινία)</string>
     <string name="home_both_join">Εγγραφείτε με κωδικό (και οι δύο έχουν την ταινία)</string>
-    <string name="home_ai_title">Επιλέξτε μια ταινία με AI</string>
-    <string name="home_ai_desc">Είδη που αρέσουν σε εσάς και τον συνεργάτη σας, καθώς και το πρόγραμμα περιήγησης DeepSeek εντός εφαρμογής</string>
+    <string name="home_ai_title">Επιλέξτε μια ταινία</string>
+    <string name="home_ai_desc">Επιλέξτε τα είδη που σας αρέσουν εσείς και ο σύντροφός σας και λάβετε προτάσεις για ταινίες</string>
     <string name="language_title">Επιλέξτε γλώσσα</string>
     <string name="room_close_all">Κλείστε δωμάτιο για όλους</string>
     <string name="room_closed_title">Το δωμάτιο κλειστό</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Ανεβάστε ταινία και λάβετε έναν σύνδεσμο</string>
     <string name="upload_link_desc">Δωρεάν φιλοξενία, δεν απαιτείται λογαριασμός. ο σύνδεσμος παίζει για όλους</string>
     <string name="upload_pick_file">Επιλέξτε αρχείο ταινίας για αποστολή</string>
-    <string name="upload_service_label">Υπηρεσία μεταφόρτωσης</string>
     <string name="upload_start">Έναρξη μεταφόρτωσης</string>
     <string name="upload_progress">Μεταφόρτωση... %1$d%%</string>
     <string name="upload_done">Σύνδεσμος έτοιμος και ρυθμισμένος ως ταινία δωματίου</string>
     <string name="upload_failed">Η μεταφόρτωση απέτυχε. Δοκιμάστε την άλλη υπηρεσία ή το bot Telegram.</string>
     <string name="upload_copy_link">Αντιγραφή συνδέσμου</string>
-    <string name="upload_tg_bot">Αποστολή στο @catuploadbot στο Telegram</string>
-    <string name="upload_tg_desc">Για πολύ μεγάλα αρχεία (pixeldrain έως ~10 GB), στείλτε το αρχείο στο bot και επικολλήστε τον σύνδεσμο που επιστρέφει.</string>
-    <string name="upload_tempsh_note">temp.sh · έως 4 GB · λήγει μετά από 3 ημέρες</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · μικρότερα αρχεία · βραχύβια</string>
     <string name="subtitle_appearance">Εμφάνιση υποτίτλων (μόνο στο τηλέφωνό σας)</string>
     <string name="subtitle_size">Μέγεθος υπότιτλων</string>
     <string name="subtitle_bg">Φόντο υπότιτλων</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Διατίθεται νέα έκδοση WMT</string>
     <string name="notif_update_text">Έκδοση %1$s είναι έτοιμη — πατήστε για λήψη</string>
     <string name="tab_watch">Ρολόι</string>
-    <string name="tab_ai">Επιλογέας AI\nΥποστήριξη</string>
+    <string name="tab_ai">Επιλογέας φιλμ</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">Αδιαφάνεια φόντου</string>
     <string name="subtitle_text_color">Χρώμα κειμένου</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Παύση</string>
     <string name="snake_resume">Συνέχεια</string>
     <string name="snake_hint">Χρησιμοποιήστε τα κουμπιά βέλους ή σύρετε το δάχτυλό σας στον πίνακα</string>
+    <string name="subtitle_color_red">Κόκκινο</string>
+    <string name="subtitle_color_blue">Μπλε</string>
+    <string name="subtitle_color_purple">Μωβ</string>
 </resources>

@@ -1,7 +1,6 @@
 package com.famo2004.hampardeh
 
 import com.famo2004.hampardeh.data.AiCatalog
-import com.famo2004.hampardeh.data.LocalAiAssistant
 import com.famo2004.hampardeh.data.AiRecommender
 import com.famo2004.hampardeh.util.AppLanguages
 import com.famo2004.hampardeh.util.SyncPolicy
@@ -34,16 +33,6 @@ class AiRecommenderTest {
         assertTrue(SyncPolicy.TICK_MS <= 1000)
         assertTrue(SyncPolicy.shouldCorrectDrift(1500L, 1000L, playing = true, lan = false, playbackReady = true, msSinceLastRemoteSeek = 3000L))
         assertFalse(SyncPolicy.shouldCorrectDrift(1100L, 1000L, playing = true, lan = false, playbackReady = true, msSinceLastRemoteSeek = 3000L))
-    }
-
-    @Test
-    fun localAssistantSuggestsByGenreAndTitle() {
-        val r1 = LocalAiAssistant.reply("یک فیلم ترسناک و معمایی می‌خواهم", "fa", emptySet(), emptySet())
-        assertTrue(r1.contains("پیشنهاد"))
-        val r2 = LocalAiAssistant.reply("شبیه Inception", "fa", emptySet(), emptySet())
-        assertTrue(r2.contains("Inception"))
-        val r3 = LocalAiAssistant.reply("hello", "en", emptySet(), emptySet())
-        assertTrue(r3.contains("Hi"))
     }
 
     @Test

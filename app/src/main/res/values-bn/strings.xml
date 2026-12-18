@@ -184,8 +184,8 @@
     <string name="home_both_desc">প্রতিটি ডিভাইস তার নিজস্ব স্থানীয় ফিল্ম চালায়। শুধুমাত্র নিয়ন্ত্রণ এবং ইন্টারনেটের মাধ্যমে চ্যাট ভ্রমণ; কোন ভিডিও ডেটা ব্যবহার করা হয় না।</string>
     <string name="home_both_create">রুম তৈরি করুন (দুটোরই ফিল্ম আছে)</string>
     <string name="home_both_join">কোড দিয়ে যোগ দিন (দুটোরই ফিল্ম আছে)</string>
-    <string name="home_ai_title">AI সহ একটি ফিল্ম বেছে নিন</string>
-    <string name="home_ai_desc">আপনি এবং আপনার সঙ্গী পছন্দ করেন, প্লাস ইন-অ্যাপ DeepSeek ব্রাউজার</string>
+    <string name="home_ai_title">একটি ফিল্ম বাছুন</string>
+    <string name="home_ai_desc">আপনি এবং আপনার সঙ্গীর পছন্দের ঘরানাগুলি চয়ন করুন এবং চলচ্চিত্রের পরামর্শ পান৷</string>
     <string name="language_title">ভাষা বেছে নিন</string>
     <string name="room_close_all">সবার জন্য বন্ধ ঘর</string>
     <string name="room_closed_title">রুম বন্ধ</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">ফিল্ম আপলোড করুন এবং একটি লিঙ্ক পান</string>
     <string name="upload_link_desc">ফ্রি হোস্টিং, কোনো অ্যাকাউন্টের প্রয়োজন নেই; লিঙ্কটি সবার জন্য কাজ করে</string>
     <string name="upload_pick_file">আপলোড করতে ফিল্ম ফাইল বেছে নিন</string>
-    <string name="upload_service_label">আপলোড পরিষেবা</string>
     <string name="upload_start">আপলোড শুরু করুন</string>
     <string name="upload_progress">আপলোড হচ্ছে... %1$d%%</string>
     <string name="upload_done">লিঙ্ক প্রস্তুত এবং রুম ফিল্ম হিসাবে সেট</string>
     <string name="upload_failed">আপলোড ব্যর্থ হয়েছে৷ অন্য পরিষেবা বা টেলিগ্রাম বট ব্যবহার করে দেখুন।</string>
     <string name="upload_copy_link">লিঙ্ক কপি করুন</string>
-    <string name="upload_tg_bot">টেলিগ্রামে @catuploadbot-এ পাঠান</string>
-    <string name="upload_tg_desc">খুব বড় ফাইলের জন্য (~10 GB পর্যন্ত পিক্সেলড্রেন), ফাইলটি বটে পাঠান এবং লিঙ্কটি পেস্ট করুন যা এটি ফেরত দেয়।</string>
-    <string name="upload_tempsh_note">temp.sh · 4 GB পর্যন্ত · মেয়াদ 3 দিন পরে শেষ হবে</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · ছোট ফাইল · স্বল্পস্থায়ী</string>
     <string name="subtitle_appearance">সাবটাইটেল চেহারা (শুধুমাত্র আপনার ফোনে)</string>
     <string name="subtitle_size">সাবটাইটেল সাইজ</string>
     <string name="subtitle_bg">সাবটাইটেল ব্যাকগ্রাউন্ড</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">নতুন WMT সংস্করণ উপলব্ধ</string>
     <string name="notif_update_text">সংস্করণ %1$s প্রস্তুত — ডাউনলোড করতে আলতো চাপুন</string>
     <string name="tab_watch">ঘড়ি</string>
-    <string name="tab_ai">AI পিকার</string>
+    <string name="tab_ai">ফিল্ম পিকার</string>
     <string name="tab_support">সমর্থন</string>
     <string name="subtitle_opacity">পটভূমির অস্বচ্ছতা</string>
     <string name="subtitle_text_color">পাঠ্যের রঙ</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">বিরতি</string>
     <string name="snake_resume">চালিয়ে যান</string>
     <string name="snake_hint">তীর বোতামগুলি ব্যবহার করুন বা বোর্ডে সোয়াইপ করুন৷</string>
+    <string name="subtitle_color_red">লাল</string>
+    <string name="subtitle_color_blue">নীল</string>
+    <string name="subtitle_color_purple">বেগুনি</string>
 </resources>

@@ -279,7 +279,8 @@ fun HomeScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = stringResource(R.string.update_available_text, info.androidVersion),
+                                    text = stringResource(R.string.update_available_text, info.androidVersion) +
+                                        if (!info.publishedAt.isNullOrBlank()) "  ·  📅 " + info.publishedAt else "",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -623,7 +624,10 @@ fun HomeScreen(
             title = { Text(stringResource(R.string.update_available_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.update_available_text, info.androidVersion))
+                    Text(
+                        text = stringResource(R.string.update_available_text, info.androidVersion) +
+                            if (!info.publishedAt.isNullOrBlank()) "  ·  📅 " + info.publishedAt else ""
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         val winUrl = info.windowsUrl
                         if (!winUrl.isNullOrBlank()) {

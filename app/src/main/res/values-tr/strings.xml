@@ -184,8 +184,8 @@
     <string name="home_both_desc">Her cihaz kendi yerel filmini oynatır. İnternetten yalnızca kontrol mesajları ve sohbet gider; video verisi kullanılmaz.</string>
     <string name="home_both_create">Oda oluştur (film ikinizde de var)</string>
     <string name="home_both_join">Kodla katıl (film ikinizde de var)</string>
-    <string name="home_ai_title">Yapay zekâ ile film seç</string>
-    <string name="home_ai_desc">Sizin ve eşinizin sevdiği türler + uygulama içi DeepSeek tarayıcısı</string>
+    <string name="home_ai_title">Bir film seçin</string>
+    <string name="home_ai_desc">Sizin ve partnerinizin beğendiği türleri seçin ve film önerileri alın</string>
     <string name="language_title">Dil seçin</string>
     <string name="room_close_all">Odayı herkes için kapat</string>
     <string name="room_closed_title">Oda kapatıldı</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Filmi yükle ve bağlantı al</string>
     <string name="upload_link_desc">Ücretsiz barındırma, hesaba gerek yok; bağlantı herkes için oynuyor</string>
     <string name="upload_pick_file">Yüklenecek film dosyasını seçin</string>
-    <string name="upload_service_label">Yükleme hizmeti</string>
     <string name="upload_start">Yüklemeyi başlat</string>
     <string name="upload_progress">Yükleniyor... %1$d%%</string>
     <string name="upload_done">Bağlantı hazır ve oda filmi olarak ayarla</string>
     <string name="upload_failed">Yükleme başarısız oldu. Diğer hizmeti veya Telegram botunu deneyin.</string>
     <string name="upload_copy_link">Bağlantıyı kopyala</string>
-    <string name="upload_tg_bot">Telegram\'da @catuploadbot hesabına gönder</string>
-    <string name="upload_tg_desc">Çok büyük dosyalar için (~10 GB\'a kadar piksel boşaltma), dosyayı bota gönderin ve döndürdüğü bağlantıyı yapıştırın.</string>
-    <string name="upload_tempsh_note">temp.sh · 4 GB\'a kadar · 3 gün sonra sona erer</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · daha küçük dosyalar · kısa ömürlü</string>
     <string name="subtitle_appearance">Altyazı görünümü (yalnızca telefonunuzda)</string>
     <string name="subtitle_size">Altyazı boyutu</string>
     <string name="subtitle_bg">Altyazı arka planı</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Yeni WMT sürümü mevcut</string>
     <string name="notif_update_text">Sürüm %1$s hazır — indirmek için dokunun</string>
     <string name="tab_watch">İzle</string>
-    <string name="tab_ai">Yapay Zeka seçici</string>
+    <string name="tab_ai">Film seçici</string>
     <string name="tab_support">Desteği</string>
     <string name="subtitle_opacity">Arka plan opaklığı</string>
     <string name="subtitle_text_color">Metin rengi</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Duraklat</string>
     <string name="snake_resume">Devam et</string>
     <string name="snake_hint">Ok tuşlarını kullanın veya tahtayı kaydırın</string>
+    <string name="subtitle_color_red">Kırmızı</string>
+    <string name="subtitle_color_blue">Mavi</string>
+    <string name="subtitle_color_purple">Mor</string>
 </resources>

@@ -184,8 +184,8 @@
     <string name="home_both_desc">ہر ڈیوائس اپنی مقامی فلم چلاتی ہے۔ انٹرنیٹ سے صرف کنٹرول اور چیٹ جاتی ہے، ویڈیو ڈیٹا نہیں۔</string>
     <string name="home_both_create">کمرہ بنائیں (فلم دونوں کے پاس ہے)</string>
     <string name="home_both_join">کوڈ سے شامل ہوں (فلم دونوں کے پاس ہے)</string>
-    <string name="home_ai_title">مصنوعی ذہانت سے فلم چنیں</string>
-    <string name="home_ai_desc">آپ اور ساتھی کی پسندیدہ اصناف + ایپ میں DeepSeek براؤزر</string>
+    <string name="home_ai_title">ایک فلم چنیں۔</string>
+    <string name="home_ai_desc">وہ انواع منتخب کریں جو آپ اور آپ کے ساتھی کو پسند ہیں اور فلم کی تجاویز حاصل کریں۔</string>
     <string name="language_title">زبان منتخب کریں</string>
     <string name="room_close_all">سب کے لیے کمرہ بند کریں</string>
     <string name="room_closed_title">کمرہ بند ہو گیا</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">فلم اپ لوڈ کریں اور لنک لیں</string>
     <string name="upload_link_desc">مفت ہوسٹنگ، کسی اکاؤنٹ کی ضرورت نہیں؛ لنک سب کے لیے چلتا ہے۔</string>
     <string name="upload_pick_file">اپ لوڈ کرنے کے لیے فلم فائل کا انتخاب کریں۔</string>
-    <string name="upload_service_label">اپ لوڈ سروس</string>
     <string name="upload_start">اپ لوڈ شروع کریں</string>
     <string name="upload_progress">اپ لوڈ ہو رہا ہے... %1$d%%</string>
     <string name="upload_done">لنک تیار ہے اور روم فلم کے طور پر سیٹ ہے۔</string>
     <string name="upload_failed">اپ لوڈ ناکام ہوگیا۔ دوسری سروس یا ٹیلیگرام بوٹ آزمائیں۔</string>
     <string name="upload_copy_link">لنک کاپی کریں</string>
-    <string name="upload_tg_bot">ٹیلیگرام پر @catuploadbot کو بھیجیں</string>
-    <string name="upload_tg_desc">بہت بڑی فائلوں کے لیے (pxeldrain ~10 GB تک)، فائل کو بوٹ پر بھیجیں اور جو لنک واپس آتا ہے اسے پیسٹ کریں۔</string>
-    <string name="upload_tempsh_note">temp.sh · 4 GB تک · 3 دن کے بعد ختم ہوجاتا ہے۔</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · چھوٹی فائلیں · قلیل المدت</string>
     <string name="subtitle_appearance">سب ٹائٹل نظر (صرف آپ کے فون پر)</string>
     <string name="subtitle_size">ذیلی عنوان کا سائز</string>
     <string name="subtitle_bg">ذیلی عنوان کا پس منظر</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">نیا WMT ورژن دستیاب ہے۔</string>
     <string name="notif_update_text">ورژن %1$s تیار ہے — ڈاؤن لوڈ کرنے کے لیے تھپتھپائیں۔</string>
     <string name="tab_watch">واچ</string>
-    <string name="tab_ai">AI چنندہ</string>
+    <string name="tab_ai">فلم چننے والا</string>
     <string name="tab_support">سپورٹ</string>
     <string name="subtitle_opacity">پس منظر کی دھندلاپن</string>
     <string name="subtitle_text_color">متن کا رنگ</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">توقف</string>
     <string name="snake_resume">جاری رکھیں</string>
     <string name="snake_hint">تیر والے بٹنوں کا استعمال کریں یا بورڈ پر سوائپ کریں۔</string>
+    <string name="subtitle_color_red">سرخ</string>
+    <string name="subtitle_color_blue">نیلا</string>
+    <string name="subtitle_color_purple">جامنی</string>
 </resources>

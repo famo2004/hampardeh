@@ -184,8 +184,8 @@
     <string name="home_both_desc">Setiap perangkat memutar file lokalnya sendiri. Hanya kontrol dan obrolan yang lewat internet, tanpa data video.</string>
     <string name="home_both_create">Buat ruang (film ada di keduanya)</string>
     <string name="home_both_join">Gabung dengan kode (film ada di keduanya)</string>
-    <string name="home_ai_title">Pilih film dengan AI</string>
-    <string name="home_ai_desc">Genre favorit Anda dan pasangan + peramban DeepSeek di dalam aplikasi</string>
+    <string name="home_ai_title">Pilih film</string>
+    <string name="home_ai_desc">Pilih genre yang Anda dan pasangan sukai dan dapatkan saran film</string>
     <string name="language_title">Pilih bahasa</string>
     <string name="room_close_all">Tutup ruang untuk semua</string>
     <string name="room_closed_title">Ruang ditutup</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Unggah film dan dapatkan tautan</string>
     <string name="upload_link_desc">Hosting gratis, tidak perlu akun; tautan diputar untuk semua orang</string>
     <string name="upload_pick_file">Pilih file film yang akan diunggah</string>
-    <string name="upload_service_label">Layanan unggah</string>
     <string name="upload_start">Mulai unggah</string>
     <string name="upload_progress">Mengunggah... %1$d%%</string>
     <string name="upload_done">Tautan sudah siap dan ditetapkan sebagai film ruangan</string>
     <string name="upload_failed">Pengunggahan gagal. Coba layanan lain atau bot Telegram.</string>
     <string name="upload_copy_link">Salin tautan</string>
-    <string name="upload_tg_bot">Kirim ke @catuploadbot di Telegram</string>
-    <string name="upload_tg_desc">Untuk file yang sangat besar (pixeldrain hingga ~10 GB), kirim file ke bot dan tempelkan tautan yang dikembalikannya.</string>
-    <string name="upload_tempsh_note">temp.sh · hingga 4 GB · kedaluwarsa setelah 3 hari</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · file yang lebih kecil · berumur pendek</string>
     <string name="subtitle_appearance">Tampilan subtitle (hanya di ponsel Anda)</string>
     <string name="subtitle_size">Ukuran subtitle</string>
     <string name="subtitle_bg">Latar belakang subjudul</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Versi WMT baru tersedia</string>
     <string name="notif_update_text">Versi %1$s sudah siap — ketuk untuk mendownload\nJam tangan</string>
     <string name="tab_watch">Alat pilih AI</string>
-    <string name="tab_ai">Dukungan</string>
+    <string name="tab_ai">Pemilih film</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">Opasitas latar belakang</string>
     <string name="subtitle_text_color">Warna teks</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Jeda</string>
     <string name="snake_resume">Lanjutkan</string>
     <string name="snake_hint">Gunakan tombol panah atau geser di papan</string>
+    <string name="subtitle_color_red">Merah</string>
+    <string name="subtitle_color_blue">Biru</string>
+    <string name="subtitle_color_purple">Ungu</string>
 </resources>

@@ -184,8 +184,8 @@
     <string name="home_both_desc">อุปกรณ์แต่ละเครื่องจะเล่นภาพยนตร์ท้องถิ่นของตัวเอง ควบคุมและสนทนาผ่านอินเทอร์เน็ตเท่านั้น ไม่มีการใช้ข้อมูลวิดีโอ</string>
     <string name="home_both_create">สร้างห้อง (มีฟิล์มทั้งคู่)</string>
     <string name="home_both_join">เข้าร่วมพร้อมโค้ด (มีฟิล์มทั้งคู่)</string>
-    <string name="home_ai_title">เลือกฟิล์มด้วย AI</string>
-    <string name="home_ai_desc">ประเภทที่คุณและคู่ของคุณชอบ พร้อมเบราว์เซอร์ DeepSeek ในแอป</string>
+    <string name="home_ai_title">เลือกฟิล์ม</string>
+    <string name="home_ai_desc">เลือกประเภทที่คุณและคู่ของคุณชอบและรับคำแนะนำเกี่ยวกับภาพยนตร์</string>
     <string name="language_title">เลือกภาษา</string>
     <string name="room_close_all">ปิดห้องสำหรับทุกคน</string>
     <string name="room_closed_title">ห้องปิดแล้ว</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">อัพโหลดฟิล์มแล้วรับลิงค์</string>
     <string name="upload_link_desc">ฟรีโฮสติ้ง ไม่จำเป็นต้องมีบัญชี ลิงก์นี้เล่นสำหรับทุกคน</string>
     <string name="upload_pick_file">เลือกไฟล์ภาพยนตร์ที่จะอัพโหลด\nบริการอัพโหลด</string>
-    <string name="upload_service_label">Upload service</string>
     <string name="upload_start">เริ่มการอัพโหลด</string>
     <string name="upload_progress">กำลังอัปโหลด... %1$d%%</string>
     <string name="upload_done">Link พร้อมตั้งเป็นฟิล์มห้องแล้ว\nการอัปโหลด</string>
     <string name="upload_failed">ล้มเหลว ลองใช้บริการอื่นหรือบอท Telegram</string>
     <string name="upload_copy_link">คัดลอกลิงค์</string>
-    <string name="upload_tg_bot">ส่งไปที่ @catuploadbot บน Telegram</string>
-    <string name="upload_tg_desc">สำหรับไฟล์ขนาดใหญ่มาก (pixeldrain สูงสุด ~10 GB) ให้ส่งไฟล์ไปที่บอทและวางลิงก์ที่ส่งคืน</string>
-    <string name="upload_tempsh_note">temp.sh · สูงสุด 4 GB · หมดอายุหลังจาก 3 วัน</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · ไฟล์ขนาดเล็ก · มีอายุสั้น\nรูปลักษณ์คำบรรยาย</string>
     <string name="subtitle_appearance">(เฉพาะบนโทรศัพท์ของคุณ)</string>
     <string name="subtitle_size">ขนาดคำบรรยาย\nพื้นหลังคำบรรยาย</string>
     <string name="subtitle_bg">Subtitle background</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">มีเวอร์ชัน WMT ใหม่แล้ว</string>
     <string name="notif_update_text">เวอร์ชัน %1$s พร้อมแล้ว — แตะเพื่อดาวน์โหลด\nนาฬิกา</string>
     <string name="tab_watch">เครื่องมือเลือก AI</string>
-    <string name="tab_ai">รองรับ</string>
+    <string name="tab_ai">ตัวเลือกฟิล์ม</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">ความทึบของพื้นหลัง</string>
     <string name="subtitle_text_color">สีข้อความ</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">หยุดชั่วคราว</string>
     <string name="snake_resume">ดำเนินการต่อ</string>
     <string name="snake_hint">ใช้ปุ่มลูกศรหรือปัดบนกระดาน</string>
+    <string name="subtitle_color_red">สีแดง</string>
+    <string name="subtitle_color_blue">สีน้ำเงิน</string>
+    <string name="subtitle_color_purple">สีม่วง</string>
 </resources>

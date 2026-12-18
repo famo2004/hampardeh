@@ -184,8 +184,8 @@
     <string name="home_both_desc">ஒவ்வொரு சாதனமும் அதன் சொந்த உள்ளூர் திரைப்படத்தை இயக்குகிறது. இணையத்தில் கட்டுப்பாடுகள் மற்றும் அரட்டை பயணம் மட்டுமே; வீடியோ தரவு பயன்படுத்தப்படவில்லை.</string>
     <string name="home_both_create">அறையை உருவாக்கு (இருவரும் படம் உள்ளது)</string>
     <string name="home_both_join">குறியீட்டுடன் சேரவும் (இரண்டும் படம் உள்ளது)</string>
-    <string name="home_ai_title">AI உடன் ஒரு திரைப்படத்தைத் தேர்ந்தெடுக்கவும்</string>
-    <string name="home_ai_desc">நீங்களும் உங்கள் கூட்டாளரும் விரும்பும் வகைகள், மேலும் பயன்பாட்டில் உள்ள DeepSeek உலாவி</string>
+    <string name="home_ai_title">ஒரு திரைப்படத்தைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="home_ai_desc">நீங்களும் உங்கள் கூட்டாளியும் விரும்பும் வகைகளைத் தேர்ந்தெடுத்து திரைப்பட பரிந்துரைகளைப் பெறுங்கள்</string>
     <string name="language_title">மொழியைத் தேர்ந்தெடுக்கவும்</string>
     <string name="room_close_all">அனைவருக்கும் நெருக்கமான அறை</string>
     <string name="room_closed_title">அறை மூடப்பட்டது</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">படத்தைப் பதிவேற்றி இணைப்பைப் பெறுங்கள்</string>
     <string name="upload_link_desc">இலவச ஹோஸ்டிங், கணக்கு தேவையில்லை; இணைப்பு அனைவருக்கும் இயங்குகிறது</string>
     <string name="upload_pick_file">பதிவேற்ற படக் கோப்பைத் தேர்ந்தெடுக்கவும்</string>
-    <string name="upload_service_label">பதிவேற்ற சேவை</string>
     <string name="upload_start">பதிவேற்றத்தைத் தொடங்கவும்</string>
     <string name="upload_progress">பதிவேற்றுகிறது... %1$d%%</string>
     <string name="upload_done">இணைப்பு தயாராகி அறை படமாக அமைக்கப்பட்டுள்ளது</string>
     <string name="upload_failed">பதிவேற்றம் தோல்வியடைந்தது. மற்ற சேவை அல்லது டெலிகிராம் போட்டை முயற்சிக்கவும்.</string>
     <string name="upload_copy_link">இணைப்பை நகலெடு</string>
-    <string name="upload_tg_bot">டெலிகிராமில் @catuploadbot க்கு அனுப்பவும்</string>
-    <string name="upload_tg_desc">மிகப் பெரிய கோப்புகளுக்கு (~10 ஜிபி வரை பிக்சல்டிரெய்ன்), கோப்பை போட்டிற்கு அனுப்பி, அது திரும்பும் இணைப்பை ஒட்டவும்.</string>
-    <string name="upload_tempsh_note">temp.sh · 4 ஜிபி வரை · 3 நாட்களுக்குப் பிறகு காலாவதியாகிறது</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · சிறிய கோப்புகள் · குறுகிய காலம்</string>
     <string name="subtitle_appearance">வசன தோற்றம் (உங்கள் தொலைபேசியில் மட்டும்)</string>
     <string name="subtitle_size">வசன அளவு</string>
     <string name="subtitle_bg">வசன பின்னணி</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">புதிய WMT பதிப்பு கிடைக்கிறது</string>
     <string name="notif_update_text">பதிப்பு %1$s தயாராக உள்ளது — பதிவிறக்க தட்டவும்</string>
     <string name="tab_watch">வாட்ச்</string>
-    <string name="tab_ai">AI பிக்கர்</string>
+    <string name="tab_ai">ஃபிலிம் பிக்கர்</string>
     <string name="tab_support">ஆதரவு</string>
     <string name="subtitle_opacity">பின்னணி ஒளிபுகாநிலை</string>
     <string name="subtitle_text_color">உரை நிறம்</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">இடைநிறுத்தம்</string>
     <string name="snake_resume">தொடரவும்</string>
     <string name="snake_hint">அம்புக்குறி பொத்தான்களைப் பயன்படுத்தவும் அல்லது போர்டில் ஸ்வைப் செய்யவும்</string>
+    <string name="subtitle_color_red">சிவப்பு</string>
+    <string name="subtitle_color_blue">நீலம்</string>
+    <string name="subtitle_color_purple">ஊதா</string>
 </resources>

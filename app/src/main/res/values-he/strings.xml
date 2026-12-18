@@ -184,8 +184,8 @@
     <string name="home_both_desc">כל מכשיר מנגן סרט מקומי משלו. רק בקרות וצ\'אט נסיעות דרך האינטרנט; לא נעשה שימוש בנתוני וידאו.</string>
     <string name="home_both_create">צור חדר (לשניהם יש את הסרט)</string>
     <string name="home_both_join">הצטרפו עם קוד (לשניהם יש את הסרט)</string>
-    <string name="home_ai_title">בחר סרט עם AI</string>
-    <string name="home_ai_desc">ז\'אנרים שאתה והשותף שלך אוהבים, בתוספת דפדפן DeepSeek בתוך האפליקציה</string>
+    <string name="home_ai_title">בחר סרט</string>
+    <string name="home_ai_desc">בחר את הז\'אנרים שאתה ובן זוגך אוהבים וקבל הצעות לסרטים</string>
     <string name="language_title">בחר שפה</string>
     <string name="room_close_all">חדר סגור לכולם</string>
     <string name="room_closed_title">חדר סגור</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">העלה סרט וקבלו קישור</string>
     <string name="upload_link_desc">אירוח חינם, אין צורך בחשבון; הקישור משחק לכולם</string>
     <string name="upload_pick_file">בחר קובץ סרט להעלאה\nשירות העלאה</string>
-    <string name="upload_service_label">Upload service</string>
     <string name="upload_start">התחל להעלות</string>
     <string name="upload_progress">מעלה... %1$d%%</string>
     <string name="upload_done">קישור מוכן ומוגדר כסרט החדר\nההעלאה של</string>
     <string name="upload_failed">נכשלה. נסה את השירות האחר או את בוט הטלגרם.</string>
     <string name="upload_copy_link">העתק קישור</string>
-    <string name="upload_tg_bot">שלח אל @catuploadbot בטלגרם</string>
-    <string name="upload_tg_desc">עבור קבצים גדולים מאוד (pixeldrain עד ~10 GB), שלח את הקובץ לבוט והדבק את הקישור שהוא מחזיר.</string>
-    <string name="upload_tempsh_note">temp.sh · עד 4 GB · יפוג לאחר 3 ימים</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · קבצים קטנים יותר · קצרי מועד</string>
     <string name="subtitle_appearance">מראה כתוביות (רק בטלפון שלך)</string>
     <string name="subtitle_size">גודל כתוביות</string>
     <string name="subtitle_bg">רקע כתוביות</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">גרסת WMT חדשה זמינה</string>
     <string name="notif_update_text">גרסה %1$s מוכנה - הקש כדי להוריד\nשעון</string>
     <string name="tab_watch">בורר בינה מלאכותית</string>
-    <string name="tab_ai">תמיכה ב-</string>
+    <string name="tab_ai">בוחר סרטים</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">אטימות רקע</string>
     <string name="subtitle_text_color">צבע טקסט</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">הפסקה</string>
     <string name="snake_resume">המשך</string>
     <string name="snake_hint">השתמש בלחצני החצים או החלק על הלוח</string>
+    <string name="subtitle_color_red">אדום</string>
+    <string name="subtitle_color_blue">כחול</string>
+    <string name="subtitle_color_purple">סגול</string>
 </resources>

@@ -184,8 +184,8 @@
     <string name="home_both_desc">हर डिवाइस अपनी लोकल फ़िल्म चलाता है। इंटरनेट से केवल कंट्रोल और चैट जाते हैं, वीडियो डेटा नहीं।</string>
     <string name="home_both_create">कमरा बनाएँ (फ़िल्म दोनों के पास है)</string>
     <string name="home_both_join">कोड से जुड़ें (फ़िल्म दोनों के पास है)</string>
-    <string name="home_ai_title">AI से फ़िल्म चुनें</string>
-    <string name="home_ai_desc">आपकी और साथी की पसंदीदा शैलियाँ + ऐप में DeepSeek ब्राउज़र</string>
+    <string name="home_ai_title">एक फिल्म चुनें</string>
+    <string name="home_ai_desc">अपनी और अपने साथी की पसंद की शैलियाँ चुनें और फ़िल्म के सुझाव प्राप्त करें</string>
     <string name="language_title">भाषा चुनें</string>
     <string name="room_close_all">सबके लिए कमरा बंद करें</string>
     <string name="room_closed_title">कमरा बंद हुआ</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">फ़िल्म अपलोड करें और लिंक पाएँ</string>
     <string name="upload_link_desc">मुफ़्त होस्टिंग, किसी खाते की आवश्यकता नहीं; लिंक सभी के लिए चलता है</string>
     <string name="upload_pick_file">अपलोड करने के लिए फिल्म फ़ाइल चुनें</string>
-    <string name="upload_service_label">अपलोड सेवा</string>
     <string name="upload_start">अपलोड शुरू करें</string>
     <string name="upload_progress">अपलोड हो रहा है... %1$d%%</string>
     <string name="upload_done">लिंक तैयार है और रूम फिल्म के रूप में सेट करें</string>
     <string name="upload_failed">अपलोड विफल रहा। अन्य सेवा या टेलीग्राम बॉट आज़माएँ।</string>
     <string name="upload_copy_link">लिंक कॉपी करें</string>
-    <string name="upload_tg_bot">Telegram पर @catuploadbot को भेजें</string>
-    <string name="upload_tg_desc">बहुत बड़ी फ़ाइलों (~10 जीबी तक पिक्सेलड्रेन) के लिए, फ़ाइल को बॉट को भेजें और उसके द्वारा लौटाए गए लिंक को पेस्ट करें।</string>
-    <string name="upload_tempsh_note">temp.sh · 4 जीबी तक · 3 दिनों के बाद समाप्त हो जाता है</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · छोटी फ़ाइलें · अल्पकालिक</string>
     <string name="subtitle_appearance">उपशीर्षक देखो (केवल आपके फोन पर)</string>
     <string name="subtitle_size">उपशीर्षक का आकार</string>
     <string name="subtitle_bg">उपशीर्षक पृष्ठभूमि</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">नया WMT संस्करण उपलब्ध है</string>
     <string name="notif_update_text">संस्करण %1$s तैयार है — डाउनलोड करने के लिए टैप करें</string>
     <string name="tab_watch">घड़ी</string>
-    <string name="tab_ai">AI पिकर</string>
+    <string name="tab_ai">फिल्म पिकर</string>
     <string name="tab_support">समर्थन</string>
     <string name="subtitle_opacity">पृष्ठभूमि अस्पष्टता</string>
     <string name="subtitle_text_color">पाठ का रंग</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">रोकें</string>
     <string name="snake_resume">जारी रखें</string>
     <string name="snake_hint">तीर बटन का उपयोग करें या बोर्ड पर स्वाइप करें</string>
+    <string name="subtitle_color_red">लाल</string>
+    <string name="subtitle_color_blue">नीला</string>
+    <string name="subtitle_color_purple">बैंगनी</string>
 </resources>

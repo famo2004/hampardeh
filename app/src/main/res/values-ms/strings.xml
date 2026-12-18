@@ -184,8 +184,8 @@
     <string name="home_both_desc">Setiap peranti memainkan filem tempatannya sendiri. Hanya mengawal dan perjalanan sembang melalui internet; tiada data video digunakan.</string>
     <string name="home_both_create">Cipta bilik (kedua-duanya ada filem itu)</string>
     <string name="home_both_join">Sertai dengan kod (kedua-duanya mempunyai filem itu)</string>
-    <string name="home_ai_title">Pilih filem dengan AI</string>
-    <string name="home_ai_desc">Genre yang anda dan pasangan sukai, serta penyemak imbas DeepSeek dalam apl</string>
+    <string name="home_ai_title">Pilih filem</string>
+    <string name="home_ai_desc">Pilih genre yang anda dan pasangan suka dan dapatkan cadangan filem</string>
     <string name="language_title">Pilih bahasa</string>
     <string name="room_close_all">Tutup ruang untuk semua orang</string>
     <string name="room_closed_title">Bilik ditutup</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Muat naik filem dan dapatkan pautan</string>
     <string name="upload_link_desc">Pengehosan percuma, tiada akaun diperlukan; pautan bermain untuk semua orang</string>
     <string name="upload_pick_file">Pilih fail filem untuk dimuat naik</string>
-    <string name="upload_service_label">Perkhidmatan muat naik</string>
     <string name="upload_start">Mulakan muat naik</string>
     <string name="upload_progress">Memuat naik... %1$d%%</string>
     <string name="upload_done">Pautan sedia dan ditetapkan sebagai filem bilik</string>
     <string name="upload_failed">Muat naik gagal. Cuba perkhidmatan lain atau bot Telegram.</string>
     <string name="upload_copy_link">Salin pautan</string>
-    <string name="upload_tg_bot">Hantar ke @catuploadbot di Telegram</string>
-    <string name="upload_tg_desc">Untuk fail yang sangat besar (pixeldrain sehingga ~10 GB), hantar fail ke bot dan tampal pautan yang dikembalikan.</string>
-    <string name="upload_tempsh_note">temp.sh · sehingga 4 GB · tamat tempoh selepas 3 hari</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · fail yang lebih kecil · berumur pendek</string>
     <string name="subtitle_appearance">Rupa sari kata (hanya pada telefon anda)</string>
     <string name="subtitle_size">Saiz sari kata</string>
     <string name="subtitle_bg">Latar belakang sari kata</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Versi WMT baharu tersedia</string>
     <string name="notif_update_text">Versi %1$s sedia — ketik untuk memuat turun\nJam Tangan</string>
     <string name="tab_watch">Pemilih AI</string>
-    <string name="tab_ai">Sokongan</string>
+    <string name="tab_ai">Pemilih filem</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">Kelegapan latar belakang</string>
     <string name="subtitle_text_color">Warna teks</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Jeda</string>
     <string name="snake_resume">Teruskan</string>
     <string name="snake_hint">Gunakan butang anak panah atau leret pada papan</string>
+    <string name="subtitle_color_red">Merah</string>
+    <string name="subtitle_color_blue">Biru</string>
+    <string name="subtitle_color_purple">Ungu</string>
 </resources>

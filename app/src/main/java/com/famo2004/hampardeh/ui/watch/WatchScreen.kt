@@ -336,26 +336,6 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
             }
         }
     }
-    val openTelegramBot: () -> Unit = {
-        val activity = context.findActivity()
-        val tg = Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?domain=catuploadbot"))
-        val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/catuploadbot"))
-        val started = runCatching {
-            if (activity != null) activity.startActivity(tg) else {
-                tg.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                context.startActivity(tg)
-            }
-            true
-        }.getOrDefault(false)
-        if (!started) {
-            runCatching {
-                if (activity != null) activity.startActivity(web) else {
-                    web.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(web)
-                }
-            }
-        }
-    }
     BackHandler {
         if (drawerOpen) drawerOpen = false else onLeave()
     }
@@ -730,7 +710,6 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                 if (u != null) vm.uploadFilmAndSetSource(u, uploadName, FileUploader.SERVICE)
             },
             onCopy = { url -> copyText(url) },
-            onOpenBot = openTelegramBot,
             onDismiss = { showUploadDialog = false }
         )
     }
@@ -2467,7 +2446,9 @@ private fun SubtitleDialog(
                     0xCC000000.toInt() to R.string.subtitle_bg_black,
                     0xCC4C1D95.toInt() to R.string.subtitle_bg_purple,
                     0xCCB45309.toInt() to R.string.subtitle_bg_yellow,
-                    0xCC1D4ED8.toInt() to R.string.subtitle_bg_blue
+                    0xCC1D4ED8.toInt() to R.string.subtitle_bg_blue,
+                    0xCCB91C1C.toInt() to R.string.subtitle_color_red,
+                    0xCC15803D.toInt() to R.string.subtitle_color_green
                 )
                 androidx.compose.foundation.layout.FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -2513,7 +2494,10 @@ private fun SubtitleDialog(
                     0xFF22D3EE.toInt() to R.string.subtitle_color_cyan,
                     0xFF4ADE80.toInt() to R.string.subtitle_color_green,
                     0xFFFB923C.toInt() to R.string.subtitle_color_orange,
-                    0xFFF472B6.toInt() to R.string.subtitle_color_pink
+                    0xFFF472B6.toInt() to R.string.subtitle_color_pink,
+                    0xFFEF4444.toInt() to R.string.subtitle_color_red,
+                    0xFF60A5FA.toInt() to R.string.subtitle_color_blue,
+                    0xFFA855F7.toInt() to R.string.subtitle_color_purple
                 )
                 androidx.compose.foundation.layout.FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -2577,7 +2561,6 @@ private fun UploadDialog(
     onPickFile: () -> Unit,
     onStart: () -> Unit,
     onCopy: (String) -> Unit,
-    onOpenBot: () -> Unit,
     onDismiss: () -> Unit
 ) {
     AlertDialog(
@@ -2653,21 +2636,6 @@ private fun UploadDialog(
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.upload_copy_link))
                     }
-                }
-                HorizontalDivider()
-                Text(
-                    text = stringResource(R.string.upload_tg_desc),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedButton(
-                    onClick = onOpenBot,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.upload_tg_bot), maxLines = 2, textAlign = TextAlign.Center)
                 }
             }
         },

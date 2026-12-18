@@ -184,8 +184,8 @@
     <string name="home_both_desc">كل جهاز يشغل نسخته المحلية من الفيلم. تُرسل أوامر التحكم والدردشة فقط عبر الإنترنت دون استهلاك بيانات الفيديو.</string>
     <string name="home_both_create">أنشئ غرفة (الفيلم متوفر عندكما)</string>
     <string name="home_both_join">انضم برمز (الفيلم متوفر عندكما)</string>
-    <string name="home_ai_title">اختر فيلماً بالذكاء الاصطناعي</string>
-    <string name="home_ai_desc">أنواعك المفضلة ومفضلة شريكك مع متصفح DeepSeek الداخلي</string>
+    <string name="home_ai_title">اختر فيلمًا</string>
+    <string name="home_ai_desc">اختر الأنواع التي تعجبك أنت وشريكك واحصل على اقتراحات الأفلام</string>
     <string name="language_title">اختر اللغة</string>
     <string name="room_close_all">إغلاق الغرفة للجميع</string>
     <string name="room_closed_title">أُغلقت الغرفة</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">ارفع الفيلم واحصل على رابط</string>
     <string name="upload_link_desc">استضافة مجانية، لا حاجة لحساب؛ الرابط يلعب للجميع</string>
     <string name="upload_pick_file">اختر ملف الفيلم للتحميل</string>
-    <string name="upload_service_label">خدمة الرفع</string>
     <string name="upload_start">ابدأ الرفع</string>
     <string name="upload_progress">جارٍ التحميل... %1$d%%</string>
     <string name="upload_done">الرابط جاهز ويتم ضبطه كفيلم للغرفة</string>
     <string name="upload_failed">فشل التحميل. جرب الخدمة الأخرى أو بوت Telegram.</string>
     <string name="upload_copy_link">نسخ الرابط</string>
-    <string name="upload_tg_bot">أرسل إلى @catuploadbot على تيليجرام</string>
-    <string name="upload_tg_desc">بالنسبة للملفات الكبيرة جدًا (بكسل يصل إلى ~10 جيجابايت)، أرسل الملف إلى الروبوت والصق الرابط الذي يعرضه.</string>
-    <string name="upload_tempsh_note">temp.sh · ما يصل إلى 4 جيجابايت · تنتهي صلاحيته بعد 3 أيام</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · ملفات أصغر · قصيرة العمر</string>
     <string name="subtitle_appearance">نظرة الترجمة (فقط على هاتفك)</string>
     <string name="subtitle_size">حجم الترجمة</string>
     <string name="subtitle_bg">خلفية الترجمة</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">يتوفر إصدار WMT الجديد</string>
     <string name="notif_update_text">الإصدار %1$s جاهز — انقر للتنزيل\nساعة</string>
     <string name="tab_watch">Watch</string>
-    <string name="tab_ai">منتقي الذكاء الاصطناعي\nدعم</string>
+    <string name="tab_ai">منتقي الأفلام</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">عتامة الخلفية</string>
     <string name="subtitle_text_color">لون النص</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">وقفة\nمتابعة</string>
     <string name="snake_resume">Continue</string>
     <string name="snake_hint">استخدم أزرار الأسهم أو قم بالتمرير على اللوحة</string>
+    <string name="subtitle_color_red">أحمر</string>
+    <string name="subtitle_color_blue">أزرق</string>
+    <string name="subtitle_color_purple">أرجواني</string>
 </resources>

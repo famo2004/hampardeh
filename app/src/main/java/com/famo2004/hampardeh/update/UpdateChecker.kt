@@ -21,13 +21,15 @@ data class UpdateInfo(
     val windowsVersion: String?,
     val windowsTag: String?,
     val windowsUrl: String?,
-    val webUrl: String = UpdateChecker.WEB_URL
+    val webUrl: String = UpdateChecker.WEB_URL,
+    val publishedAt: String? = null
 )
 
 /** Checks GitHub releases for a newer Android/Windows version and notifies the user. */
 object UpdateChecker {
     const val WEB_URL = "https://famo2004.github.io/wmt/"
     private const val RELEASES_URL = "https://api.github.com/repos/famo2004/wmt/releases?per_page=30"
+    private const val ATOM_URL = "https://github.com/famo2004/wmt/releases.atom"
     private val androidTagRx = Regex("^v(\\d+\\.\\d+\\.\\d+)$")
     private val winTagRx = Regex("^win-v(\\d+\\.\\d+\\.\\d+)$")
 
@@ -56,6 +58,63 @@ object UpdateChecker {
 
     /** Blocking network call; call from an IO dispatcher. Returns null when offline or no releases. */
     fun fetch(): UpdateInfo? {
+        val api = runCatching { fetchApi() }.getOrNull()
+        if (api != null) return api
+        return runCatching { fetchAtom() }.getOrNull()
+    }
+
+    private fun fetchAtom(): UpdateInfo? {
+        val req = Request.Builder().url(ATOM_URL).header("User-Agent", "WMT-Android").build()
+        client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) return null
+            val xml = resp.body?.string().orEmpty()
+            val entryRx = Regex("<entry>(.*?)</entry>", RegexOption.DOT_MATCHES_ALL)
+            val titleRx = Regex("<title>(.*?)</title>", RegexOption.DOT_MATCHES_ALL)
+            val updatedRx = Regex("<updated>(.*?)</updated>")
+            var androidVer = "0.0.0"
+            var androidTag = ""
+            var apkUrl: String? = null
+            var androidDate: String? = null
+            var winVer = "0.0.0"
+            var winTag = ""
+            var winUrl: String? = null
+            var winDate: String? = null
+            for (em in entryRx.findAll(xml)) {
+                val block = em.groupValues[1]
+                val tag = titleRx.find(block)?.groupValues?.get(1)?.trim().orEmpty()
+                val date = updatedRx.find(block)?.groupValues?.get(1)?.take(10)
+                val am = androidTagRx.matchEntire(tag)
+                if (am != null) {
+                    val v = am.groupValues[1]
+                    if (isNewer(v, androidVer)) {
+                        androidVer = v; androidTag = tag; androidDate = date
+                        apkUrl = "https://github.com/famo2004/wmt/releases/download/$tag/WMT-$tag-universal.apk".replace("/WMT-$tag", "/WMT-$tag")
+                            .replace("WMT-v$v", "WMT-v$v")
+                    }
+                }
+                val wm = winTagRx.matchEntire(tag)
+                if (wm != null) {
+                    val v = wm.groupValues[1]
+                    if (isNewer(v, winVer)) {
+                        winVer = v; winTag = tag; winDate = date
+                        winUrl = "https://github.com/famo2004/wmt/releases/download/$tag/WMT-$v-portable.exe"
+                    }
+                }
+            }
+            if (androidTag.isBlank() && winTag.isBlank()) return null
+            return UpdateInfo(
+                androidVersion = androidVer,
+                androidTag = androidTag,
+                apkUrl = apkUrl,
+                windowsVersion = winVer.takeIf { winTag.isNotBlank() },
+                windowsTag = winTag.takeIf { it.isNotBlank() },
+                windowsUrl = winUrl,
+                publishedAt = androidDate ?: winDate
+            )
+        }
+    }
+
+    private fun fetchApi(): UpdateInfo? {
         val req = Request.Builder()
             .url(RELEASES_URL)
             .header("Accept", "application/vnd.github+json")
@@ -71,10 +130,13 @@ object UpdateChecker {
             var winVer = "0.0.0"
             var winTag = ""
             var winUrl: String? = null
+            var androidDate: String? = null
+            var winDate: String? = null
             for (i in 0 until arr.length()) {
                 val rel = arr.optJSONObject(i) ?: continue
                 if (rel.optBoolean("draft", false)) continue
                 val tag = rel.optString("tag")
+                val pub = rel.optString("published_at").take(10).takeIf { it.length == 10 }
                 val assets = rel.optJSONArray("assets")
                 var firstApk: String? = null
                 var universalApk: String? = null
@@ -99,6 +161,7 @@ object UpdateChecker {
                         androidVer = v
                         androidTag = tag
                         apkUrl = universalApk ?: firstApk
+                        androidDate = pub
                     }
                 }
                 val wm = winTagRx.matchEntire(tag)
@@ -108,6 +171,7 @@ object UpdateChecker {
                         winVer = v
                         winTag = tag
                         winUrl = firstExe
+                        winDate = pub
                     }
                 }
             }
@@ -118,7 +182,8 @@ object UpdateChecker {
                 apkUrl = apkUrl,
                 windowsVersion = winVer.takeIf { winTag.isNotBlank() },
                 windowsTag = winTag.takeIf { it.isNotBlank() },
-                windowsUrl = winUrl
+                windowsUrl = winUrl,
+                publishedAt = androidDate ?: winDate
             )
         }
     }

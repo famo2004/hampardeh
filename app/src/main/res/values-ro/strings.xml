@@ -184,8 +184,8 @@
     <string name="home_both_desc">Fiecare dispozitiv redă propriul film local. Numai controalele și chatul călătoresc pe internet; nu sunt folosite date video.</string>
     <string name="home_both_create">Creați cameră (ambele au filmul)</string>
     <string name="home_both_join">Alăturați-vă cu codul (ambele au filmul)</string>
-    <string name="home_ai_title">Alegeți un film cu AI</string>
-    <string name="home_ai_desc">Genuri care vă plac dvs. și partenerului dvs., plus browserul DeepSeek din aplicație</string>
+    <string name="home_ai_title">Alegeți un film</string>
+    <string name="home_ai_desc">Alegeți genurile care vă plac dvs. și partenerului dvs. și primiți sugestii de filme</string>
     <string name="language_title">Alegeți limba</string>
     <string name="room_close_all">Închideți spațiu pentru toată lumea</string>
     <string name="room_closed_title">Camera închisă</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Încărcați film și obțineți un link</string>
     <string name="upload_link_desc">Gazduire gratuita, nu este nevoie de cont; linkul este redat pentru toată lumea</string>
     <string name="upload_pick_file">Alegeți fișierul film de încărcat</string>
-    <string name="upload_service_label">Serviciu de încărcare</string>
     <string name="upload_start">Începeți încărcarea</string>
     <string name="upload_progress">Se încarcă... %1$d%%</string>
     <string name="upload_done">Link gata și setat ca film de cameră</string>
     <string name="upload_failed">Încărcarea nu a reușit. Încercați celălalt serviciu sau botul Telegram.</string>
     <string name="upload_copy_link">Copiați linkul</string>
-    <string name="upload_tg_bot">Trimite la @catuploadbot pe Telegram</string>
-    <string name="upload_tg_desc">Pentru fișiere foarte mari (pixeldrain până la ~10 GB), trimiteți fișierul la bot și inserați linkul pe care îl returnează.</string>
-    <string name="upload_tempsh_note">temp.sh · până la 4 GB · expiră după 3 zile</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · fișiere mai mici · de scurtă durată</string>
     <string name="subtitle_appearance">Aspect subtitrare (numai pe telefonul dvs.)</string>
     <string name="subtitle_size">Dimensiunea subtitrarilor</string>
     <string name="subtitle_bg">Fundal subtitrare</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Nouă versiune WMT disponibilă</string>
     <string name="notif_update_text">Versiunea %1$s este gata — atingeți pentru a descărca</string>
     <string name="tab_watch">Ceas</string>
-    <string name="tab_ai">AI selector\nSuport</string>
+    <string name="tab_ai">Selector de film</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">Opacitatea fundalului</string>
     <string name="subtitle_text_color">Culoarea textului</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Pauză</string>
     <string name="snake_resume">Continuați</string>
     <string name="snake_hint">Folosiți butoanele săgeți sau glisați pe tablă</string>
+    <string name="subtitle_color_red">Roșu</string>
+    <string name="subtitle_color_blue">Albastru</string>
+    <string name="subtitle_color_purple">Mov</string>
 </resources>

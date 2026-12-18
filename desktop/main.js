@@ -30,6 +30,11 @@ function createWindow() {
     }
   });
   win.setMenuBarVisibility(false);
+  try {
+    win.webContents.session.setPermissionRequestHandler((_wc, permission, callback) => {
+      callback(permission === 'media' || permission === 'notifications' || permission === 'audioCapture');
+    });
+  } catch (_) {}
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 }
 
@@ -190,7 +195,7 @@ ipcMain.handle('upload:file', async (_e, service) => {
   return Object.assign({ canceled: false }, result);
 });
 
-const WMT_ANDROID_VERSION = '2.0.2';
+const WMT_ANDROID_VERSION = '2.1.0';
 
 function isNewerVersion(remote, current) {
   const r = String(remote || '0.0.0').split('.').map(x => parseInt(x, 10) || 0);
@@ -224,10 +229,11 @@ ipcMain.handle('app:checkUpdate', async () => {
   try {
     const releases = await httpsGetJson('https://api.github.com/repos/famo2004/wmt/releases?per_page=30');
     let androidVer = '0.0.0', androidTag = '', apkUrl = null;
-    let winVer = '0.0.0', winTag = '', winUrl = null;
+    let winVer = '0.0.0', winTag = '', winUrl = null, publishedAt = '';
     for (const rel of (Array.isArray(releases) ? releases : [])) {
       if (!rel || rel.draft) continue;
       const tag = rel.tag || '';
+      const pub = String(rel.published_at || '').slice(0, 10);
       const assets = Array.isArray(rel.assets) ? rel.assets : [];
       let firstApk = null, universalApk = null, firstExe = null;
       for (const a of assets) {
@@ -238,18 +244,18 @@ ipcMain.handle('app:checkUpdate', async () => {
       }
       const am = /^v(\d+\.\d+\.\d+)$/.exec(tag);
       if (am && (universalApk || firstApk) && isNewerVersion(am[1], androidVer)) {
-        androidVer = am[1]; androidTag = tag; apkUrl = universalApk || firstApk;
+        androidVer = am[1]; androidTag = tag; apkUrl = universalApk || firstApk; if (pub) publishedAt = pub;
       }
       const wm = /^win-v(\d+\.\d+\.\d+)$/.exec(tag);
       if (wm && firstExe && isNewerVersion(wm[1], winVer)) {
-        winVer = wm[1]; winTag = tag; winUrl = firstExe;
+        winVer = wm[1]; winTag = tag; winUrl = firstExe; if (pub && !publishedAt) publishedAt = pub;
       }
     }
     const curWin = app.getVersion();
     const updateAvailable = isNewerVersion(androidVer, WMT_ANDROID_VERSION) || isNewerVersion(winVer, curWin);
     return {
       updateAvailable, androidVersion: androidVer, androidTag, apkUrl,
-      windowsVersion: winVer, windowsTag: winTag, windowsUrl: winUrl,
+      windowsVersion: winVer, windowsTag: winTag, windowsUrl: winUrl, publishedAt,
       webUrl: 'https://famo2004.github.io/wmt/'
     };
   } catch (e) {
@@ -394,28 +400,6 @@ ipcMain.handle('app:openTelegram', async (_e, text) => {
   try {
     const url = 'https://t.me/famo2004' + (text ? '?text=' + encodeURIComponent(text) : '');
     await shell.openExternal(url);
-    return true;
-  } catch (_) {
-    return false;
-  }
-});
-
-ipcMain.handle('app:openDeepSeek', async () => {
-  try {
-    const dw = new BrowserWindow({
-      width: 1000,
-      height: 820,
-      parent: win || undefined,
-      backgroundColor: '#0B1024',
-      title: 'DeepSeek — WMT',
-      webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
-    });
-    dw.setMenuBarVisibility(false);
-    dw.webContents.setWindowOpenHandler(({ url }) => {
-      try { dw.loadURL(url); } catch (_) {}
-      return { action: 'deny' };
-    });
-    dw.loadURL('https://chat.deepseek.com/');
     return true;
   } catch (_) {
     return false;

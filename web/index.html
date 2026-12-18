@@ -26,7 +26,7 @@
     </header>
     <nav class="main-tabs">
       <button id="main-tab-watch" class="main-tab active">🎬 تماشا</button>
-      <button id="main-tab-ai" class="main-tab">✨ هوش مصنوعی</button>
+      <button id="main-tab-ai" class="main-tab">🎬 انتخاب فیلم</button>
       <button id="main-tab-support" class="main-tab">💬 پشتیبانی</button>
     </nav>
     <div class="card update-card hidden" id="update-banner">
@@ -81,38 +81,17 @@
 
     <div id="tab-ai" class="tab-pane hidden">
       <div class="card">
-        <div class="card-head"><span class="badge purple">✨</span><div><h3>انتخاب فیلم با هوش مصنوعی</h3><p>ژانرهای مورد علاقه‌ی تو و پارتنر را انتخاب کن یا با دستیار داخلی حرف بزن.</p></div></div>
-        <div class="subtabs">
-          <button id="ai-sub-pick" class="subtab active">پیشنهاد سریع</button>
-          <button id="ai-sub-chat" class="subtab">چت با دستیار</button>
+        <div class="card-head"><span class="badge purple">🎬</span><div><h3>انتخاب فیلم</h3><p>ژانرهای مورد علاقه‌ی تو و پارتنر را انتخاب کن و فیلم‌های پیشنهادی را با پوستر ببین.</p></div></div>
+        <div class="field-label">ژانرهای من</div>
+        <div id="ai-my-genres" class="chip-row"></div>
+        <div class="field-label">ژانرهای پارتنر</div>
+        <div id="ai-partner-genres" class="chip-row"></div>
+        <input id="ai-liked" class="input" placeholder="فیلم‌های پسندیده قبلی (با ویرگول جدا کن)">
+        <div class="row-btns">
+          <button id="ai-recommend" class="btn primary big">پیشنهاد بده</button>
         </div>
-        <div id="ai-pane-pick">
-          <div class="field-label">ژانرهای من</div>
-          <div id="ai-my-genres" class="chip-row"></div>
-          <div class="field-label">ژانرهای پارتنر</div>
-          <div id="ai-partner-genres" class="chip-row"></div>
-          <input id="ai-liked" class="input" placeholder="فیلم‌های پسندیده قبلی (با ویرگول جدا کن)">
-          <div class="row-btns">
-            <button id="ai-recommend" class="btn primary big">پیشنهاد بده</button>
-            <button id="ai-deepseek" class="btn outline big">باز کردن دیپ‌سیک در تب جدید</button>
-          </div>
-          <div id="ai-results" class="ai-results"></div>
-        </div>
-        <div id="ai-pane-chat" class="hidden">
-          <div id="ai-chat-log" class="ai-chat-log"></div>
-          <div class="chip-row" id="ai-prompts">
-            <button class="chip ai-prompt" data-q="یک فیلم علمی-تخیلی و هیجان‌انگیز">فیلم علمی-تخیلی</button>
-            <button class="chip ai-prompt" data-q="سریال کمدی">سریال کمدی</button>
-            <button class="chip ai-prompt" data-q="فیلم خانوادگی">فیلم خانوادگی</button>
-            <button class="chip ai-prompt" data-q="شبیه Inception">شبیه Inception</button>
-          </div>
-          <div class="composer ai-composer">
-            <input id="ai-chat-input" class="input" placeholder="سؤالت را بنویس...">
-            <button id="ai-chat-send" class="btn primary">ارسال</button>
-          </div>
-        </div>
+        <div id="ai-results" class="ai-results"></div>
       </div>
-      <p class="muted small">دستیار داخلی بدون اینترنت و شبیه‌سازی‌شده است. دیپ‌سیک آنلاین در مرورگر جدید باز می‌شود؛ کپچا را خودت انجام بده.</p>
     </div>
 
     <div id="tab-support" class="tab-pane hidden">
@@ -155,6 +134,7 @@
             <button id="code-chip" class="glass-chip" title="کپی کد اتاق">—</button>
             <span class="flex1"></span>
             <button id="people-chip" class="glass-chip" title="اعضا">👥 <span id="people-count">1/8</span></button>
+            <button id="btn-mic" class="icon-btn" title="میکروفون">🎤</button>
             <button id="btn-chat" class="icon-btn" title="چت">💬<span id="unread-badge" class="badge-dot hidden">0</span></button>
             <button id="btn-close-room" class="icon-btn hidden" title="بستن اتاق برای همه">⛔</button>
             <button id="btn-source" class="icon-btn" title="تغییر فیلم">🎞️</button>
@@ -215,7 +195,6 @@
       <input id="upload-file" class="input file-input" type="file" accept="video/*">
       <button id="btn-upload" class="btn cyan">⬆️ آپلود با pomf2.lain.la</button>
       <div id="upload-status" class="muted small"></div>
-      <button id="btn-tg-bot" class="btn ghost">ارسال به ربات @catuploadbot در تلگرام</button>
     </div>
     <div class="modal-actions"><button id="src-close" class="btn ghost">بستن</button></div>
   </div></div>
@@ -263,7 +242,9 @@
 </section>
 
 <script src="room.js"></script>
+<script src="voice.js"></script>
 <script src="ai.js"></script>
+<script src="voice.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

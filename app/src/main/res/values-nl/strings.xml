@@ -184,8 +184,8 @@
     <string name="home_both_desc">Elk apparaat speelt zijn eigen lokale film af. Alleen controles en chatreizen via internet; er worden geen videogegevens gebruikt.</string>
     <string name="home_both_create">Ruimte creëren (beide hebben de film)</string>
     <string name="home_both_join">Doe mee met code (beide hebben de film)</string>
-    <string name="home_ai_title">Kies een film met AI</string>
-    <string name="home_ai_desc">Genres die jij en je partner leuk vinden, plus een DeepSeek-browser in de app</string>
+    <string name="home_ai_title">Kies een film</string>
+    <string name="home_ai_desc">Kies de genres die jij en je partner leuk vinden en ontvang filmsuggesties</string>
     <string name="language_title">Kies taal</string>
     <string name="room_close_all">Afgesloten ruimte voor iedereen</string>
     <string name="room_closed_title">Kamer gesloten</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Upload film en ontvang een link</string>
     <string name="upload_link_desc">Gratis hosting, geen account nodig; de link speelt voor iedereen</string>
     <string name="upload_pick_file">Kies het filmbestand om te uploaden</string>
-    <string name="upload_service_label">Uploadservice</string>
     <string name="upload_start">Uploaden starten</string>
     <string name="upload_progress">Uploaden... %1$d%%</string>
     <string name="upload_done">Link klaar en ingesteld als kamerfilm</string>
     <string name="upload_failed">Uploaden mislukt. Probeer de andere dienst of de Telegram-bot.</string>
     <string name="upload_copy_link">Kopieer link</string>
-    <string name="upload_tg_bot">Stuur naar @catuploadbot op Telegram</string>
-    <string name="upload_tg_desc">Voor zeer grote bestanden (pixeldrain tot ~10 GB), stuurt u het bestand naar de bot en plakt u de link die wordt geretourneerd.</string>
-    <string name="upload_tempsh_note">temp.sh · tot 4 GB · verloopt na 3 dagen</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · kleinere bestanden · van korte duur</string>
     <string name="subtitle_appearance">Ondertiteling (alleen op je telefoon)</string>
     <string name="subtitle_size">Grootte ondertiteling</string>
     <string name="subtitle_bg">Achtergrond ondertitel</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Nieuwe WMT-versie beschikbaar</string>
     <string name="notif_update_text">versie %1$s is klaar: tik om te downloaden</string>
     <string name="tab_watch">Horloge</string>
-    <string name="tab_ai">AI-kiezer</string>
+    <string name="tab_ai">Filmkiezer</string>
     <string name="tab_support">-ondersteuning</string>
     <string name="subtitle_opacity">Achtergronddekking</string>
     <string name="subtitle_text_color">Tekstkleur</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Pauze</string>
     <string name="snake_resume">Ga verder</string>
     <string name="snake_hint">Gebruik de pijltjestoetsen of veeg over het bord</string>
+    <string name="subtitle_color_red">Rood</string>
+    <string name="subtitle_color_blue">Blauw</string>
+    <string name="subtitle_color_purple">Paars</string>
 </resources>

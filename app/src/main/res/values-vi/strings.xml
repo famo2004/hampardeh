@@ -184,8 +184,8 @@
     <string name="home_both_desc">Mỗi thiết bị phát phim cục bộ của riêng mình. Chỉ các điều khiển và trò chuyện mới được truyền qua internet; không có dữ liệu video được sử dụng.</string>
     <string name="home_both_create">Tạo phòng (cả 2 đều có phim)</string>
     <string name="home_both_join">Tham gia bằng mã (cả hai đều có phim)</string>
-    <string name="home_ai_title">Chọn phim bằng AI</string>
-    <string name="home_ai_desc">Thể loại mà bạn và đối tác của bạn yêu thích, cùng với trình duyệt DeepSeek trong ứng dụng</string>
+    <string name="home_ai_title">Chọn một bộ phim</string>
+    <string name="home_ai_desc">Chọn thể loại mà bạn và đối tác yêu thích và nhận đề xuất phim</string>
     <string name="language_title">Chọn ngôn ngữ</string>
     <string name="room_close_all">Đóng phòng cho mọi người</string>
     <string name="room_closed_title">Phòng đã đóng cửa</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Upload phim và lấy link</string>
     <string name="upload_link_desc">Lưu trữ miễn phí, không cần tài khoản; liên kết phát cho mọi người</string>
     <string name="upload_pick_file">Chọn file phim để upload\nDịch vụ tải lên</string>
-    <string name="upload_service_label">Upload service</string>
     <string name="upload_start">Bắt đầu tải lên</string>
     <string name="upload_progress">Đang tải lên... %1$d%%</string>
     <string name="upload_done">Link đã sẵn sàng và được đặt làm phim phòng\nTải lên</string>
     <string name="upload_failed">không thành công. Hãy thử dịch vụ khác hoặc bot Telegram.</string>
     <string name="upload_copy_link">Sao chép liên kết</string>
-    <string name="upload_tg_bot">Gửi tới @catuploadbot trên Telegram</string>
-    <string name="upload_tg_desc">Đối với các tệp rất lớn (pixeltrain lên tới ~10 GB), hãy gửi tệp đến bot và dán liên kết mà nó trả về.</string>
-    <string name="upload_tempsh_note">temp.sh · tối đa 4 GB · hết hạn sau 3 ngày</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · tệp nhỏ hơn · tồn tại trong thời gian ngắn</string>
     <string name="subtitle_appearance">Giao diện phụ đề (chỉ trên điện thoại của bạn)</string>
     <string name="subtitle_size">Kích thước phụ đề\nNền phụ đề</string>
     <string name="subtitle_bg">Subtitle background</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Đã có phiên bản WMT mới\nPhiên bản</string>
     <string name="notif_update_text">%1$s đã sẵn sàng - nhấn để tải xuống\nĐồng hồ</string>
     <string name="tab_watch">Bộ chọn AI</string>
-    <string name="tab_ai">Hỗ trợ</string>
+    <string name="tab_ai">Máy chọn phim</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">Độ mờ nền</string>
     <string name="subtitle_text_color">Màu văn bản</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Tạm dừng</string>
     <string name="snake_resume">Tiếp tục</string>
     <string name="snake_hint">Sử dụng các nút mũi tên hoặc vuốt trên bảng</string>
+    <string name="subtitle_color_red">Đỏ</string>
+    <string name="subtitle_color_blue">Xanh</string>
+    <string name="subtitle_color_purple">Tím</string>
 </resources>

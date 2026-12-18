@@ -184,8 +184,8 @@
     <string name="home_both_desc">Varje enhet spelar sin egen lokala film. Endast kontroller och chattresor över internet; ingen videodata används.</string>
     <string name="home_both_create">Skapa rum (båda har filmen)</string>
     <string name="home_both_join">Gå med med kod (båda har filmen)</string>
-    <string name="home_ai_title">Välj en film med AI</string>
-    <string name="home_ai_desc">Genrer som du och din partner gillar, plus DeepSeek-webbläsare i appen</string>
+    <string name="home_ai_title">Välj en film</string>
+    <string name="home_ai_desc">Välj vilka genrer du och din partner gillar och få filmförslag</string>
     <string name="language_title">Välj språk</string>
     <string name="room_close_all">Nära utrymme för alla</string>
     <string name="room_closed_title">Rummet stängt</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Ladda upp film och få en länk</string>
     <string name="upload_link_desc">Gratis hosting, inget konto behövs; länken spelar för alla</string>
     <string name="upload_pick_file">Välj filmfil att ladda upp</string>
-    <string name="upload_service_label">Uppladdningstjänst</string>
     <string name="upload_start">Börja ladda upp</string>
     <string name="upload_progress">Laddar upp... %1$d%%</string>
     <string name="upload_done">Länk redo och inställd som rumsfilm</string>
     <string name="upload_failed">Uppladdningen misslyckades. Prova den andra tjänsten eller Telegram-boten.</string>
     <string name="upload_copy_link">Kopiera länk</string>
-    <string name="upload_tg_bot">Skicka till @catuploadbot på Telegram</string>
-    <string name="upload_tg_desc">För mycket stora filer (pixeldrain upp till ~10 GB), skicka filen till boten och klistra in länken den returnerar.</string>
-    <string name="upload_tempsh_note">temp.sh · upp till 4 GB · går ut efter 3 dagar</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · mindre filer · kortlivade</string>
     <string name="subtitle_appearance">Undertextutseende (endast på din telefon)</string>
     <string name="subtitle_size">Undertextstorlek</string>
     <string name="subtitle_bg">Undertextbakgrund</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Ny WMT-version tillgänglig</string>
     <string name="notif_update_text">Version %1$s är klar — tryck för att ladda ner</string>
     <string name="tab_watch">klocka</string>
-    <string name="tab_ai">AI-plockare\nStöd för</string>
+    <string name="tab_ai">Filmväljare</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">Bakgrundsopacitet</string>
     <string name="subtitle_text_color">Textfärg</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Paus</string>
     <string name="snake_resume">Fortsätt</string>
     <string name="snake_hint">Använd pilknapparna eller svep på tavlan</string>
+    <string name="subtitle_color_red">Röd</string>
+    <string name="subtitle_color_blue">Blå</string>
+    <string name="subtitle_color_purple">Lila</string>
 </resources>

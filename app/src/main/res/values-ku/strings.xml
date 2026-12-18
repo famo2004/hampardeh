@@ -184,8 +184,8 @@
     <string name="home_both_desc">Her amûrek fîlima xweya herêmî dilîze. Tenê kontrol dike û rêwîtiya chatê li ser înternetê; tu daneya vîdyoyê nayê bikar anîn.</string>
     <string name="home_both_create">Odeyek biafirîne (fîlm her du jî hene)</string>
     <string name="home_both_join">Bi kodê tevlê bibin (fîlm her du jî hene)</string>
-    <string name="home_ai_title">Fîlmek bi AI-ê hilbijêrin</string>
-    <string name="home_ai_desc">Cureyên ku hûn û hevjîna we jê hez dikin, her weha geroka DeepSeek-a nav-app</string>
+    <string name="home_ai_title">Fîlmek hilbijêre</string>
+    <string name="home_ai_desc">Cureyên ku hûn û hevjîna we jê hez dikin hilbijêrin û pêşniyarên fîlimê bistînin</string>
     <string name="language_title">Ziman hilbijêrin</string>
     <string name="room_close_all">Ji her kesî re jûreyek bigire\nOdeya</string>
     <string name="room_closed_title">girtî ye</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Fîlm barkirin û lînkê bistînin</string>
     <string name="upload_link_desc">Mêvandariya belaş, hesabek hewce nake; girêdan ji bo her kesî dilîze</string>
     <string name="upload_pick_file">Ji bo barkirinê pelê fîlimê hilbijêrin</string>
-    <string name="upload_service_label">Xizmeta barkirinê</string>
     <string name="upload_start">Barkirina dest pê bikin</string>
     <string name="upload_progress">Barkirin... %1$d%%</string>
     <string name="upload_done">Girêdana amade ye û wekî fîlima odeyê hatî danîn</string>
     <string name="upload_failed">Barkirin têk çû. Karûbarê din an jî botê Telegram biceribînin.</string>
     <string name="upload_copy_link">Girêdana kopî bikin</string>
-    <string name="upload_tg_bot">Li ser Telegramê ji @catuploadbot re bişînin</string>
-    <string name="upload_tg_desc">Ji bo pelên pir mezin (pixeldrain heta ~ 10 GB), pelê ji botê re bişînin û zencîreya ku ew vedigere bixin.</string>
-    <string name="upload_tempsh_note">temp.sh · heya 4 GB · piştî 3 rojan diqede</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · pelên piçûktir · demek kurt</string>
     <string name="subtitle_appearance">binênivîsê xuya dike (tenê li ser têlefona we)</string>
     <string name="subtitle_size">Mezinahiya binnivîsê</string>
     <string name="subtitle_bg">Paşnavê binnivîsê</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Guhertoya nû ya WMT heye</string>
     <string name="notif_update_text">Guhertoya %1$s amade ye — ji bo daxistinê bitikîne</string>
     <string name="tab_watch">Watch</string>
-    <string name="tab_ai">hilbijêra AI\nPiştgiriya</string>
+    <string name="tab_ai">Hilbijêre Film</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">nezelaliya paşxanê</string>
     <string name="subtitle_text_color">Rengê nivîsê</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Raweste</string>
     <string name="snake_resume">Berdewam bike</string>
     <string name="snake_hint">Bişkojkên tîrê bikar bînin an li ser panelê bişopînin</string>
+    <string name="subtitle_color_red">Sor</string>
+    <string name="subtitle_color_blue">Şîn</string>
+    <string name="subtitle_color_purple">Purple</string>
 </resources>

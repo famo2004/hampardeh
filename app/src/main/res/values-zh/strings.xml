@@ -184,8 +184,8 @@
     <string name="home_both_desc">每台设备播放各自的本地文件。只有控制和聊天通过互联网传输，不消耗视频数据。</string>
     <string name="home_both_create">创建房间（双方都有电影）</string>
     <string name="home_both_join">用房间码加入（双方都有电影）</string>
-    <string name="home_ai_title">用 AI 选电影</string>
-    <string name="home_ai_desc">你和对方喜欢的类型 + 内置 DeepSeek 浏览器</string>
+    <string name="home_ai_title">选片</string>
+    <string name="home_ai_desc">选择您和您的伴侣喜欢的类型并获取电影建议</string>
     <string name="language_title">选择语言</string>
     <string name="room_close_all">为所有人关闭房间</string>
     <string name="room_closed_title">房间已关闭</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">上传电影并获取链接</string>
     <string name="upload_link_desc">免费托管，无需帐户；该链接适合所有人播放</string>
     <string name="upload_pick_file">选择要上传的影片文件</string>
-    <string name="upload_service_label">上传服务</string>
     <string name="upload_start">开始上传</string>
     <string name="upload_progress">正在上传...%1$d%%</string>
     <string name="upload_done">链接已准备好并设置为房间影片</string>
     <string name="upload_failed">上传失败。尝试其他服务或 Telegram 机器人。</string>
     <string name="upload_copy_link">复制链接</string>
-    <string name="upload_tg_bot">在 Telegram 发送给 @catuploadbot</string>
-    <string name="upload_tg_desc">对于非常大的文件（像素消耗高达约 10 GB），请将文件发送到机器人并粘贴它返回的链接。</string>
-    <string name="upload_tempsh_note">temp.sh · 最多 4 GB · 3 天后过期</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · 文件较小 · 寿命较短</string>
     <string name="subtitle_appearance">字幕外观（仅在您的手机上）</string>
     <string name="subtitle_size">字幕大小</string>
     <string name="subtitle_bg">字幕背景</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">WMT新版本上线</string>
     <string name="notif_update_text">%1$s 版本已准备就绪 — 点击即可下载</string>
     <string name="tab_watch">手表</string>
-    <string name="tab_ai">人工智能拣选机</string>
+    <string name="tab_ai">取片机</string>
     <string name="tab_support">支持</string>
     <string name="subtitle_opacity">背景不透明度</string>
     <string name="subtitle_text_color">文字颜色</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">暂停</string>
     <string name="snake_resume">继续</string>
     <string name="snake_hint">使用箭头按钮或在板上滑动</string>
+    <string name="subtitle_color_red">红色</string>
+    <string name="subtitle_color_blue">蓝色</string>
+    <string name="subtitle_color_purple">紫色</string>
 </resources>

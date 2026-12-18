@@ -184,8 +184,8 @@
     <string name="home_both_desc">Chaque appareil lit sa propre copie locale. Seuls les contrôles et le chat passent par Internet, sans données vidéo.</string>
     <string name="home_both_create">Créer une salle (film des deux côtés)</string>
     <string name="home_both_join">Rejoindre avec un code (film des deux côtés)</string>
-    <string name="home_ai_title">Choisir un film avec l\'IA</string>
-    <string name="home_ai_desc">Genres préférés de vous et de votre partenaire + navigateur DeepSeek intégré</string>
+    <string name="home_ai_title">Choisissez un film</string>
+    <string name="home_ai_desc">Choisissez les genres que vous et votre partenaire aimez et obtenez des suggestions de films\nSélecteur de films</string>
     <string name="language_title">Choisir la langue</string>
     <string name="room_close_all">Fermer la salle pour tous</string>
     <string name="room_closed_title">Salle fermée</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Téléverser le film et obtenir un lien</string>
     <string name="upload_link_desc">Hébergement gratuit, aucun compte requis ; le lien joue pour tout le monde</string>
     <string name="upload_pick_file">Choisissez le fichier de film à télécharger</string>
-    <string name="upload_service_label">Service de téléchargement</string>
     <string name="upload_start">Démarrer le téléversement</string>
     <string name="upload_progress">Téléchargement... %1$d%%</string>
     <string name="upload_done">Lien prêt et défini comme film de la pièce</string>
     <string name="upload_failed">Le téléchargement a échoué. Essayez l\'autre service ou le bot Telegram.</string>
     <string name="upload_copy_link">Copier le lien</string>
-    <string name="upload_tg_bot">Envoyer à @catuploadbot sur Telegram</string>
-    <string name="upload_tg_desc">Pour les fichiers très volumineux (pixeldrain jusqu\'à ~ 10 Go), envoyez le fichier au bot et collez le lien qu\'il renvoie.</string>
-    <string name="upload_tempsh_note">temp.sh · jusqu\'à 4 Go · expire après 3 jours</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · fichiers plus petits · de courte durée</string>
     <string name="subtitle_appearance">Apparence des sous-titres (uniquement sur votre téléphone)</string>
     <string name="subtitle_size">Taille des sous-titres</string>
     <string name="subtitle_bg">Arrière-plan des sous-titres</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Nouvelle version WMT disponible\nLa version</string>
     <string name="notif_update_text">%1$s est prête — appuyez pour télécharger\nMontre</string>
     <string name="tab_watch">Sélecteur IA</string>
-    <string name="tab_ai">Prise en charge du</string>
+    <string name="tab_ai">Film picker</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">Opacité de l\'arrière-plan</string>
     <string name="subtitle_text_color">Couleur du texte</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Pause</string>
     <string name="snake_resume">Continuer</string>
     <string name="snake_hint">Utilisez les boutons fléchés ou faites glisser votre doigt sur le tableau</string>
+    <string name="subtitle_color_red">Rouge</string>
+    <string name="subtitle_color_blue">Bleu</string>
+    <string name="subtitle_color_purple">Violet</string>
 </resources>

@@ -52,7 +52,10 @@
     subOpacity: Number(localStorage.getItem('wmt_sub_opacity') || 0.8),
     subColor: localStorage.getItem('wmt_sub_color') || '#ffffff',
     subBold: localStorage.getItem('wmt_sub_bold') === '1',
-    homeTab: 'watch'
+    homeTab: 'watch',
+    micLocal: false,
+    voiceSeq: 0,
+    voice: null
   };
   localStorage.setItem('wmt_client_id', state.clientId);
 
@@ -131,6 +134,7 @@
   }
   function applyRemoteSync(pos, playing) {
     if (!state.loaded) return;
+    try { video.playbackRate = 1; } catch (_) {}
     seekVideo(pos);
     if (playing) playVideo(); else pauseVideo();
     state.lastRemoteSeek = Date.now();
@@ -138,20 +142,36 @@
   function applyTick(pos, playing) {
     if (!state.loaded) return;
     const now = Date.now();
-    if (now - state.lastLocalAction < 700) return;
+    if (now - state.lastLocalAction < 900) return;
     const safe = Math.max(0, pos);
-    const target = playing ? safe + 90 : safe;
+    const target = playing ? safe + 120 : safe;
+    const ready = video.readyState >= 2 || video.ended;
     if (wantsPlaying() !== playing) {
-      seekVideo(safe);
+      try { video.playbackRate = 1; } catch (_) {}
+      seekVideo(target);
       if (playing) playVideo(); else pauseVideo();
       state.lastRemoteSeek = now;
       return;
     }
-    const ready = video.readyState >= 2 || video.ended;
-    const threshold = playing ? 400 : 260;
-    if (ready && now - state.lastRemoteSeek > 1200 && Math.abs(currentPosMs() - target) > threshold) {
-      seekVideo(target);
-      state.lastRemoteSeek = now;
+    if (!playing || !ready) {
+      try { video.playbackRate = 1; } catch (_) {}
+      return;
+    }
+    const diff = target - currentPosMs();
+    const absDiff = Math.abs(diff);
+    if (absDiff > 1400) {
+      if (now - state.lastRemoteSeek > 1800) {
+        try { video.playbackRate = 1; } catch (_) {}
+        seekVideo(target);
+        state.lastRemoteSeek = now;
+      }
+    } else if (absDiff > 160) {
+      const rate = Math.max(0.92, Math.min(1.08, 1 + diff / 4500));
+      try {
+        if (Math.abs(video.playbackRate - rate) > 0.01) video.playbackRate = rate;
+      } catch (_) {}
+    } else {
+      try { if (Math.abs(video.playbackRate - 1) > 0.005) video.playbackRate = 1; } catch (_) {}
     }
   }
   video.addEventListener('play', () => updateControls());
@@ -176,6 +196,17 @@
         if (subTrack.track) subTrack.track.mode = 'showing';
       } else if (subTrack.track) {
         subTrack.track.mode = 'disabled';
+      }
+      // Enable embedded subtitle/caption tracks that the browser exposes.
+      const tracks = video.textTracks;
+      if (tracks) {
+        for (let i = 0; i < tracks.length; i++) {
+          const t = tracks[i];
+          if (t === subTrack.track) continue;
+          if (t.kind === 'subtitles' || t.kind === 'captions') {
+            t.mode = state.subtitlesOff ? 'disabled' : 'showing';
+          }
+        }
       }
     } catch (_) {}
   }
@@ -249,10 +280,42 @@
     if (!obj.name) obj.name = state.name || 'کاربر';
     wmt.room.send(obj);
   }
-  function buildHello() {
-    return { t: 'hello', from: state.clientId, name: state.name || 'کاربر', role: state.isHost ? 'host' : 'guest', mic: false, typing: state.typingLocal };
+  function ensureVoice() {
+    if (!state.voice) {
+      state.voice = new WMTVoice.VoiceClient({
+        onFrame: (b64) => { if (state.micLocal) send({ t: 'voice_frame', seq: state.voiceSeq++, data: b64 }); },
+        onError: (msg) => { toast('خطای میکروفون: ' + msg); setMic(false); }
+      });
+    }
+    return state.voice;
   }
-  function sendPresence() { send({ t: 'presence', mic: false, typing: state.typingLocal }); }
+  async function setMic(on) {
+    if (on === state.micLocal) return;
+    if (on) {
+      pauseForTalk();
+      state.micLocal = true;
+      const v = ensureVoice();
+      v.setMuted(true);
+      const ok = await v.start();
+      if (!ok) { state.micLocal = false; updateMicButton(); return; }
+      sendPresence();
+      toast('میکروفون روشن شد؛ فیلم برای همه متوقف شد');
+    } else {
+      state.micLocal = false;
+      try { state.voice?.setMuted(false); state.voice?.stop(); } catch (_) {}
+      send({ t: 'voice_stop' });
+      sendPresence();
+    }
+    updateMicButton();
+  }
+  function updateMicButton() {
+    const b = $('btn-mic');
+    if (b) { b.textContent = state.micLocal ? '🎙️' : '🎤'; b.classList.toggle('on', state.micLocal); }
+  }
+  function buildHello() {
+    return { t: 'hello', from: state.clientId, name: state.name || 'کاربر', role: state.isHost ? 'host' : 'guest', mic: state.micLocal, typing: state.typingLocal };
+  }
+  function sendPresence() { send({ t: 'presence', mic: state.micLocal, typing: state.typingLocal }); }
   function masterId() {
     const ids = [state.clientId].concat(Array.from(state.peers.keys()));
     ids.sort();
@@ -386,6 +449,8 @@
         break;
       }
       case 'full': if (to === state.clientId) showModal('room-full', true); break;
+      case 'voice_frame': if (state.voice) state.voice.onRemoteFrame(from, String(msg.data || '')); break;
+      case 'voice_stop': if (state.voice) state.voice.onRemoteStop(from); break;
       case 'bye': removePeer(from); break;
       default: break;
     }
@@ -454,6 +519,10 @@
       ? 'هر دو فیلم را دارید: هر دستگاه نسخه‌ی محلی خودش را پخش می‌کند و فقط کنترل و چت از اینترنت رد می‌شود.'
       : 'کد اتاق را برای بقیه بفرست تا وارد شوند.';
     $('btn-close-room').classList.toggle('hidden', !isHost);
+    state.micLocal = false;
+    try { state.voice?.stop(); } catch (_) {}
+    ensureVoice().ensurePlayback();
+    updateMicButton();
     rememberRoom(code, isHost, state.bothLocal);
     updateRoomHeader();
     renderMessages();
@@ -522,6 +591,9 @@
     try { send({ t: 'bye' }); } catch (_) {}
     wmt.room.disconnect();
     state.transportReady = false;
+    state.micLocal = false;
+    try { state.voice?.stop(); } catch (_) {}
+    updateMicButton();
     state.peers.clear();
     state.conn = 'disconnected';
     state.drawerOpen = false;
@@ -556,6 +628,7 @@
 
   // ---------------------------------------------------------------- local controls
   function localSync(pos, playing) {
+    try { video.playbackRate = 1; } catch (_) {}
     state.lastLocalAction = Date.now();
     broadcastSync(pos, playing);
   }
@@ -1016,6 +1089,7 @@
   $('support-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendSupport(); });
 
   $('btn-leave').addEventListener('click', leaveRoom);
+  if ($('btn-mic')) $('btn-mic').addEventListener('click', () => setMic(!state.micLocal));
   $('btn-close-room').addEventListener('click', () => {
     if (!state.isHost) return;
     if (!confirm('اتاق برای همه بسته شود؟')) return;
@@ -1066,13 +1140,21 @@
       const m = r.movie;
       const d = document.createElement('div');
       d.className = 'ai-result';
+      const img = document.createElement('img');
+      img.className = 'ai-poster';
+      img.loading = 'lazy';
+      img.alt = m.title;
+      img.src = 'posters/' + m.id + '.jpg';
+      const info = document.createElement('div');
+      info.className = 'ai-info';
       const b = document.createElement('b');
       b.textContent = m.title + ' (' + m.year + ')';
       const sm = document.createElement('small');
       sm.textContent = (m.type === 'series' ? 'سریال' : 'فیلم') + ' · ' + m.genres.map(g => AI.GENRE_FA[g] || g).join('، ');
       const p2 = document.createElement('p');
       p2.textContent = m.descFa;
-      d.appendChild(b); d.appendChild(sm); d.appendChild(p2);
+      info.appendChild(b); info.appendChild(sm); info.appendChild(p2);
+      d.appendChild(img); d.appendChild(info);
       box.appendChild(d);
     }
   }
@@ -1098,7 +1180,6 @@
   if ($('main-tab-ai')) $('main-tab-ai').addEventListener('click', () => openAiTab());
   if ($('main-tab-support')) $('main-tab-support').addEventListener('click', () => switchMainTab('support'));
   if ($('ai-recommend')) $('ai-recommend').addEventListener('click', runAiRecommend);
-  if ($('ai-deepseek')) $('ai-deepseek').addEventListener('click', () => wmt.openDeepSeek());
   async function doUpload(service) {
     const status = $('upload-status');
     status.textContent = 'انتخاب فایل...';
@@ -1116,7 +1197,6 @@
   }
   if (wmt.onUploadProgress) wmt.onUploadProgress((p) => { const st = $('upload-status'); if (st) st.textContent = 'در حال آپلود... ' + p + '%'; });
   if ($('src-upload-pomf')) $('src-upload-pomf').addEventListener('click', () => doUpload('pomf2.lain.la'));
-  if ($('src-tg-bot')) $('src-tg-bot').addEventListener('click', () => wmt.openExternal('https://t.me/catuploadbot'));
   $('code-chip').addEventListener('click', () => wmt.copyText(prettyCode(state.roomCode)).then(() => toast('کد اتاق کپی شد')));
   $('btn-chat').addEventListener('click', () => { if (state.drawerOpen && state.drawerTab === 'chat') closeDrawer(); else openDrawer('chat'); });
   $('people-chip').addEventListener('click', () => { if (state.drawerOpen && state.drawerTab === 'people') closeDrawer(); else openDrawer('people'); });
@@ -1244,7 +1324,7 @@
       const key = (res.androidTag || '') + '|' + (res.windowsTag || '');
       if (localStorage.getItem('wmt_update_dismissed') === key) return;
       $('update-banner').classList.remove('hidden');
-      $('update-text').textContent = 'نسخه‌ی ' + (res.androidVersion || res.windowsVersion || '') + ' آماده‌ی دانلود است.';
+      $('update-text').textContent = 'نسخه‌ی ' + (res.androidVersion || res.windowsVersion || '') + ' آماده‌ی دانلود است.' + (res.publishedAt ? ' · 📅 ' + res.publishedAt : '');
       if (res.apkUrl) $('update-apk').classList.remove('hidden'); else $('update-apk').classList.add('hidden');
       if (res.windowsUrl) $('update-win').classList.remove('hidden'); else $('update-win').classList.add('hidden');
       if (localStorage.getItem('wmt_update_notified') !== key) {
@@ -1268,6 +1348,8 @@
   });
   if (wmt.onUpdateDownloaded) wmt.onUpdateDownloaded((name) => toast('دانلود کامل شد: ' + name));
   checkAppUpdate();
+  setInterval(checkAppUpdate, 30 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppUpdate(); });
   wmt.getInfo().then(info => { $('version-label').textContent = 'v' + info.version + ' • Windows'; }).catch(() => {});
   refreshLibrary();
   renderSupport();

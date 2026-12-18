@@ -46,7 +46,10 @@
     subBold: localStorage.getItem('wmt_sub_bold') === '1',
     homeTab: 'watch',
     pendingSeek: null,
-    closed: false
+    closed: false,
+    micLocal: false,
+    voiceSeq: 0,
+    voice: null
   };
   localStorage.setItem('wmt_client_id', state.clientId);
 
@@ -109,6 +112,7 @@
   }
   function applyRemoteSync(pos, playing) {
     if (!state.loaded) return;
+    try { video.playbackRate = 1; } catch (_) {}
     seekVideo(pos);
     if (playing) playVideo(); else pauseVideo();
     state.lastRemoteSeek = Date.now();
@@ -116,20 +120,36 @@
   function applyTick(pos, playing) {
     if (!state.loaded) return;
     const now = Date.now();
-    if (now - state.lastLocalAction < 700) return;
+    if (now - state.lastLocalAction < 900) return;
     const safe = Math.max(0, pos);
-    const target = playing ? safe + 90 : safe;
+    const target = playing ? safe + 120 : safe;
+    const ready = video.readyState >= 2 || video.ended;
     if (wantsPlaying() !== playing) {
-      seekVideo(safe);
+      try { video.playbackRate = 1; } catch (_) {}
+      seekVideo(target);
       if (playing) playVideo(); else pauseVideo();
       state.lastRemoteSeek = now;
       return;
     }
-    const ready = video.readyState >= 2 || video.ended;
-    const threshold = playing ? 400 : 260;
-    if (ready && now - state.lastRemoteSeek > 1200 && Math.abs(currentPosMs() - target) > threshold) {
-      seekVideo(target);
-      state.lastRemoteSeek = now;
+    if (!playing || !ready) {
+      try { video.playbackRate = 1; } catch (_) {}
+      return;
+    }
+    const diff = target - currentPosMs();
+    const absDiff = Math.abs(diff);
+    if (absDiff > 1400) {
+      if (now - state.lastRemoteSeek > 1800) {
+        try { video.playbackRate = 1; } catch (_) {}
+        seekVideo(target);
+        state.lastRemoteSeek = now;
+      }
+    } else if (absDiff > 160) {
+      const rate = Math.max(0.92, Math.min(1.08, 1 + diff / 4500));
+      try {
+        if (Math.abs(video.playbackRate - rate) > 0.01) video.playbackRate = rate;
+      } catch (_) {}
+    } else {
+      try { if (Math.abs(video.playbackRate - 1) > 0.005) video.playbackRate = 1; } catch (_) {}
     }
   }
   video.addEventListener('play', () => { updateControls(); resetControlsTimer(); });
@@ -154,6 +174,17 @@
         if (subTrack.track) subTrack.track.mode = 'showing';
       } else if (subTrack.track) {
         subTrack.track.mode = 'disabled';
+      }
+      // Enable embedded subtitle/caption tracks that the browser exposes.
+      const tracks = video.textTracks;
+      if (tracks) {
+        for (let i = 0; i < tracks.length; i++) {
+          const t = tracks[i];
+          if (t === subTrack.track) continue;
+          if (t.kind === 'subtitles' || t.kind === 'captions') {
+            t.mode = state.subtitlesOff ? 'disabled' : 'showing';
+          }
+        }
       }
     } catch (_) {}
   }
@@ -234,10 +265,42 @@
     if (!obj.name) obj.name = state.name || 'کاربر';
     state.conn.send(obj);
   }
-  function buildHello() {
-    return { t: 'hello', from: state.clientId, name: state.name || 'کاربر', role: state.isHost ? 'host' : 'guest', mic: false, typing: state.typingLocal };
+  function ensureVoice() {
+    if (!state.voice) {
+      state.voice = new WMTVoice.VoiceClient({
+        onFrame: (b64) => { if (state.micLocal) send({ t: 'voice_frame', seq: state.voiceSeq++, data: b64 }); },
+        onError: (msg) => { toast('خطای میکروفون: ' + msg); setMic(false); }
+      });
+    }
+    return state.voice;
   }
-  function sendPresence() { send({ t: 'presence', mic: false, typing: state.typingLocal }); }
+  async function setMic(on) {
+    if (on === state.micLocal) return;
+    if (on) {
+      pauseForTalk();
+      state.micLocal = true;
+      const v = ensureVoice();
+      v.setMuted(true);
+      const ok = await v.start();
+      if (!ok) { state.micLocal = false; updateMicButton(); return; }
+      sendPresence();
+      toast('میکروفون روشن شد؛ فیلم برای همه متوقف شد');
+    } else {
+      state.micLocal = false;
+      try { state.voice?.setMuted(false); state.voice?.stop(); } catch (_) {}
+      send({ t: 'voice_stop' });
+      sendPresence();
+    }
+    updateMicButton();
+  }
+  function updateMicButton() {
+    const b = $('btn-mic');
+    if (b) { b.textContent = state.micLocal ? '🎙️' : '🎤'; b.classList.toggle('on', state.micLocal); }
+  }
+  function buildHello() {
+    return { t: 'hello', from: state.clientId, name: state.name || 'کاربر', role: state.isHost ? 'host' : 'guest', mic: state.micLocal, typing: state.typingLocal };
+  }
+  function sendPresence() { send({ t: 'presence', mic: state.micLocal, typing: state.typingLocal }); }
   function masterId() {
     const ids = [state.clientId].concat(Array.from(state.peers.keys()));
     ids.sort();
@@ -383,6 +446,8 @@
         break;
       }
       case 'full': if (to === state.clientId) showModal('room-full', true); break;
+      case 'voice_frame': if (state.voice) state.voice.onRemoteFrame(from, String(msg.data || '')); break;
+      case 'voice_stop': if (state.voice) state.voice.onRemoteStop(from); break;
       case 'bye': removePeer(from); break;
       default: break;
     }
@@ -509,6 +574,10 @@
       ? 'هر دو فیلم را دارید: هر دستگاه نسخه‌ی محلی خودش را پخش می‌کند و فقط کنترل و چت از اینترنت رد می‌شود.'
       : 'کد اتاق را برای بقیه بفرست تا وارد شوند.';
     $('btn-close-room').classList.toggle('hidden', !isHost);
+    state.micLocal = false;
+    try { state.voice?.stop(); } catch (_) {}
+    ensureVoice().ensurePlayback();
+    updateMicButton();
     rememberRoom(code, isHost, state.bothLocal);
     updateRoomHeader();
     renderMessages();
@@ -525,6 +594,9 @@
     try { send({ t: 'bye' }); } catch (_) {}
     if (state.conn) { try { state.conn.close(); } catch (_) {} state.conn = null; }
     state.transportReady = false;
+    state.micLocal = false;
+    try { state.voice?.stop(); } catch (_) {}
+    updateMicButton();
     state.peers.clear();
     state.drawerOpen = false;
     destroyVideo();
@@ -554,6 +626,7 @@
 
   // ---------------------------------------------------------------- local controls
   function localSync(pos, playing) {
+    try { video.playbackRate = 1; } catch (_) {}
     state.lastLocalAction = Date.now();
     broadcastSync(pos, playing);
   }
@@ -849,6 +922,7 @@
   $('local-file').addEventListener('change', (e) => useLocalFile(e.target.files && e.target.files[0]));
 
   $('btn-leave').addEventListener('click', leaveRoom);
+  if ($('btn-mic')) $('btn-mic').addEventListener('click', () => setMic(!state.micLocal));
   $('code-chip').addEventListener('click', () => {
     const text = R.prettyCode(state.roomCode);
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast('کد اتاق کپی شد')).catch(() => {});
@@ -874,7 +948,6 @@
     else $('url-error').classList.remove('hidden');
   });
   $('btn-upload').addEventListener('click', uploadSelected);
-  $('btn-tg-bot').addEventListener('click', () => window.open('https://t.me/catuploadbot', '_blank', 'noopener'));
   $('btn-subs').addEventListener('click', () => { renderSubsDialog(); showModal('dialog-subs', true); });
   $('subs-close').addEventListener('click', () => showModal('dialog-subs', false));
   $('subs-file').addEventListener('change', async (e) => {
@@ -1024,100 +1097,27 @@
       const m = r.movie;
       const d = document.createElement('div');
       d.className = 'ai-result';
+      const img = document.createElement('img');
+      img.className = 'ai-poster';
+      img.loading = 'lazy';
+      img.alt = m.title;
+      img.src = 'assets/posters/' + m.id + '.jpg';
+      const info = document.createElement('div');
+      info.className = 'ai-info';
       const b = document.createElement('b');
       b.textContent = m.title + ' (' + m.year + ')';
       const sm = document.createElement('small');
       sm.textContent = (m.type === 'series' ? 'سریال' : 'فیلم') + ' · ' + m.genres.map(g => AI.GENRE_FA[g] || g).join('، ');
       const p2 = document.createElement('p');
       p2.textContent = m.descFa;
-      d.appendChild(b); d.appendChild(sm); d.appendChild(p2);
+      info.appendChild(b); info.appendChild(sm); info.appendChild(p2);
+      d.appendChild(img); d.appendChild(info);
       box.appendChild(d);
     }
   }
   $('ai-recommend').addEventListener('click', runAiRecommend);
-  $('ai-deepseek').addEventListener('click', () => window.open('https://chat.deepseek.com/', '_blank', 'noopener'));
-  $('ai-sub-pick').addEventListener('click', () => {
-    $('ai-pane-pick').classList.remove('hidden');
-    $('ai-pane-chat').classList.add('hidden');
-    $('ai-sub-pick').classList.add('active');
-    $('ai-sub-chat').classList.remove('active');
-  });
-  $('ai-sub-chat').addEventListener('click', () => {
-    $('ai-pane-pick').classList.add('hidden');
-    $('ai-pane-chat').classList.remove('hidden');
-    $('ai-sub-chat').classList.add('active');
-    $('ai-sub-pick').classList.remove('active');
-  });
-
-  const genreKeywords = {
-    'اکشن': ['action'], 'action': ['action'], 'ماجراجویی': ['adventure'], 'adventure': ['adventure'],
-    'انیمیشن': ['animation'], 'animation': ['animation'], 'کارتون': ['animation'],
-    'کمدی': ['comedy'], 'comedy': ['comedy'], 'جنایی': ['crime'], 'crime': ['crime'],
-    'مستند': ['documentary'], 'documentary': ['documentary'], 'درام': ['drama'], 'drama': ['drama'],
-    'خانوادگی': ['family'], 'خانواده': ['family'], 'family': ['family'], 'فانتزی': ['fantasy'], 'fantasy': ['fantasy'],
-    'ترسناک': ['horror'], 'horror': ['horror'], 'معمایی': ['mystery'], 'mystery': ['mystery'],
-    'عاشقانه': ['romance'], 'رمانتیک': ['romance'], 'romance': ['romance'],
-    'علمی تخیلی': ['sci_fi'], 'علمی-تخیلی': ['sci_fi'], 'sci-fi': ['sci_fi'], 'sci_fi': ['sci_fi'], 'scifi': ['sci_fi'],
-    'هیجان انگیز': ['thriller'], 'هیجان‌انگیز': ['thriller'], 'thriller': ['thriller'],
-    'جنگی': ['war'], 'war': ['war'], 'تاریخی': ['history'], 'history': ['history'],
-    'موسیقی': ['music'], 'music': ['music'], 'ورزشی': ['sport'], 'sport': ['sport']
-  };
-  function localAssistantReply(raw) {
-    const AI = window.WMTWebAI;
-    if (!AI) return 'دستیار در دسترس نیست.';
-    const q = String(raw || '').trim();
-    const lower = q.toLowerCase();
-    if (!q) return 'سؤالت را بنویس.';
-    if (/^(سلام|درود|hi|hello|hey)\b/.test(lower)) {
-      return 'سلام! بگو چه ژانری دوست داری یا اسم یک فیلم را بنویس تا پیشنهاد بدهم. مثلاً: «یک فیلم علمی-تخیلی و هیجان‌انگیز».';
-    }
-    const mentioned = AI.MOVIES.find(m => {
-      const t = m.title.toLowerCase();
-      return lower.includes(t) || (t.split(':')[0].trim().length > 3 && lower.includes(t.split(':')[0].trim()));
-    });
-    if (mentioned) {
-      const sim = AI.recommend(new Set(mentioned.genres), new Set(), [mentioned.id], null, 4);
-      const tail = sim.length ? '\n\nاگر دوست داشتی این‌ها را هم ببین:\n' + sim.map(r => '• ' + r.movie.title + ' (' + r.movie.year + ') — ' + r.movie.descFa).join('\n') : '';
-      return mentioned.title + ' (' + mentioned.year + ') — ' + mentioned.descFa + tail;
-    }
-    const genres = new Set();
-    for (const [k, v] of Object.entries(genreKeywords)) {
-      if (lower.includes(k)) v.forEach(g => genres.add(g));
-    }
-    const isSeries = lower.includes('سریال') || lower.includes('series');
-    const isMovie = lower.includes('فیلم') || lower.includes('movie') || lower.includes('film');
-    const type = isSeries && !isMovie ? 'series' : (isMovie && !isSeries ? 'movie' : null);
-    let use = genres;
-    let fromSaved = false;
-    if (!use.size && (aiMy.size || aiPartner.size)) { use = aiMy; fromSaved = true; }
-    if (!use.size) return 'بگو چه ژانری دوست داری (اکشن، کمدی، ترسناک، علمی-تخیلی، عاشقانه، انیمیشن، معمایی، هیجان‌انگیز...) و اینکه فیلم می‌خواهی یا سریال.';
-    const recs = AI.recommend(use, aiPartner, [], type, 5);
-    if (!recs.length) return 'برای این ترکیب چیزی پیدا نکردم؛ یک ژانر دیگر امتحان کن.';
-    return (fromSaved ? 'بر اساس سلیقه‌های ذخیره‌شده‌ات، این‌ها را پیشنهاد می‌دهم:' : 'این چند تا را پیشنهاد می‌دهم:') + '\n' +
-      recs.map(r => '• ' + r.movie.title + ' (' + r.movie.year + ') — ' + (r.movie.type === 'series' ? 'سریال' : 'فیلم') + ' — ' + r.movie.descFa).join('\n');
-  }
-  function addAiChat(text, mine) {
-    const log = $('ai-chat-log');
-    const d = document.createElement('div');
-    d.className = 'ai-msg ' + (mine ? 'mine' : 'theirs');
-    d.textContent = text;
-    log.appendChild(d);
-    log.scrollTop = log.scrollHeight;
-  }
-  function sendAiChat(raw) {
-    const text = String(raw || '').trim();
-    if (!text) return;
-    addAiChat(text, true);
-    addAiChat(localAssistantReply(text), false);
-    $('ai-chat-input').value = '';
-  }
-  addAiChat('سلام! من دستیار فیلم WMT هستم (شبیه‌سازی داخلی دیپ‌سیک). بگو چه ژانری دوست داری یا اسم یک فیلم را بنویس.', false);
-  $('ai-chat-send').addEventListener('click', () => sendAiChat($('ai-chat-input').value));
-  $('ai-chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendAiChat($('ai-chat-input').value); });
-  document.querySelectorAll('.ai-prompt').forEach(btn => btn.addEventListener('click', () => sendAiChat(btn.getAttribute('data-q'))));
-
   // Update checker (GitHub releases)
-  const APP_VERSION = '2.0.2';
+  const APP_VERSION = '2.1.0';
   let updateInfo = null;
   function isNewerVer(remote, current) {
     const r = String(remote || '0.0.0').split('.').map(x => parseInt(x, 10) || 0);
@@ -1133,7 +1133,7 @@
       .then(r => r.ok ? r.json() : null)
       .then(releases => {
         if (!Array.isArray(releases)) return;
-        let aVer = '0.0.0', aTag = '', apk = null, wVer = '0.0.0', wTag = '', win = null;
+        let aVer = '0.0.0', aTag = '', apk = null, wVer = '0.0.0', wTag = '', win = null, publishedAt = '';
         for (const rel of releases) {
           if (!rel || rel.draft) continue;
           const tag = rel.tag || '';
@@ -1144,17 +1144,18 @@
             if (n.endsWith('.apk')) { if (!fApk) fApk = a.browser_download_url; if (n.includes('universal')) uApk = a.browser_download_url; }
             if (n.endsWith('.exe') && !fExe) fExe = a.browser_download_url;
           }
+          const pub = String(rel.published_at || '').slice(0, 10);
           let m = /^v(\d+\.\d+\.\d+)$/.exec(tag);
-          if (m && (uApk || fApk) && isNewerVer(m[1], aVer)) { aVer = m[1]; aTag = tag; apk = uApk || fApk; }
+          if (m && (uApk || fApk) && isNewerVer(m[1], aVer)) { aVer = m[1]; aTag = tag; apk = uApk || fApk; publishedAt = pub || publishedAt; }
           m = /^win-v(\d+\.\d+\.\d+)$/.exec(tag);
-          if (m && fExe && isNewerVer(m[1], wVer)) { wVer = m[1]; wTag = tag; win = fExe; }
+          if (m && fExe && isNewerVer(m[1], wVer)) { wVer = m[1]; wTag = tag; win = fExe; publishedAt = publishedAt || pub; }
         }
         if (!(isNewerVer(aVer, APP_VERSION) || isNewerVer(wVer, APP_VERSION))) return;
-        updateInfo = { androidVersion: aVer, androidTag: aTag, apkUrl: apk, windowsVersion: wVer, windowsTag: wTag, windowsUrl: win, webUrl: 'https://famo2004.github.io/wmt/' };
+        updateInfo = { androidVersion: aVer, androidTag: aTag, apkUrl: apk, windowsVersion: wVer, windowsTag: wTag, windowsUrl: win, webUrl: 'https://famo2004.github.io/wmt/', publishedAt };
         const key = aTag + '|' + wTag;
         if (localStorage.getItem('wmt_update_dismissed') === key) return;
         $('update-banner').classList.remove('hidden');
-        $('update-text').textContent = 'نسخه‌ی ' + (aVer !== '0.0.0' ? aVer : wVer) + ' آماده‌ی دانلود است.';
+        $('update-text').textContent = 'نسخه‌ی ' + (aVer !== '0.0.0' ? aVer : wVer) + ' آماده‌ی دانلود است.' + (publishedAt ? ' · 📅 ' + publishedAt : '');
         if (!apk) $('update-apk').classList.add('hidden');
         if (!win) $('update-win').classList.add('hidden');
         if (localStorage.getItem('wmt_update_notified') !== key) {
@@ -1183,6 +1184,8 @@
     if (updateInfo) localStorage.setItem('wmt_update_dismissed', (updateInfo.androidTag || '') + '|' + (updateInfo.windowsTag || ''));
   });
   checkWebUpdate();
+  setInterval(checkWebUpdate, 30 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkWebUpdate(); });
 
   applySubSettings();
   renderRecent();

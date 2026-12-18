@@ -192,8 +192,8 @@
     <string name="home_both_desc">Each device plays its own local film. Only controls and chat travel over the internet; no video data is used.</string>
     <string name="home_both_create">Create room (both have the film)</string>
     <string name="home_both_join">Join with code (both have the film)</string>
-    <string name="home_ai_title">Pick a film with AI</string>
-    <string name="home_ai_desc">Genres you and your partner like, plus in-app DeepSeek browser</string>
+    <string name="home_ai_title">Pick a film</string>
+    <string name="home_ai_desc">Choose the genres you and your partner like and get film suggestions</string>
     <string name="language_title">Choose language</string>
     <string name="room_close_all">Close room for everyone</string>
     <string name="room_closed_title">Room closed</string>
@@ -204,16 +204,11 @@
     <string name="upload_link_title">Upload film and get a link</string>
     <string name="upload_link_desc">Free hosting, no account needed; the link plays for everyone</string>
     <string name="upload_pick_file">Choose film file to upload</string>
-    <string name="upload_service_label">Upload service</string>
     <string name="upload_start">Start upload</string>
     <string name="upload_progress">Uploading... %1$d%%</string>
     <string name="upload_done">Link ready and set as the room film</string>
     <string name="upload_failed">Upload failed. Try the other service or the Telegram bot.</string>
     <string name="upload_copy_link">Copy link</string>
-    <string name="upload_tg_bot">Send to @catuploadbot on Telegram</string>
-    <string name="upload_tg_desc">For very large files (pixeldrain up to ~10 GB), send the file to the bot and paste the link it returns.</string>
-    <string name="upload_tempsh_note">temp.sh · up to 4 GB · expires after 3 days</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · smaller files · short-lived</string>
     <string name="subtitle_appearance">Subtitle look (only on your phone)</string>
     <string name="subtitle_size">Subtitle size</string>
     <string name="subtitle_bg">Subtitle background</string>
@@ -239,7 +234,7 @@
     <string name="notif_update_title">New WMT version available</string>
     <string name="notif_update_text">Version %1$s is ready — tap to download</string>
     <string name="tab_watch">Watch</string>
-    <string name="tab_ai">AI picker</string>
+    <string name="tab_ai">Film picker</string>
     <string name="tab_support">Support</string>
 
     <string name="subtitle_opacity">Background opacity</string>
@@ -270,4 +265,7 @@
     <string name="snake_pause">Pause</string>
     <string name="snake_resume">Continue</string>
     <string name="snake_hint">Use the arrow buttons or swipe on the board</string>
+    <string name="subtitle_color_red">Red</string>
+    <string name="subtitle_color_blue">Blue</string>
+    <string name="subtitle_color_purple">Purple</string>
 </resources>

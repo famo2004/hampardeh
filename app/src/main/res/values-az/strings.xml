@@ -184,8 +184,8 @@
     <string name="home_both_desc">Hər bir cihaz öz yerli filmini oynayır. Yalnız internet üzərindən nəzarət və söhbət səyahəti; heç bir video məlumatı istifadə edilmir.</string>
     <string name="home_both_create">Otaq yaradın (hər ikisində film var)</string>
     <string name="home_both_join">Kodla qoşulun (hər ikisində film var)</string>
-    <string name="home_ai_title">AI ilə film seçin</string>
-    <string name="home_ai_desc">Sizin və tərəfdaşınızın bəyəndiyi janrlar, üstəlik tətbiqdaxili DeepSeek brauzeri</string>
+    <string name="home_ai_title">Film seçin</string>
+    <string name="home_ai_desc">Sizin və tərəfdaşınızın bəyəndiyi janrları seçin və film təklifləri alın</string>
     <string name="language_title">Dil seçin</string>
     <string name="room_close_all">Hər kəs üçün otaq bağlayın</string>
     <string name="room_closed_title">Otaq bağlanıb</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Filmi yükləyin və link əldə edin</string>
     <string name="upload_link_desc">Pulsuz hosting, hesaba ehtiyac yoxdur; link hər kəs üçün oynayır</string>
     <string name="upload_pick_file">Yükləmək üçün film faylı seçin</string>
-    <string name="upload_service_label">Yükləmə xidməti</string>
     <string name="upload_start">Yükləməyə başlayın</string>
     <string name="upload_progress">Yüklənir... %1$d%%</string>
     <string name="upload_done">Link hazırdır və otaq filmi kimi qoyulur</string>
     <string name="upload_failed">Yükləmə uğursuz oldu. Digər xidməti və ya Telegram botunu sınayın.</string>
     <string name="upload_copy_link">Linki kopyalayın</string>
-    <string name="upload_tg_bot">Telegram-da @catuploadbot ünvanına göndərin</string>
-    <string name="upload_tg_desc">Çox böyük fayllar üçün (~10 GB-a qədər piksel axını) faylı bota göndərin və onun qaytardığı linki yapışdırın.</string>
-    <string name="upload_tempsh_note">temp.sh · 4 GB-a qədər · 3 gündən sonra müddəti bitir</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · kiçik fayllar · qısamüddətli</string>
     <string name="subtitle_appearance">Altyazı görünüşü (yalnız telefonunuzda)</string>
     <string name="subtitle_size">Altyazı ölçüsü</string>
     <string name="subtitle_bg">Altyazı fonu</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Yeni WMT versiyası mövcuddur</string>
     <string name="notif_update_text">Versiyası %1$s hazırdır — endirmək üçün toxunun</string>
     <string name="tab_watch">qol saatı</string>
-    <string name="tab_ai">AI seçici</string>
+    <string name="tab_ai">Film seçici</string>
     <string name="tab_support">dəstəyi</string>
     <string name="subtitle_opacity">Fon qeyri-şəffaflığı</string>
     <string name="subtitle_text_color">Mətn rəngi</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Fasilə</string>
     <string name="snake_resume">Davam edin</string>
     <string name="snake_hint">Ox düymələrindən istifadə edin və ya lövhədə sürüşdürün</string>
+    <string name="subtitle_color_red">Qırmızı</string>
+    <string name="subtitle_color_blue">Mavi</string>
+    <string name="subtitle_color_purple">Bənövşəyi</string>
 </resources>

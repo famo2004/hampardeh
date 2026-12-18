@@ -184,8 +184,8 @@
     <string name="home_both_desc">Jedes Gerät spielt seine eigene lokale Datei ab. Nur Steuerbefehle und Chat gehen über das Internet, keine Videodaten.</string>
     <string name="home_both_create">Raum erstellen (Film auf beiden Geräten)</string>
     <string name="home_both_join">Mit Code beitreten (Film auf beiden Geräten)</string>
-    <string name="home_ai_title">Film mit KI auswählen</string>
-    <string name="home_ai_desc">Lieblingsgenres von Ihnen und Ihrem Partner plus integrierter DeepSeek-Browser</string>
+    <string name="home_ai_title">Wählen Sie einen Film</string>
+    <string name="home_ai_desc">Wählen Sie die Genres aus, die Ihnen und Ihrem Partner gefallen, und erhalten Sie Filmvorschläge</string>
     <string name="language_title">Sprache wählen</string>
     <string name="room_close_all">Raum für alle schließen</string>
     <string name="room_closed_title">Raum geschlossen</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Film hochladen und Link erhalten</string>
     <string name="upload_link_desc">Kostenloses Hosting, kein Konto erforderlich; Der Link spielt für alle</string>
     <string name="upload_pick_file">Wählen Sie die Filmdatei zum Hochladen aus</string>
-    <string name="upload_service_label">Upload-Dienst</string>
     <string name="upload_start">Upload starten</string>
     <string name="upload_progress">Hochladen... %1$d%%</string>
     <string name="upload_done">Link bereit und als Raumfilm eingestellt</string>
     <string name="upload_failed">Hochladen fehlgeschlagen. Probieren Sie den anderen Dienst oder den Telegram-Bot aus.</string>
     <string name="upload_copy_link">Link kopieren</string>
-    <string name="upload_tg_bot">An @catuploadbot auf Telegram senden</string>
-    <string name="upload_tg_desc">Senden Sie bei sehr großen Dateien (Pixeldrain bis zu ~10 GB) die Datei an den Bot und fügen Sie den zurückgegebenen Link ein.</string>
-    <string name="upload_tempsh_note">temp.sh · bis zu 4 GB · läuft nach 3 Tagen ab</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · kleinere Dateien · kurzlebig</string>
     <string name="subtitle_appearance">Untertitel-Look (nur auf Ihrem Telefon)</string>
     <string name="subtitle_size">Untertitelgröße</string>
     <string name="subtitle_bg">Untertitelhintergrund</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Neue WMT-Version verfügbar</string>
     <string name="notif_update_text">Version %1$s ist bereit – zum Herunterladen tippen</string>
     <string name="tab_watch">Uhr</string>
-    <string name="tab_ai">KI-Picker</string>
+    <string name="tab_ai">Filmauswahl</string>
     <string name="tab_support">-Unterstützung</string>
     <string name="subtitle_opacity">Hintergrundopazität</string>
     <string name="subtitle_text_color">Textfarbe</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Pause</string>
     <string name="snake_resume">Weiter</string>
     <string name="snake_hint">Verwenden Sie die Pfeiltasten oder wischen Sie über die Tafel</string>
+    <string name="subtitle_color_red">Rot</string>
+    <string name="subtitle_color_blue">Blau</string>
+    <string name="subtitle_color_purple">Lila</string>
 </resources>

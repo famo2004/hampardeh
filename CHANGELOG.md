@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.1.0] - 2026-12-18
+### Added
+- Cross-platform ADPCM voice chat compatible between Android, Windows and Web; microphone button in the room bar on all three clients.
+- Smooth playback sync using playback-rate correction instead of repeated seeks.
+- Subtitles: more text/background colours; working opacity, text colour and bold settings; web enables embedded tracks when supported.
+- Movie poster images for all 60 catalogue films in the Film picker.
+- Background update check with WorkManager + Atom fallback on Android; periodic checks on Windows and Web; release date shown.
+
+### Removed
+- AI/DeepSeek chat, simulated assistant and WebView completely removed; only genre-based film picking remains.
+- Telegram upload bot button removed from all versions.
+
+### Fixed
+- Film upload now returns real direct links via pomf2.lain.la on all versions.
+- Update notifications with direct download buttons for Android APK, Windows EXE and Web PWA.
+
 ## [2.0.2] - 2026-12-17
 ### Added
 - Host approval for joining rooms with pending-request dialog; waiting screen with a playable Snake game.

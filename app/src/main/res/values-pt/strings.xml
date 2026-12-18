@@ -184,8 +184,8 @@
     <string name="home_both_desc">Cada aparelho reproduz seu próprio arquivo local. Apenas controles e chat passam pela internet, sem dados de vídeo.</string>
     <string name="home_both_create">Criar sala (os dois têm o filme)</string>
     <string name="home_both_join">Entrar com código (os dois têm o filme)</string>
-    <string name="home_ai_title">Escolher filme com IA</string>
-    <string name="home_ai_desc">Gêneros favoritos seus e do parceiro + navegador DeepSeek integrado</string>
+    <string name="home_ai_title">Escolha um filme</string>
+    <string name="home_ai_desc">Escolha os gêneros que você e seu parceiro gostam e receba sugestões de filmes</string>
     <string name="language_title">Escolha o idioma</string>
     <string name="room_close_all">Fechar a sala para todos</string>
     <string name="room_closed_title">Sala fechada</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Enviar filme e obter link</string>
     <string name="upload_link_desc">Hospedagem gratuita, sem necessidade de conta; o link é reproduzido para todos</string>
     <string name="upload_pick_file">Escolha o arquivo do filme para enviar</string>
-    <string name="upload_service_label">Serviço de upload</string>
     <string name="upload_start">Iniciar envio</string>
     <string name="upload_progress">Enviando... %1$d%%</string>
     <string name="upload_done">Link pronto e definido como filme da sala</string>
     <string name="upload_failed">Falha no upload. Experimente o outro serviço ou o bot do Telegram.</string>
     <string name="upload_copy_link">Copiar link</string>
-    <string name="upload_tg_bot">Enviar ao @catuploadbot no Telegram</string>
-    <string name="upload_tg_desc">Para arquivos muito grandes (pixeldrain de até ~10 GB), envie o arquivo para o bot e cole o link que ele retorna.</string>
-    <string name="upload_tempsh_note">temp.sh · até 4 GB · expira após 3 dias</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · arquivos menores · de curta duração</string>
     <string name="subtitle_appearance">Aparência da legenda (somente no seu telefone)</string>
     <string name="subtitle_size">Tamanho da legenda</string>
     <string name="subtitle_bg">Fundo da legenda</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Nova versão WMT disponível</string>
     <string name="notif_update_text">Versão %1$s está pronta – toque para baixar\nRelógio</string>
     <string name="tab_watch">Seletor de IA</string>
-    <string name="tab_ai">Suporte</string>
+    <string name="tab_ai">Seletor de filme</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">Opacidade do fundo</string>
     <string name="subtitle_text_color">Cor do texto</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Pause</string>
     <string name="snake_resume">Continuar</string>
     <string name="snake_hint">Use os botões de seta ou deslize no quadro</string>
+    <string name="subtitle_color_red">Vermelho</string>
+    <string name="subtitle_color_blue">Azul</string>
+    <string name="subtitle_color_purple">Roxo</string>
 </resources>

@@ -184,8 +184,8 @@
     <string name="home_both_desc">각 장치는 자체 로컬 영화를 재생합니다. 인터넷을 통해서만 제어 및 채팅이 가능합니다. 비디오 데이터는 사용되지 않습니다.</string>
     <string name="home_both_create">방 만들기 (둘 다 영화 있음)</string>
     <string name="home_both_join">코드로 참여(둘 다 영화 있음)</string>
-    <string name="home_ai_title">AI로 영화 고르기</string>
-    <string name="home_ai_desc">당신과 당신의 파트너가 좋아하는 장르와 인앱 DeepSeek 브라우저</string>
+    <string name="home_ai_title">영화를 선택하세요</string>
+    <string name="home_ai_desc">당신과 당신의 파트너가 좋아하는 장르를 선택하고 영화 제안을 받으세요</string>
     <string name="language_title">언어 선택</string>
     <string name="room_close_all">모두를 위한 닫힌 공간</string>
     <string name="room_closed_title">방이 닫혔습니다.</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">영화 업로드 및 링크 받기</string>
     <string name="upload_link_desc">무료 호스팅, 계정이 필요하지 않습니다. 링크는 모든 사람을 위해 재생됩니다</string>
     <string name="upload_pick_file">업로드할 영화 파일을 선택하세요</string>
-    <string name="upload_service_label">업로드 서비스</string>
     <string name="upload_start">업로드 시작</string>
     <string name="upload_progress">업로드 중... %1$d%%</string>
     <string name="upload_done">링크 준비 및 룸 필름으로 설정</string>
     <string name="upload_failed">업로드에 실패했습니다. 다른 서비스나 텔레그램 봇을 사용해 보세요.</string>
     <string name="upload_copy_link">링크 복사</string>
-    <string name="upload_tg_bot">텔레그램에서 @catuploadbot으로 보내기</string>
-    <string name="upload_tg_desc">매우 큰 파일의 경우(픽셀드레인 최대 10GB) 파일을 봇으로 보내고 반환되는 링크를 붙여넣습니다.</string>
-    <string name="upload_tempsh_note">temp.sh · 최대 4GB · 3일 후 만료</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · 더 작은 파일 · 수명이 짧음</string>
     <string name="subtitle_appearance">자막 보기(휴대전화에서만 가능)</string>
     <string name="subtitle_size">자막 크기</string>
     <string name="subtitle_bg">자막 배경</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">새로운 WMT 버전 사용 가능</string>
     <string name="notif_update_text">버전 %1$s이(가) 준비되었습니다. 다운로드하려면 탭하세요.</string>
     <string name="tab_watch">시계</string>
-    <string name="tab_ai">AI 선택기</string>
+    <string name="tab_ai">필름 피커</string>
     <string name="tab_support">지원</string>
     <string name="subtitle_opacity">배경 불투명도</string>
     <string name="subtitle_text_color">텍스트 색상</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">일시 중지</string>
     <string name="snake_resume">계속</string>
     <string name="snake_hint">화살표 버튼을 사용하거나 보드를 스와이프하세요.</string>
+    <string name="subtitle_color_red">레드</string>
+    <string name="subtitle_color_blue">블루</string>
+    <string name="subtitle_color_purple">퍼플</string>
 </resources>

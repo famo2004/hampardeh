@@ -23,5 +23,13 @@ const { generateCode, normalizeCode, prettyCode, RoomCipher } = global.WMTWebRoo
   const recs = global.WMTWebAI.recommend(new Set(['animation', 'family']), new Set(['animation', 'comedy']), []);
   assert.ok(recs.length > 0);
   assert.deepStrictEqual(global.WMTWebAI.matchLikedIds('Inception, Friends'), [1, 45]);
+  require('./voice.js');
+  const pcm = new Int16Array(640);
+  for (let i = 0; i < 640; i++) pcm[i] = Math.round(Math.sin(i / 8) * 12000);
+  const adpcmEnc = global.WMTVoice.encodeAdpcm(pcm);
+  assert.strictEqual(adpcmEnc.length, 320);
+  const adpcmDec = global.WMTVoice.decodeAdpcm(adpcmEnc, 640);
+  assert.strictEqual(adpcmDec.length, 640);
+  assert.ok(Math.abs(adpcmDec[100] - pcm[100]) < 4000);
   console.log('web tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -184,8 +184,8 @@
     <string name="home_both_desc">Каждое устройство воспроизводит свой локальный файл. Через интернет идут только команды и чат, без видеоданных.</string>
     <string name="home_both_create">Создать комнату (фильм есть у обоих)</string>
     <string name="home_both_join">Войти по коду (фильм есть у обоих)</string>
-    <string name="home_ai_title">Выбрать фильм с ИИ</string>
-    <string name="home_ai_desc">Любимые жанры ваши и партнёра + встроенный браузер DeepSeek</string>
+    <string name="home_ai_title">Выбрать фильм</string>
+    <string name="home_ai_desc">Выбирайте жанры, которые нравятся вам и вашему партнеру, и получайте предложения фильмов</string>
     <string name="language_title">Выберите язык</string>
     <string name="room_close_all">Закрыть комнату для всех</string>
     <string name="room_closed_title">Комната закрыта</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Загрузить фильм и получить ссылку</string>
     <string name="upload_link_desc">Бесплатный хостинг, учетная запись не требуется; ссылка играет для всех</string>
     <string name="upload_pick_file">Выберите файл фильма для загрузки</string>
-    <string name="upload_service_label">Сервис загрузки</string>
     <string name="upload_start">Начать загрузку</string>
     <string name="upload_progress">Загрузка... %1$d%%</string>
     <string name="upload_done">Ссылка готова и установлена в качестве фильма комнаты</string>
     <string name="upload_failed">Не удалось загрузить. Попробуйте другой сервис или бот Telegram.</string>
     <string name="upload_copy_link">Копировать ссылку</string>
-    <string name="upload_tg_bot">Отправить в @catuploadbot в Telegram</string>
-    <string name="upload_tg_desc">Для очень больших файлов (утечка пикселей до ~10 ГБ) отправьте файл боту и вставьте возвращаемую ссылку.</string>
-    <string name="upload_tempsh_note">temp.sh · до 4 ГБ · срок действия истекает через 3 дня</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · файлы меньшего размера · недолговечны</string>
     <string name="subtitle_appearance">Вид субтитров (только на вашем телефоне)</string>
     <string name="subtitle_size">Размер субтитров</string>
     <string name="subtitle_bg">Фон субтитров</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Доступна новая версия WMT</string>
     <string name="notif_update_text">Версия %1$s готова — нажмите, чтобы скачать</string>
     <string name="tab_watch">Часы</string>
-    <string name="tab_ai">Сборщик AI\nПоддержка</string>
+    <string name="tab_ai">Устройство подбора пленки</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">Непрозрачность фона</string>
     <string name="subtitle_text_color">Цвет текста</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Пауза</string>
     <string name="snake_resume">Продолжить</string>
     <string name="snake_hint">Используйте кнопки со стрелками или проведите пальцем по доске.</string>
+    <string name="subtitle_color_red">Красный</string>
+    <string name="subtitle_color_blue">Синий</string>
+    <string name="subtitle_color_purple">Фиолетовый</string>
 </resources>

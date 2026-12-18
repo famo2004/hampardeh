@@ -184,8 +184,8 @@
     <string name="home_both_desc">各デバイスは独自のローカル フィルムを再生します。コントロールとチャットのみがインターネット経由で送信されます。ビデオデータは使用されません。</string>
     <string name="home_both_create">ルームを作成します (両方ともフィルムを持っています)</string>
     <string name="home_both_join">コードで参加 (両方ともフィルムを持っています)</string>
-    <string name="home_ai_title">AI で映画を選ぶ</string>
-    <string name="home_ai_desc">あなたとあなたのパートナーが好きなジャンル、およびアプリ内の DeepSeek ブラウザ</string>
+    <string name="home_ai_title">映画を選択してください</string>
+    <string name="home_ai_desc">あなたとあなたのパートナーが好きなジャンルを選択し、映画の提案を受け取ります</string>
     <string name="language_title">言語を選択してください</string>
     <string name="room_close_all">全員が密室</string>
     <string name="room_closed_title">ルームは閉鎖されました</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">フィルムをアップロードしてリンクを取得します</string>
     <string name="upload_link_desc">無料のホスティング、アカウントは必要ありません。リンクは誰でも再生できます</string>
     <string name="upload_pick_file">アップロードするフィルム ファイルを選択してください</string>
-    <string name="upload_service_label">アップロードサービス</string>
     <string name="upload_start">アップロードを開始</string>
     <string name="upload_progress">アップロード中... %1$d%%</string>
     <string name="upload_done">リンクの準備が完了し、ルーム フィルムとして設定されました</string>
     <string name="upload_failed">アップロードに失敗しました。他のサービスまたは Telegram ボットを試してください。</string>
     <string name="upload_copy_link">リンクをコピー</string>
-    <string name="upload_tg_bot">Telegram で @catuploadbot に送信します</string>
-    <string name="upload_tg_desc">非常に大きなファイル (最大 10 GB までのピクセルドレイン) の場合は、ファイルをボットに送信し、返されたリンクを貼り付けます。</string>
-    <string name="upload_tempsh_note">temp.sh · 最大 4 GB · 3 日後に期限切れになります</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · 小さいファイル · 有効期限が短い</string>
     <string name="subtitle_appearance">字幕の外観 (携帯電話のみ)</string>
     <string name="subtitle_size">字幕サイズ</string>
     <string name="subtitle_bg">字幕背景</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">新しい WMT バージョンが利用可能になりました</string>
     <string name="notif_update_text">バージョン %1$s の準備ができました — タップしてダウンロード</string>
     <string name="tab_watch">時計</string>
-    <string name="tab_ai">AI ピッカー</string>
+    <string name="tab_ai">フィルムピッカー</string>
     <string name="tab_support">のサポート</string>
     <string name="subtitle_opacity">背景の不透明度</string>
     <string name="subtitle_text_color">文字色</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">一時停止</string>
     <string name="snake_resume">続行</string>
     <string name="snake_hint">矢印ボタンを使用するか、ボード上でスワイプします</string>
+    <string name="subtitle_color_red">レッド</string>
+    <string name="subtitle_color_blue">ブルー</string>
+    <string name="subtitle_color_purple">パープル</string>
 </resources>

@@ -17,7 +17,7 @@
     </header>
     <nav class="main-tabs">
       <button id="main-tab-watch" class="main-tab active">🎬 تماشا</button>
-      <button id="main-tab-ai" class="main-tab">✨ هوش مصنوعی</button>
+      <button id="main-tab-ai" class="main-tab">🎬 انتخاب فیلم</button>
       <button id="main-tab-support" class="main-tab">💬 پشتیبانی</button>
     </nav>
     <div class="card update-card hidden" id="update-banner">
@@ -66,7 +66,7 @@
 
     <div id="tab-ai" class="tab-pane hidden">
       <div class="card">
-        <div class="card-head"><span class="badge purple">✨</span><div><h3>انتخاب فیلم با هوش مصنوعی</h3><p>موتور پیشنهاد داخلی بدون اینترنت؛ ژانر مورد علاقه‌ی خودت و پارتنر را انتخاب کن.</p></div></div>
+        <div class="card-head"><span class="badge purple">🎬</span><div><h3>انتخاب فیلم</h3><p>ژانرهای مورد علاقه‌ی تو و پارتنر را انتخاب کن و فیلم‌های پیشنهادی را با پوستر ببین.</p></div></div>
         <div class="field-label">ژانرهای من</div>
         <div id="ai-my-genres" class="chip-row"></div>
         <div class="field-label">ژانرهای پارتنر</div>
@@ -74,7 +74,6 @@
         <input id="ai-liked" class="input" placeholder="فیلم‌های پسندیده قبلی (با ویرگول جدا کن)">
         <div class="row-btns">
           <button id="ai-recommend" class="btn primary big">پیشنهاد بده</button>
-          <button id="ai-deepseek" class="btn outline big">باز کردن دیپ‌سیک در پنجره‌ی داخلی</button>
         </div>
         <div id="ai-results" class="ai-results"></div>
       </div>
@@ -116,6 +115,7 @@
             <button id="code-chip" class="glass-chip" title="کپی کد اتاق">—</button>
             <span class="flex1"></span>
             <button id="people-chip" class="glass-chip" title="اعضا">👥 <span id="people-count">1/8</span></button>
+            <button id="btn-mic" class="icon-btn" title="میکروفون">🎤</button>
             <button id="btn-chat" class="icon-btn" title="چت">💬<span id="unread-badge" class="badge-dot hidden">0</span></button>
             <button id="btn-close-room" class="icon-btn hidden" title="بستن اتاق برای همه">⛔</button>
             <button id="btn-source" class="icon-btn" title="تغییر فیلم">🎞️</button>
@@ -172,7 +172,6 @@
     <div class="upload-box">
       <div class="muted small">آپلود فیلم و گرفتن لینک پخش مستقیم (بدون حساب کاربری، تا ۱ گیگابایت):</div>
       <button id="src-upload-pomf" class="btn primary">⬆️ آپلود با pomf2.lain.la و گرفتن لینک مستقیم</button>
-      <button id="src-tg-bot" class="btn ghost">ارسال به ربات @catuploadbot در تلگرام</button>
       <div id="upload-status" class="muted small"></div>
     </div>
     <div id="src-library" class="lib-list"></div>
@@ -197,6 +196,8 @@
         <option value="rgba(76,29,149,1)">ارغوانی</option>
         <option value="rgba(180,83,9,1)">زرد</option>
         <option value="rgba(29,78,216,1)">آبی</option>
+        <option value="rgba(185,28,28,1)">قرمز</option>
+        <option value="rgba(21,128,61,1)">سبز</option>
       </select>
       <label class="field-label" for="sub-opacity">شفافیت پس‌زمینه: <span id="sub-opacity-val">80</span>٪</label>
       <input id="sub-opacity" class="slider" type="range" min="0" max="100" value="80">
@@ -208,6 +209,9 @@
         <option value="#4ade80">سبز</option>
         <option value="#fb923c">نارنجی</option>
         <option value="#f472b6">صورتی</option>
+        <option value="#ef4444">قرمز</option>
+        <option value="#60a5fa">آبی</option>
+        <option value="#a855f7">بنفش</option>
       </select>
       <label class="check-row"><input type="checkbox" id="sub-bold"> <span>متن ضخیم (بولد)</span></label>
     </div>
@@ -226,6 +230,7 @@
 
 <script src="../node_modules/hls.js/dist/hls.min.js"></script>
 <script src="ai.js"></script>
+<script src="voice.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

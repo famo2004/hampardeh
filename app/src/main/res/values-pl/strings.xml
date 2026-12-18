@@ -184,8 +184,8 @@
     <string name="home_both_desc">Każde urządzenie odtwarza swój własny lokalny film. Tylko sterowanie i czat są przesyłane przez Internet; nie są używane żadne dane wideo.</string>
     <string name="home_both_create">Utwórz pokój (oba mają film)</string>
     <string name="home_both_join">Dołącz za pomocą kodu (oba mają film)</string>
-    <string name="home_ai_title">Wybierz film z AI</string>
-    <string name="home_ai_desc">Gatunki, które lubisz Ty i Twój partner, a także przeglądarka DeepSeek w aplikacji</string>
+    <string name="home_ai_title">Wybierz film</string>
+    <string name="home_ai_desc">Wybierz gatunki, które lubisz Ty i Twój partner, i otrzymuj propozycje filmów</string>
     <string name="language_title">Wybierz język</string>
     <string name="room_close_all">Zamknij pokój dla wszystkich</string>
     <string name="room_closed_title">Pokój zamknięty</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Prześlij film i uzyskaj link</string>
     <string name="upload_link_desc">Darmowy hosting, nie wymaga konta; link działa dla wszystkich</string>
     <string name="upload_pick_file">Wybierz plik filmowy do przesłania</string>
-    <string name="upload_service_label">Usługa przesyłania</string>
     <string name="upload_start">Rozpocznij przesyłanie</string>
     <string name="upload_progress">Przesyłanie... %1$d%%</string>
     <string name="upload_done">Link gotowy i ustawiony jako film w pomieszczeniu</string>
     <string name="upload_failed">Przesyłanie nie powiodło się. Wypróbuj inną usługę lub bota Telegram.</string>
     <string name="upload_copy_link">Skopiuj link</string>
-    <string name="upload_tg_bot">Wyślij do @catuploadbot na Telegramie</string>
-    <string name="upload_tg_desc">W przypadku bardzo dużych plików (pixeldrain do ~10 GB) wyślij plik do bota i wklej zwrócony link.</string>
-    <string name="upload_tempsh_note">temp.sh · do 4 GB · wygasa po 3 dniach</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · mniejsze pliki · krótkotrwałe</string>
     <string name="subtitle_appearance">Wygląd napisów (tylko na Twoim telefonie)</string>
     <string name="subtitle_size">Rozmiar napisów</string>
     <string name="subtitle_bg">Tło napisów</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Dostępna nowa wersja WMT\nWersja</string>
     <string name="notif_update_text">%1$s jest gotowa — kliknij, aby pobrać\nZegarek</string>
     <string name="tab_watch">Selektor AI</string>
-    <string name="tab_ai">Obsługa</string>
+    <string name="tab_ai">Selektor filmów</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">Nieprzezroczystość tła</string>
     <string name="subtitle_text_color">Kolor tekstu</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Pauza</string>
     <string name="snake_resume">Kontynuuj</string>
     <string name="snake_hint">Użyj przycisków strzałek lub przesuń palcem po tablicy</string>
+    <string name="subtitle_color_red">Czerwony</string>
+    <string name="subtitle_color_blue">Niebieski</string>
+    <string name="subtitle_color_purple">Fioletowy</string>
 </resources>

@@ -184,8 +184,8 @@
     <string name="home_both_desc">هر وسیله خپل محلي فلم لوبوي. یوازې د انټرنیټ له لارې کنټرول او چټ سفر؛ هیڅ ویډیو ډیټا نه کارول کیږي.</string>
     <string name="home_both_create">خونه جوړه کړئ (دواړه فلم لري)</string>
     <string name="home_both_join">د کوډ سره یوځای شئ (دواړه فلم لري)</string>
-    <string name="home_ai_title">د AI سره یو فلم غوره کړئ</string>
-    <string name="home_ai_desc">ژانرونه چې تاسو او ستاسو ملګري یې خوښوي، د اپلیکیشن ډیپ سیک براوزر</string>
+    <string name="home_ai_title">یو فلم غوره کړئ</string>
+    <string name="home_ai_desc">هغه ژانرونه غوره کړئ چې تاسو او ستاسو ملګري یې خوښوي او د فلم وړاندیزونه ترلاسه کړئ</string>
     <string name="language_title">ژبه غوره کړئ</string>
     <string name="room_close_all">د هرچا لپاره نږدې خونه</string>
     <string name="room_closed_title">کوټه بنده شوه</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">فلم اپلوډ کړئ او لینک ترلاسه کړئ</string>
     <string name="upload_link_desc">وړیا کوربه توب، هیڅ حساب ته اړتیا نشته؛ لینک د هرچا لپاره لوبه کوي</string>
     <string name="upload_pick_file">د اپلوډ کولو لپاره د فلم فایل غوره کړئ</string>
-    <string name="upload_service_label">اپلوډ خدمت</string>
     <string name="upload_start">اپلوډ پیل کړئ</string>
     <string name="upload_progress">پورته کول... %1$d%%</string>
     <string name="upload_done">لینک چمتو دی او د خونې فلم په توګه تنظیم شوی</string>
     <string name="upload_failed">اپلوډ ناکام شو. بل خدمت یا د ټیلیګرام بوټ هڅه وکړئ.</string>
     <string name="upload_copy_link">لینک کاپي کړئ</string>
-    <string name="upload_tg_bot">په ټیلیګرام کې @catuploadbot ته واستوئ</string>
-    <string name="upload_tg_desc">د خورا لوی فایلونو لپاره (د 10 GB پورې pixeldrain)، فایل بوټ ته واستوئ او هغه لینک پیسټ کړئ چې بیرته راګرځي.</string>
-    <string name="upload_tempsh_note">temp.sh · تر 4 GB پورې · له 3 ورځو وروسته پای ته رسیږي</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · کوچنۍ فایلونه · لنډ مهاله</string>
     <string name="subtitle_appearance">فرعي سرلیک لید (یوازې ستاسو په تلیفون کې)</string>
     <string name="subtitle_size">فرعي سرلیک اندازه</string>
     <string name="subtitle_bg">فرعي سرلیک پس منظر</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">نوې WMT نسخه شتون لري\nد</string>
     <string name="notif_update_text">نسخه %1$s چمتو ده — د ډاونلوډ کولو لپاره ټایپ کړئ</string>
     <string name="tab_watch">واچ</string>
-    <string name="tab_ai">AI غوره کوونکی</string>
+    <string name="tab_ai">فلم غورهونکی</string>
     <string name="tab_support">ملاتړ</string>
     <string name="subtitle_opacity">د شاليد شفافيت</string>
     <string name="subtitle_text_color">متن رنګ</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">وقفه</string>
     <string name="snake_resume">ادامه ورکړئ</string>
     <string name="snake_hint">د تیر بټن وکاروئ یا په تخته تیر کړئ</string>
+    <string name="subtitle_color_red">سور</string>
+    <string name="subtitle_color_blue">نیلي</string>
+    <string name="subtitle_color_purple">ارغواني</string>
 </resources>

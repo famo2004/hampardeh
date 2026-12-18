@@ -184,8 +184,8 @@
     <string name="home_both_desc">Kila kifaa hucheza filamu yake ya ndani. Hudhibiti na kusafiri kwa gumzo kupitia mtandao pekee; hakuna data ya video inatumika.</string>
     <string name="home_both_create">Unda chumba (wote wawili wana filamu)</string>
     <string name="home_both_join">Jiunge na msimbo (wote wana filamu)</string>
-    <string name="home_ai_title">Chagua filamu ukitumia AI</string>
-    <string name="home_ai_desc">Aina ambazo wewe na mshirika wako mnapenda, pamoja na kivinjari cha DeepSeek cha ndani ya programu</string>
+    <string name="home_ai_title">Chagua filamu</string>
+    <string name="home_ai_desc">Chagua aina ambazo wewe na mshirika wako mnapenda na mpate mapendekezo ya filamu</string>
     <string name="language_title">Chagua lugha</string>
     <string name="room_close_all">Funga chumba kwa kila mtu\nChumba cha</string>
     <string name="room_closed_title">kimefungwa</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Pakia filamu na upate kiungo</string>
     <string name="upload_link_desc">Kukaribisha bila malipo, hakuna akaunti inahitajika; kiungo hucheza kwa kila mtu</string>
     <string name="upload_pick_file">Chagua faili ya filamu ya kupakia\nHuduma ya upakiaji ya</string>
-    <string name="upload_service_label">Upload service</string>
     <string name="upload_start">Anza kupakia</string>
     <string name="upload_progress">Inapakia... %1$d%%</string>
     <string name="upload_done">Link iko tayari na imewekwa kama filamu ya chumba\nUpakiaji wa</string>
     <string name="upload_failed">haukufaulu. Jaribu huduma nyingine au bot ya Telegram.</string>
     <string name="upload_copy_link">Nakili kiungo</string>
-    <string name="upload_tg_bot">Tuma kwa @catuploadbot kwenye Telegram</string>
-    <string name="upload_tg_desc">Kwa faili kubwa sana (pixeldrain hadi ~ 10 GB), tuma faili kwenye bot na ubandike kiungo kinachorudi.</string>
-    <string name="upload_tempsh_note">temp.sh · hadi GB 4 · muda wake unaisha baada ya siku 3</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · faili ndogo · za muda mfupi\nMwonekano wa manukuu ya</string>
     <string name="subtitle_appearance">(kwenye simu yako pekee)\nUkubwa wa manukuu ya</string>
     <string name="subtitle_size">Mandharinyuma ya manukuu ya</string>
     <string name="subtitle_bg">Subtitle background</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Toleo jipya la WMT linapatikana</string>
     <string name="notif_update_text">Toleo la %1$s liko tayari — gusa ili upakue\nTazama ya</string>
     <string name="tab_watch">Mteuaji wa AI wa</string>
-    <string name="tab_ai">Msaada wa</string>
+    <string name="tab_ai">Kiteuzi cha filamu</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">Rangi ya maandishi ya</string>
     <string name="subtitle_text_color">Text colour</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Pause</string>
     <string name="snake_resume">Endelea</string>
     <string name="snake_hint">Tumia vitufe vya mishale au telezesha kidole kwenye ubao</string>
+    <string name="subtitle_color_red">Nyekundu</string>
+    <string name="subtitle_color_blue">Bluu</string>
+    <string name="subtitle_color_purple">Zambarau</string>
 </resources>

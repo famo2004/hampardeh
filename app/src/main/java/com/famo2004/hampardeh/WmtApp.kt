@@ -1,7 +1,14 @@
 package com.famo2004.hampardeh
 
 import android.app.Application
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import com.famo2004.hampardeh.notify.ChatNotifier
+import com.famo2004.hampardeh.update.UpdateWorker
+import java.util.concurrent.TimeUnit
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -11,6 +18,16 @@ class WmtApp : Application() {
     override fun onCreate() {
         super.onCreate()
         ChatNotifier.ensureChannels(this)
+        runCatching {
+            val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+            val request = PeriodicWorkRequestBuilder<UpdateWorker>(6, TimeUnit.HOURS)
+                .setConstraints(constraints)
+                .setInitialDelay(15, TimeUnit.MINUTES)
+                .build()
+            WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+                "wmt_update_check", ExistingPeriodicWorkPolicy.UPDATE, request
+            )
+        }
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             runCatching {

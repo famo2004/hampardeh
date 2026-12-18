@@ -184,8 +184,8 @@
     <string name="home_both_desc">Ҳар як дастгоҳ филми маҳаллии худро бозӣ мекунад. Танҳо назорат ва сайри чат тавассути интернет; ягон маълумоти видеоӣ истифода намешавад.</string>
     <string name="home_both_create">Ҳуҷра эҷод кунед (ҳарду филм доранд)</string>
     <string name="home_both_join">Бо код ҳамроҳ шавед (ҳарду филм доранд)</string>
-    <string name="home_ai_title">Филмеро бо AI интихоб кунед</string>
-    <string name="home_ai_desc">Жанрҳое, ки ба шумо ва шарики шумо маъқуланд, инчунин браузери DeepSeek дар дохили барнома</string>
+    <string name="home_ai_title">Филмеро интихоб кунед</string>
+    <string name="home_ai_desc">Жанрҳоеро, ки ба шумо ва шарики шумо маъқуланд, интихоб кунед ва пешниҳодҳои филм гиред</string>
     <string name="language_title">Забонро интихоб кунед</string>
     <string name="room_close_all">Ҳуҷраи пӯшида барои ҳама</string>
     <string name="room_closed_title">Ҳуҷраи баста</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Филмро бор кунед ва пайванд гиред</string>
     <string name="upload_link_desc">Хостинги ройгон, ҳисоб лозим нест; пайванд барои ҳама бозӣ мекунад</string>
     <string name="upload_pick_file">Барои боргузорӣ файли филмро интихоб кунед</string>
-    <string name="upload_service_label">Хидмати боргузорӣ</string>
     <string name="upload_start">Боргириро оғоз кунед</string>
     <string name="upload_progress">Бор карда мешавад... %1$d%%</string>
     <string name="upload_done">Пайванд омода ва ҳамчун филми ҳуҷраи насб</string>
     <string name="upload_failed">Боргузорӣ ноком шуд. Хидмати дигар ё боти Telegram-ро санҷед.</string>
     <string name="upload_copy_link">Истиноди нусхабардорӣ</string>
-    <string name="upload_tg_bot">Ба @catuploadbot дар Telegram ирсол кунед</string>
-    <string name="upload_tg_desc">Барои файлҳои хеле калон (pixeldrain то ~10 ГБ), файлро ба бот фиристед ва истиноди баргардонидани онро часбонед.</string>
-    <string name="upload_tempsh_note">temp.sh · то 4 ГБ · пас аз 3 рӯз ба охир мерасад</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · файлҳои хурдтар · кӯтоҳмуддат</string>
     <string name="subtitle_appearance">намуди субтитр (танҳо дар телефони шумо)</string>
     <string name="subtitle_size">Андозаи субтитр</string>
     <string name="subtitle_bg">Заминаи субтитр</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Версияи нави WMT дастрас\nВерсияи</string>
     <string name="notif_update_text">%1$s омода аст — барои зеркашӣ клик кунед</string>
     <string name="tab_watch">тамошо кунед</string>
-    <string name="tab_ai">интихобкунандаи AI\nДастгирии</string>
+    <string name="tab_ai">Интихобкунандаи филм</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">Шаффофияти замина</string>
     <string name="subtitle_text_color">Ранги матн</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Таваққуф</string>
     <string name="snake_resume">Давом диҳед</string>
     <string name="snake_hint">Тугмаҳои тирро истифода баред ё дар тахта лағжед</string>
+    <string name="subtitle_color_red">Сурх</string>
+    <string name="subtitle_color_blue">кабуд</string>
+    <string name="subtitle_color_purple">арғувон</string>
 </resources>

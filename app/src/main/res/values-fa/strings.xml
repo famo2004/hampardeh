@@ -192,8 +192,8 @@
     <string name="home_both_desc">هر دستگاه فیلم محلی خودش را پخش می‌کند. فقط پیام‌های کنترلی و چت از اینترنت رد و بدل می‌شوند؛ هیچ دیتای ویدیویی مصرف نمی‌شود.</string>
     <string name="home_both_create">ساختن اتاق (هر دو فیلم را داریم)</string>
     <string name="home_both_join">ورود با کد (هر دو فیلم را داریم)</string>
-    <string name="home_ai_title">انتخاب فیلم با هوش مصنوعی</string>
-    <string name="home_ai_desc">ژانرهای مورد علاقه‌ی تو و پارتنرت + مرورگر داخلی دیپ‌سیک</string>
+    <string name="home_ai_title">انتخاب فیلم</string>
+    <string name="home_ai_desc">ژانرهای مورد علاقه‌ی تو و پارتنرت را انتخاب کن و فیلم ببین</string>
     <string name="language_title">انتخاب زبان</string>
     <string name="room_close_all">بستن اتاق برای همه</string>
     <string name="room_closed_title">اتاق بسته شد</string>
@@ -204,16 +204,11 @@
     <string name="upload_link_title">آپلود فیلم و گرفتن لینک پخش</string>
     <string name="upload_link_desc">میزبانی رایگان بدون حساب کاربری؛ لینک برای همه پخش می‌شود</string>
     <string name="upload_pick_file">انتخاب فایل فیلم برای آپلود</string>
-    <string name="upload_service_label">سرویس آپلود</string>
     <string name="upload_start">شروع آپلود</string>
     <string name="upload_progress">در حال آپلود... %1$d%%</string>
     <string name="upload_done">لینک آماده شد و به عنوان فیلم اتاق گذاشته شد</string>
     <string name="upload_failed">آپلود نشد. سرویس دیگر یا ربات تلگرام را امتحان کن.</string>
     <string name="upload_copy_link">کپی لینک</string>
-    <string name="upload_tg_bot">ارسال به ربات @catuploadbot در تلگرام</string>
-    <string name="upload_tg_desc">برای فایل‌های خیلی بزرگ (پیکسل‌درین تا حدود ۱۰ گیگ)، فایل را به ربات بفرست و لینک را اینجا بگذار.</string>
-    <string name="upload_tempsh_note">temp.sh · تا ۴ گیگ · پاک شدن بعد از ۳ روز</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · فایل‌های کوچک‌تر · کوتاه‌مدت</string>
     <string name="subtitle_appearance">ظاهر زیرنویس (فقط روی گوشی خودت)</string>
     <string name="subtitle_size">اندازه‌ی زیرنویس</string>
     <string name="subtitle_bg">پس‌زمینه‌ی زیرنویس</string>
@@ -239,7 +234,7 @@
     <string name="notif_update_title">نسخه‌ی جدید WMT در دسترس است</string>
     <string name="notif_update_text">نسخه‌ی %1$s آماده است — برای دانلود بزنید</string>
     <string name="tab_watch">تماشا</string>
-    <string name="tab_ai">هوش مصنوعی</string>
+    <string name="tab_ai">انتخاب فیلم</string>
     <string name="tab_support">پشتیبانی</string>
 
     <string name="subtitle_opacity">شفافیت پس‌زمینه</string>
@@ -270,4 +265,7 @@
     <string name="snake_pause">توقف</string>
     <string name="snake_resume">ادامه</string>
     <string name="snake_hint">با دکمه‌های جهت یا کشیدن روی صفحه بازی کن</string>
+    <string name="subtitle_color_red">قرمز</string>
+    <string name="subtitle_color_blue">آبی</string>
+    <string name="subtitle_color_purple">بنفش</string>
 </resources>

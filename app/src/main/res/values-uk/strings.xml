@@ -184,8 +184,8 @@
     <string name="home_both_desc">Кожен пристрій відтворює власний локальний фільм. Лише елементи керування та спілкування в чаті через Інтернет; відеодані не використовуються.</string>
     <string name="home_both_create">Створити кімнату (в обох є фільм)</string>
     <string name="home_both_join">Приєднатися за допомогою коду (в обох є фільм)</string>
-    <string name="home_ai_title">Виберіть фільм із ШІ</string>
-    <string name="home_ai_desc">Жанри, які подобаються вам і вашому партнеру, а також браузер DeepSeek у додатку</string>
+    <string name="home_ai_title">Виберіть фільм</string>
+    <string name="home_ai_desc">Виберіть жанри, які подобаються вам і вашому партнеру, і отримуйте пропозиції фільмів</string>
     <string name="language_title">Виберіть мову</string>
     <string name="room_close_all">Закрийте кімнату для всіх</string>
     <string name="room_closed_title">Кімната закрита</string>
@@ -196,16 +196,11 @@
     <string name="upload_link_title">Завантажте фільм і отримайте посилання</string>
     <string name="upload_link_desc">Безкоштовний хостинг, обліковий запис не потрібен; посилання грає для всіх</string>
     <string name="upload_pick_file">Виберіть файл фільму для завантаження</string>
-    <string name="upload_service_label">Служба завантаження</string>
     <string name="upload_start">Почати завантаження</string>
     <string name="upload_progress">Завантаження... %1$d%%</string>
     <string name="upload_done">Посилання готове та встановлене як фільм кімнати</string>
     <string name="upload_failed">Помилка завантаження. Спробуйте інший сервіс або бот Telegram.</string>
     <string name="upload_copy_link">Копіювати посилання</string>
-    <string name="upload_tg_bot">Надішліть @catuploadbot у Telegram</string>
-    <string name="upload_tg_desc">Для дуже великих файлів (pixeldrain до ~10 ГБ) надішліть файл боту та вставте посилання, яке він повертає.</string>
-    <string name="upload_tempsh_note">temp.sh · до 4 ГБ · закінчується через 3 дні</string>
-    <string name="upload_tmpfiles_note">tmpfiles.org · менші файли · короткочасний</string>
     <string name="subtitle_appearance">Вигляд субтитрів (лише на телефоні)</string>
     <string name="subtitle_size">Розмір субтитрів</string>
     <string name="subtitle_bg">Тло субтитрів</string>
@@ -230,7 +225,7 @@
     <string name="notif_update_title">Доступна нова версія WMT</string>
     <string name="notif_update_text">Версія %1$s готова — торкніться, щоб завантажити\nГодинник</string>
     <string name="tab_watch">Watch</string>
-    <string name="tab_ai">AI picker\nПідтримка</string>
+    <string name="tab_ai">Збірник плівки</string>
     <string name="tab_support">Support</string>
     <string name="subtitle_opacity">Непрозорість фону</string>
     <string name="subtitle_text_color">Колір тексту</string>
@@ -260,4 +255,7 @@
     <string name="snake_pause">Пауза</string>
     <string name="snake_resume">Продовжити</string>
     <string name="snake_hint">Використовуйте кнопки зі стрілками або проведіть по дошці</string>
+    <string name="subtitle_color_red">Червоний</string>
+    <string name="subtitle_color_blue">Синій</string>
+    <string name="subtitle_color_purple">Фіолетовий</string>
 </resources>

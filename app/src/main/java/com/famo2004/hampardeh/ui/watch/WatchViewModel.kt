@@ -1084,6 +1084,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     fun togglePlay() {
         if (!hasLoaded) return
         val now = SystemClock.elapsedRealtime()
+        setSpeed(1f)
         if (player.playbackState == Player.STATE_ENDED) {
             player.seekTo(0L)
             player.play()
@@ -1108,6 +1109,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         val duration = player.duration.let { if (it == C.TIME_UNSET || it < 0) 0L else it }
         var target = ms.coerceAtLeast(0L)
         if (duration > 0) target = target.coerceAtMost(duration)
+        setSpeed(1f)
         player.seekTo(target)
         lastLocalActionAt = SystemClock.elapsedRealtime()
         broadcastSync(target, wantsToPlay())
@@ -1119,8 +1121,16 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         seekToPosition(player.currentPosition + deltaMs)
     }
 
+    private fun setSpeed(speed: Float) {
+        val target = speed.coerceIn(0.9f, 1.1f)
+        if (kotlin.math.abs(player.playbackParameters.speed - target) > 0.008f) {
+            runCatching { player.setPlaybackSpeed(target) }
+        }
+    }
+
     private fun applyRemoteSync(pos: Long, playing: Boolean) {
         if (!hasLoaded) return
+        setSpeed(1f)
         player.seekTo(pos.coerceAtLeast(0L))
         if (playing) player.play() else player.pause()
         lastRemoteSeekAt = SystemClock.elapsedRealtime()
@@ -1130,23 +1140,40 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     private fun applyTick(pos: Long, playing: Boolean) {
         if (!hasLoaded) return
         val now = SystemClock.elapsedRealtime()
-        if (now - lastLocalActionAt < 700) return
+        if (now - lastLocalActionAt < 900) return
         val safePos = pos.coerceAtLeast(0L)
         val lan = isLan()
-        val latency = if (lan) 30L else 90L
+        val latency = if (lan) 25L else 120L
         val target = SyncPolicy.tickTarget(safePos, playing, latency)
+        val state = player.playbackState
+        val ready = state == Player.STATE_READY || state == Player.STATE_ENDED
         if (player.playWhenReady != playing) {
-            player.seekTo(safePos)
+            setSpeed(1f)
+            player.seekTo(target)
             if (playing) player.play() else player.pause()
             lastRemoteSeekAt = now
             updateSnapshot()
             return
         }
-        val state = player.playbackState
-        val ready = state == Player.STATE_READY || state == Player.STATE_ENDED
-        if (SyncPolicy.shouldCorrectDrift(player.currentPosition, target, playing, lan, ready, now - lastRemoteSeekAt)) {
-            player.seekTo(target)
-            lastRemoteSeekAt = now
+        if (!playing || !ready) {
+            setSpeed(1f)
+            return
+        }
+        val diff = target - player.currentPosition
+        val absDiff = kotlin.math.abs(diff)
+        val seekThreshold = if (lan) 700L else 1400L
+        if (absDiff > seekThreshold) {
+            if (now - lastRemoteSeekAt > 1800L) {
+                setSpeed(1f)
+                player.seekTo(target)
+                lastRemoteSeekAt = now
+            }
+        } else if (absDiff > (if (lan) 80L else 160L)) {
+            // Smooth drift correction without resetting the buffer: gently speed up or slow down.
+            val speed = (1f + (diff / 4500f)).coerceIn(0.92f, 1.08f)
+            setSpeed(speed)
+        } else {
+            setSpeed(1f)
         }
     }
 
