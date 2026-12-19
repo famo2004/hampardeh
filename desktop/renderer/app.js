@@ -359,6 +359,21 @@
   function removePeer(id) {
     if (state.peers.delete(id)) { renderPeople(); renderTyping(); updateStatusUi(); }
   }
+  const REACTION_EMOJI = { laugh: '😂', wow: '😮', fire: '🔥', bomb: '💣', cry: '😢' };
+  function showReaction(emoji) {
+    const layer = document.getElementById('reaction-layer');
+    if (!layer || !emoji) return;
+    const el = document.createElement('span');
+    el.className = 'floating-reaction';
+    el.textContent = emoji;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 2900);
+  }
+  function sendReaction(key) {
+    if (!REACTION_EMOJI[key]) return;
+    send({ t: 'reaction', emoji: key });
+    showReaction(REACTION_EMOJI[key]);
+  }
   function sendChat(raw) {
     const text = String(raw || '').trim();
     if (!text) return;
@@ -586,6 +601,7 @@
         }
         break;
       }
+      case 'reaction': showReaction(REACTION_EMOJI[String(msg.emoji || '')]); break;
       case 'sync': applyRemoteSync(Number(msg.pos) || 0, !!msg.playing, !!msg.seek); break;
       case 'tick': if (!isMaster()) applyTick(Number(msg.pos) || 0, !!msg.playing); break;
       case 'source': if (msg.source) applySource(msg.source); break;
@@ -1557,6 +1573,7 @@
     const dur = durationMs();
     if (dur > 0) seekTo(Number($('seek-slider').value) / 1000 * dur);
   });
+  document.querySelectorAll('.reaction-btn').forEach((btn) => btn.addEventListener('click', () => sendReaction(btn.dataset.reaction)));
   $('chat-send').addEventListener('click', () => { const t = $('chat-input').value; $('chat-input').value = ''; sendChat(t); });
   $('chat-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); const t = $('chat-input').value; $('chat-input').value = ''; sendChat(t); }

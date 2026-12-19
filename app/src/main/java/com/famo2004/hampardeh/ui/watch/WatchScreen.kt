@@ -29,8 +29,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInVertically
@@ -139,9 +142,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.SpanStyle
@@ -204,6 +211,7 @@ private data class GestureHud(
 
 // Overlay lane line model for live comments.
 private data class LaneLine(val id: Long, val sender: String, val text: String)
+private data class ReactionFloat(val id: Long, val emoji: String, val sender: String)
 
 @Composable
 fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit) {
@@ -245,16 +253,23 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
     val mode = vm.config.mode
     val onlineMode = mode == WatchMode.ONLINE_HOST || mode == WatchMode.ONLINE_GUEST
 
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     var controlsVisible by remember { mutableStateOf(!ui.hasSource) }
+    var composerOpen by remember { mutableStateOf(false) }
     var composerFocused by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var lastLocalSendAt by remember { mutableStateOf(0L) }
     var laneLines by remember { mutableStateOf(listOf<LaneLine>()) }
     var laneSeenId by remember { mutableStateOf(ui.messages.lastOrNull()?.id ?: 0L) }
+    var reactionFloats by remember { mutableStateOf(listOf<ReactionFloat>()) }
+    var reactionSeenId by remember { mutableStateOf(ui.reactions.lastOrNull()?.id ?: 0L) }
     val laneScope = rememberCoroutineScope()
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
-    val maxLaneLines = if (androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) 3 else 4
+    val composerFocus = remember { FocusRequester() }
+    val maxLaneLines = if (isLandscape) 3 else 4
+    val emojiByKey = remember { WMT_REACTIONS.toMap() }
     var showUrlDialog by remember { mutableStateOf(false) }
     var showTimeDialog by remember { mutableStateOf(false) }
     var showSubtitleDialog by remember { mutableStateOf(false) }
@@ -274,6 +289,52 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
 
     fun toast(text: String) {
         Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+    }
+
+    val openComposer: () -> Unit = {
+        if (!composerOpen) {
+            controlsVisible = false
+            composerOpen = true
+            vm.beginChatComposer()
+        }
+    }
+    val closeComposer: () -> Unit = {
+        if (composerOpen) {
+            vm.stopTyping()
+            composerOpen = false
+            composerFocused = false
+            keyboardController?.hide()
+            focusManager.clearFocus()
+            vm.endChatComposer()
+        }
+    }
+    val updateDraft: (String) -> Unit = { next ->
+        if (next.length <= 500) {
+            draft = next
+            if (next.isNotEmpty()) vm.notifyTyping() else vm.stopTyping()
+        }
+    }
+    val sendDraft: () -> Unit = {
+        val text = draft.trim()
+        val now = SystemClock.elapsedRealtime()
+        if (text.isNotEmpty() && now - lastLocalSendAt > 450) {
+            lastLocalSendAt = now
+            vm.sendChat(text.take(500))
+            draft = ""
+            vm.stopTyping()
+            composerOpen = false
+            composerFocused = false
+            keyboardController?.hide()
+            focusManager.clearFocus()
+            vm.endChatComposer()
+        }
+    }
+    LaunchedEffect(composerOpen) {
+        if (composerOpen) {
+            delay(90)
+            runCatching { composerFocus.requestFocus() }
+            keyboardController?.show()
+        }
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -376,18 +437,23 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
             fresh.forEach { msg ->
                 val line = LaneLine(msg.id, msg.senderName, msg.text)
                 laneLines = (laneLines + line).takeLast(10)
-                laneScope.launch {
-                    delay(3500)
-                    laneLines = laneLines.filterNot { it.id == line.id }
-                }
+            }
+        }
+    }
+    // Live emoji reactions float on the opposite side of the film and fade away.
+    LaunchedEffect(ui.reactions.map { it.id }) {
+        val fresh = ui.reactions.filter { it.id > reactionSeenId }
+        if (fresh.isNotEmpty()) {
+            reactionSeenId = fresh.last().id
+            fresh.forEach { r ->
+                val emoji = emojiByKey[r.emojiKey] ?: return@forEach
+                reactionFloats = (reactionFloats + ReactionFloat(r.id, emoji, r.senderName)).takeLast(10)
             }
         }
     }
     BackHandler(enabled = !inPip) {
-        if (composerFocused) {
-            keyboardController?.hide()
-            focusManager.clearFocus()
-            composerFocused = false
+        if (composerOpen) {
+            closeComposer()
         } else if (controlsVisible) {
             controlsVisible = false
         } else {
@@ -408,8 +474,8 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
             onLeave()
         }
     }
-    LaunchedEffect(ui.isPlaying, controlsVisible, composerFocused, draft, ui.screenShare != null) {
-        if (ui.hasSource && controlsVisible && !composerFocused && draft.isBlank() && ui.screenShare == null) {
+    LaunchedEffect(ui.isPlaying, controlsVisible, composerOpen, ui.screenShare != null) {
+        if (ui.hasSource && controlsVisible && !composerOpen && ui.screenShare == null) {
             delay(4000)
             controlsVisible = false
         }
@@ -480,14 +546,27 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
         }
     }
 
+    val activeShare = ui.screenShare
+    val splitPortraitChat = composerOpen && !isLandscape && !inPip
+    val portraitRailBottom by animateDpAsState(
+        targetValue = if (controlsVisible) 132.dp else 18.dp,
+        label = "portraitRailBottom"
+    )
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        Box(
-            Modifier
+        Column(
+            modifier = Modifier
                 .fillMaxSize()
-                .testTag(TestTags.WATCH_SCREEN)
+                .then(if (splitPortraitChat) Modifier.imePadding() else Modifier)
         ) {
+            Box(
+                modifier = Modifier
+                    .then(
+                        if (splitPortraitChat) Modifier.fillMaxWidth().weight(0.44f)
+                        else Modifier.fillMaxSize()
+                    )
+                    .testTag(TestTags.WATCH_SCREEN)
+            ) {
         // 1. Main content
-        val activeShare = ui.screenShare
         when {
             activeShare != null && ui.jpegShare != null -> Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
                 Image(
@@ -631,41 +710,51 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
             }
         }
 
-        // 4. Top overlay
-        // 3c. Live overlay lane (no backgrounds, lower third, touch-transparent)
+        // 3c. Live overlay lane (no backgrounds, lower third): holds 5 s then drifts away like smoke.
         if (!inPip && activeShare == null && laneLines.isNotEmpty()) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth(0.86f)
-                    .padding(start = 18.dp, end = 18.dp, bottom = if (controlsVisible) 148.dp else 22.dp),
+                    .padding(
+                        start = 18.dp,
+                        end = 18.dp,
+                        bottom = when {
+                            splitPortraitChat -> 8.dp
+                            controlsVisible -> 148.dp
+                            else -> 22.dp
+                        }
+                    ),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                laneLines.takeLast(maxLaneLines).forEach { line ->
-                    val color = laneSenderColor(line.sender)
-                    LaunchedEffect(line.id) {
-                        // handled by expiry coroutine; kept stable per id
-                    }
-                    Text(
-                        text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold)) { append(line.sender.take(12)) }
-                            append("  ")
-                            append(line.text)
-                        },
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        style = TextStyle(
-                            shadow = Shadow(color = Color.Black, blurRadius = 6f, offset = Offset(0f, 1f)),
-                            color = Color.White,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        )
+                laneLines.takeLast(if (splitPortraitChat) 2 else maxLaneLines).forEach { line ->
+                    LaneMessageLine(
+                        line = line,
+                        onExpired = { id -> laneLines = laneLines.filterNot { it.id == id } }
                     )
                 }
             }
+        }
+
+        // 3d. Floating emoji reactions on the opposite side (right), fade after ~2-3 s.
+        if (!inPip && activeShare == null && reactionFloats.isNotEmpty()) {
+            val reactionModifier = if (isLandscape) {
+                Modifier.align(AbsoluteAlignment.CenterRight).padding(end = 62.dp, top = 46.dp)
+            } else {
+                Modifier.align(Alignment.BottomEnd).padding(
+                    end = 14.dp,
+                    bottom = when {
+                        splitPortraitChat -> 8.dp
+                        controlsVisible -> 138.dp
+                        else -> 74.dp
+                    }
+                )
+            }
+            ReactionLane(
+                reactions = reactionFloats,
+                onExpired = { id -> reactionFloats = reactionFloats.filterNot { it.id == id } },
+                modifier = reactionModifier
+            )
         }
 
         // 4. Top overlay (revealed by tap, auto-hides after 4s)
@@ -681,7 +770,6 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
                 moreExpanded = moreExpanded,
                 onMoreExpandedChange = { moreExpanded = it },
                 onBack = onMinimize,
-                onOpenChat = onMinimize,
                 onOpenVoice = onMinimize,
                 onCopyCode = copyCode,
                 onCopyText = copyText,
@@ -697,84 +785,17 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
             )
         }
 
-        // 5. Bottom playback controls + thin translucent composer
+        // 5. Bottom playback controls (the message box was replaced by the emoji/chat rail)
         AnimatedVisibility(
-            visible = !inPip && (controlsVisible || composerFocused || draft.isNotEmpty() || !ui.hasSource),
+            visible = !inPip && !splitPortraitChat && (controlsVisible || !ui.hasSource),
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().imePadding(),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = Color.Black.copy(alpha = 0.48f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
-                    modifier = Modifier.fillMaxWidth(0.82f).padding(bottom = 6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        BasicTextField(
-                            value = draft,
-                            onValueChange = {
-                                if (it.length <= 500) {
-                                    draft = it
-                                    if (it.isNotEmpty()) vm.notifyTyping() else vm.stopTyping()
-                                }
-                            },
-                            singleLine = false,
-                            maxLines = 3,
-                            textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                            keyboardActions = KeyboardActions(onSend = {
-                                val text = draft.trim()
-                                val now = SystemClock.elapsedRealtime()
-                                if (text.isNotEmpty() && now - lastLocalSendAt > 450) {
-                                    lastLocalSendAt = now
-                                    vm.sendChat(text.take(500))
-                                    draft = ""
-                                    vm.stopTyping()
-                                }
-                            }),
-                            modifier = Modifier
-                                .weight(1f)
-                                .onFocusChanged { composerFocused = it.isFocused }
-                        ) { inner ->
-                            if (draft.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.watch_chat_hint),
-                                    color = Color.White.copy(alpha = 0.65f),
-                                    fontSize = 14.sp
-                                )
-                            }
-                            inner()
-                        }
-                        IconButton(
-                            onClick = {
-                                val text = draft.trim()
-                                val now = SystemClock.elapsedRealtime()
-                                if (text.isNotEmpty() && now - lastLocalSendAt > 450) {
-                                    lastLocalSendAt = now
-                                    vm.sendChat(text.take(500))
-                                    draft = ""
-                                    vm.stopTyping()
-                                }
-                            },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Send,
-                                contentDescription = stringResource(R.string.watch_send),
-                                tint = if (draft.isNotBlank()) Color(0xFF93C5FD) else Color.White.copy(alpha = 0.35f),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                }
                 if (ui.hasSource && activeShare == null) {
                     BottomControls(
                         ui = ui,
@@ -788,11 +809,71 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
             }
         }
 
+        // 5b. Message + emoji rail: vertical above-right in landscape, horizontal in portrait.
+        if (!inPip && ui.hasSource && activeShare == null && !splitPortraitChat && !composerOpen) {
+            if (isLandscape) {
+                EmojiChatRail(
+                    vertical = true,
+                    unread = ui.unreadCount,
+                    onOpenChat = openComposer,
+                    onEmoji = { key -> vm.sendReaction(key) },
+                    modifier = Modifier.align(AbsoluteAlignment.CenterRight).padding(end = 8.dp)
+                )
+            } else {
+                EmojiChatRail(
+                    vertical = false,
+                    unread = ui.unreadCount,
+                    onOpenChat = openComposer,
+                    onEmoji = { key -> vm.sendReaction(key) },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = portraitRailBottom)
+                )
+            }
+        }
+
         // 6. Gesture HUD
         if (!inPip) hud?.let {
             GestureHudView(it, Modifier.align(Alignment.Center))
         }
 
+            }
+
+            // Portrait: when composing, the video shrinks up and the lower half becomes the chat panel.
+            if (splitPortraitChat) {
+                ChatSplitPanel(
+                    ui = ui,
+                    draft = draft,
+                    onDraftChange = updateDraft,
+                    onSend = sendDraft,
+                    onClose = closeComposer,
+                    focusRequester = composerFocus,
+                    onFocusChanged = { composerFocused = it },
+                    modifier = Modifier.fillMaxWidth().weight(0.56f)
+                )
+            }
+        }
+
+        // Landscape: compact inline composer on the right side, lifted above the system keyboard.
+        if (!inPip && isLandscape && composerOpen && !splitPortraitChat) {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = Color.Black.copy(alpha = 0.72f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
+                modifier = Modifier
+                    .align(AbsoluteAlignment.BottomRight)
+                    .imePadding()
+                    .padding(end = 10.dp, bottom = 14.dp)
+                    .widthIn(min = 240.dp, max = 340.dp)
+            ) {
+                ChatInputRow(
+                    draft = draft,
+                    onDraftChange = updateDraft,
+                    onSend = sendDraft,
+                    onFocusChanged = { composerFocused = it },
+                    focusRequester = composerFocus,
+                    onClose = closeComposer,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
         }
 
         // 6b. Prominent typing banner at the top (visible even when controls/chat are closed)
@@ -926,6 +1007,307 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
             onAllow = vm::approveGuest,
             onReject = vm::rejectGuest,
             onClose = { pendingDismissed = true }
+        )
+    }
+}
+
+@Composable
+private fun EmojiChatRail(
+    vertical: Boolean,
+    unread: Int,
+    onOpenChat: () -> Unit,
+    onEmoji: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val emojiButtons: @Composable () -> Unit = {
+        WMT_REACTIONS.forEach { (key, emoji) ->
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) { onEmoji(key) }
+                    .testTag("reaction_$key"),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = emoji,
+                    fontSize = 20.sp,
+                    color = Color.White,
+                    modifier = Modifier.alpha(0.30f)
+                )
+            }
+        }
+    }
+    val chatButton: @Composable () -> Unit = {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.34f))
+                .clickable(role = Role.Button, onClick = onOpenChat)
+                .testTag(TestTags.OPEN_CHAT),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.ChatBubbleOutline,
+                contentDescription = stringResource(R.string.watch_chat_title),
+                tint = Color.White.copy(alpha = 0.88f),
+                modifier = Modifier.size(24.dp)
+            )
+            if (unread > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(17.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFEF4444)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (unread > 9) "9+" else unread.toString(),
+                        color = Color.White,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+    if (vertical) {
+        Column(
+            modifier = modifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            emojiButtons()
+            chatButton()
+        }
+    } else {
+        Row(
+            modifier = modifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            emojiButtons()
+            chatButton()
+        }
+    }
+}
+
+@Composable
+private fun ChatInputRow(
+    draft: String,
+    onDraftChange: (String) -> Unit,
+    onSend: () -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
+    focusRequester: FocusRequester?,
+    onClose: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        BasicTextField(
+            value = draft,
+            onValueChange = onDraftChange,
+            singleLine = false,
+            maxLines = 3,
+            textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
+            cursorBrush = SolidColor(Color(0xFF93C5FD)),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { onSend() }),
+            modifier = Modifier
+                .weight(1f)
+                .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                .onFocusChanged { onFocusChanged(it.isFocused) }
+        ) { inner ->
+            if (draft.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.watch_chat_hint),
+                    color = Color.White.copy(alpha = 0.6f),
+                    fontSize = 15.sp
+                )
+            }
+            inner()
+        }
+        IconButton(onClick = onSend, modifier = Modifier.size(40.dp)) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.Send,
+                contentDescription = stringResource(R.string.watch_send),
+                tint = if (draft.isNotBlank()) Color(0xFF93C5FD) else Color.White.copy(alpha = 0.35f),
+                modifier = Modifier.size(21.dp)
+            )
+        }
+        if (onClose != null) {
+            IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.drawer_close),
+                    tint = Color.White.copy(alpha = 0.75f),
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatSplitPanel(
+    ui: WatchUiState,
+    draft: String,
+    onDraftChange: (String) -> Unit,
+    onSend: () -> Unit,
+    onClose: () -> Unit,
+    focusRequester: FocusRequester,
+    onFocusChanged: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(ui.messages.size) {
+        if (ui.messages.isNotEmpty()) runCatching { listState.animateScrollToItem(ui.messages.size - 1) }
+    }
+    Surface(
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        tonalElevation = 4.dp
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.watch_chat_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.drawer_close),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            if (ui.messages.isEmpty()) {
+                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = stringResource(R.string.watch_chat_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(items = ui.messages, key = { it.id }) { msg ->
+                        HallMessageRow(msg) { }
+                    }
+                }
+            }
+            Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)) {
+                ChatInputRow(
+                    draft = draft,
+                    onDraftChange = onDraftChange,
+                    onSend = onSend,
+                    onFocusChanged = onFocusChanged,
+                    focusRequester = focusRequester,
+                    onClose = null,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LaneMessageLine(line: LaneLine, onExpired: (Long) -> Unit) {
+    var visible by remember(line.id) { mutableStateOf(false) }
+    LaunchedEffect(line.id) {
+        visible = true
+        delay(3600)
+        visible = false
+        delay(1400)
+        onExpired(line.id)
+    }
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(180)) + slideInVertically(animationSpec = tween(200), initialOffsetY = { it / 2 }),
+        exit = fadeOut(tween(1300)) +
+            slideOutVertically(animationSpec = tween(1400), targetOffsetY = { -it * 3 }) +
+            scaleOut(tween(1400), targetScale = 1.08f)
+    ) {
+        val color = laneSenderColor(line.sender)
+        Text(
+            text = buildAnnotatedString {
+                withStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold)) { append(line.sender.take(12)) }
+                append("  ")
+                append(line.text)
+            },
+            color = Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            style = TextStyle(
+                shadow = Shadow(color = Color.Black, blurRadius = 6f, offset = Offset(0f, 1f)),
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp
+            )
+        )
+    }
+}
+
+@Composable
+private fun ReactionLane(
+    reactions: List<ReactionFloat>,
+    onExpired: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        reactions.takeLast(6).forEach { r ->
+            ReactionFloatItem(r, onExpired)
+        }
+    }
+}
+
+@Composable
+private fun ReactionFloatItem(r: ReactionFloat, onExpired: (Long) -> Unit) {
+    var visible by remember(r.id) { mutableStateOf(false) }
+    LaunchedEffect(r.id) {
+        visible = true
+        delay(2200)
+        visible = false
+        delay(800)
+        onExpired(r.id)
+    }
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(160)) +
+            slideInVertically(animationSpec = tween(220), initialOffsetY = { it }) +
+            scaleIn(tween(220), initialScale = 0.6f),
+        exit = fadeOut(tween(750)) +
+            slideOutVertically(animationSpec = tween(800), targetOffsetY = { -it * 2 }) +
+            scaleOut(tween(800), targetScale = 1.25f)
+    ) {
+        Text(
+            text = r.emoji,
+            fontSize = 34.sp,
+            color = Color.White,
+            style = TextStyle(
+                shadow = Shadow(color = Color.Black, blurRadius = 8f, offset = Offset(0f, 2f))
+            )
         )
     }
 }
@@ -1169,7 +1551,6 @@ private fun TopOverlay(
     moreExpanded: Boolean,
     onMoreExpandedChange: (Boolean) -> Unit,
     onBack: () -> Unit,
-    onOpenChat: () -> Unit,
     onOpenVoice: () -> Unit,
     onCopyCode: () -> Unit,
     onCopyText: (String) -> Unit,
@@ -1257,29 +1638,6 @@ private fun TopOverlay(
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold
                 )
-            }
-            Box {
-                IconButton(onClick = onOpenChat, modifier = Modifier.size(40.dp).testTag(TestTags.OPEN_CHAT)) {
-                    Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = stringResource(R.string.watch_chat_title), tint = Color.White, modifier = Modifier.size(21.dp))
-                }
-                if (ui.unreadCount > 0) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 6.dp, end = 6.dp)
-                            .size(18.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFEF4444)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (ui.unreadCount > 9) "9+" else ui.unreadCount.toString(),
-                            color = Color.White,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
             }
             val myMicOn = ui.participants.firstOrNull { it.isMe }?.micOn == true
             IconButton(onClick = onToggleMic, modifier = Modifier.size(40.dp).testTag(TestTags.MIC_QUICK)) {

@@ -291,7 +291,7 @@ fun ChatHall(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HallMessageRow(msg: ChatMessage, onCopy: (String) -> Unit) {
+internal fun HallMessageRow(msg: ChatMessage, onCopy: (String) -> Unit) {
     val bubbleColor = if (msg.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
     val textColor = if (msg.mine) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     val time = remember(msg.timeMs) {

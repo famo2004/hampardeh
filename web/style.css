@@ -203,3 +203,17 @@ a.btn { text-decoration: none; }
 
 .room-share-row { display: flex; gap: 6px; padding: 2px 10px 0; flex-wrap: wrap; pointer-events: auto; }
 .room-share-row .glass-chip { height: 30px; font-size: 12px; padding: 0 8px; }
+
+
+/* Live reactions (shared with Android): float on the right side of the film. */
+.reaction-layer { position: absolute; right: 58px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; z-index: 6; }
+.floating-reaction { font-size: 34px; line-height: 1; filter: drop-shadow(0 2px 5px rgba(0,0,0,.65)); animation: reactionFloat 2.8s ease forwards; }
+@keyframes reactionFloat {
+  0% { opacity: 0; transform: translateY(12px) scale(.6); }
+  12% { opacity: 1; transform: translateY(0) scale(1); }
+  78% { opacity: 1; transform: translateY(-8px) scale(1.05); }
+  100% { opacity: 0; transform: translateY(-42px) scale(1.2); }
+}
+.reaction-bar { display: flex; gap: 2px; padding: 2px 10px; justify-content: flex-end; }
+.reaction-btn { background: none; border: none; font-size: 18px; line-height: 1; opacity: .42; cursor: pointer; padding: 3px 5px; border-radius: 8px; }
+.reaction-btn:hover, .reaction-btn:focus { opacity: 1; }

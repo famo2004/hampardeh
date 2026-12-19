@@ -84,6 +84,25 @@ data class ChatMessage(
     val senderName: String
 )
 
+data class ReactionUi(
+    val id: Long,
+    val mine: Boolean,
+    val emojiKey: String,
+    val senderName: String,
+    val timeMs: Long
+)
+
+/** Supported live reaction keys shared with other clients (wire value -> emoji). */
+val WMT_REACTIONS: List<Pair<String, String>> = listOf(
+    "laugh" to "😂",
+    "wow" to "😮",
+    "fire" to "🔥",
+    "bomb" to "💣",
+    "cry" to "😢"
+)
+
+private val WMT_REACTION_KEYS: Set<String> = WMT_REACTIONS.map { it.first }.toSet()
+
 data class ParticipantUi(
     val id: String,
     val name: String,
@@ -117,6 +136,7 @@ data class WatchUiState(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val messages: List<ChatMessage> = emptyList(),
+    val reactions: List<ReactionUi> = emptyList(),
     val playbackError: Boolean = false,
     val hostIps: List<String> = emptyList(),
     val participants: List<ParticipantUi> = emptyList(),
@@ -237,6 +257,8 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     private var lastLocalActionAt = 0L
     private var lastRemoteSeekAt = 0L
     private var nextMessageId = 1L
+    private var nextReactionId = 1L
+    private var composerPausedPlayback = false
 
     // Voice / screen share
     private var voice: VoiceChat? = null
@@ -609,6 +631,10 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                     addChatMessage(cut, mine = false, senderName = p.name)
                     ChatNotifier.notifyChatMessage(app, p.name, cut)
                 }
+            }
+            "reaction" -> {
+                val key = json.optString("emoji").trim()
+                if (key in WMT_REACTION_KEYS) addReaction(key, mine = false, senderName = p.name)
             }
             "sync" -> applyRemoteSync(json.optLong("pos", 0L), json.optBoolean("playing", false), json.optBoolean("seek", false))
             "tick" -> if (!isMasterNow()) applyTick(json.optLong("pos", 0L), json.optBoolean("playing", false))
@@ -1281,6 +1307,50 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         send(JSONObject().put("t", "chat").put("text", cut))
         addChatMessage(cut, mine = true, senderName = myName)
         sendPresence()
+    }
+
+    private fun addReaction(key: String, mine: Boolean, senderName: String) {
+        val id = nextReactionId++
+        val item = ReactionUi(id, mine, key, senderName, System.currentTimeMillis())
+        _ui.update { it.copy(reactions = (it.reactions + item).takeLast(24)) }
+        scope.launch {
+            delay(4200)
+            if (!closed) _ui.update { state -> state.copy(reactions = state.reactions.filterNot { it.id == id }) }
+        }
+    }
+
+    fun sendReaction(key: String) {
+        if (key !in WMT_REACTION_KEYS) return
+        send(JSONObject().put("t", "reaction").put("emoji", key))
+        addReaction(key, mine = true, senderName = myName)
+    }
+
+    /** Pause film the moment the inline message composer opens; remember whether to resume on send. */
+    fun beginChatComposer() {
+        if (!hasLoaded) return
+        if (player.playWhenReady && player.playbackState != Player.STATE_ENDED) {
+            composerPausedPlayback = true
+            val pos = player.currentPosition.coerceAtLeast(0L)
+            player.pause()
+            lastLocalActionAt = SystemClock.elapsedRealtime()
+            broadcastSync(pos, false)
+            updateSnapshot()
+        } else {
+            composerPausedPlayback = false
+        }
+    }
+
+    /** Close the inline composer and resume playback if opening it paused the film. */
+    fun endChatComposer() {
+        val wasPaused = composerPausedPlayback
+        composerPausedPlayback = false
+        if (!wasPaused || !hasLoaded || closed) return
+        if (player.playbackState == Player.STATE_ENDED) return
+        val pos = player.currentPosition.coerceAtLeast(0L)
+        player.play()
+        lastLocalActionAt = SystemClock.elapsedRealtime()
+        broadcastSync(pos, true)
+        updateSnapshot()
     }
 
     fun notifyTyping() {
