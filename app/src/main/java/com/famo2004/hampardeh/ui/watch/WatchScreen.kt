@@ -245,7 +245,7 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
     val mode = vm.config.mode
     val onlineMode = mode == WatchMode.ONLINE_HOST || mode == WatchMode.ONLINE_GUEST
 
-    var controlsVisible by remember { mutableStateOf(false) }
+    var controlsVisible by remember { mutableStateOf(!ui.hasSource) }
     var composerFocused by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var lastLocalSendAt by remember { mutableStateOf(0L) }
@@ -409,7 +409,7 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
         }
     }
     LaunchedEffect(ui.isPlaying, controlsVisible, composerFocused, draft, ui.screenShare != null) {
-        if (controlsVisible && !composerFocused && draft.isBlank() && ui.screenShare == null) {
+        if (ui.hasSource && controlsVisible && !composerFocused && draft.isBlank() && ui.screenShare == null) {
             delay(4000)
             controlsVisible = false
         }
@@ -670,7 +670,7 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
 
         // 4. Top overlay (revealed by tap, auto-hides after 4s)
         AnimatedVisibility(
-            visible = !inPip && (controlsVisible || activeShare != null),
+            visible = !inPip && (controlsVisible || activeShare != null || !ui.hasSource),
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.TopCenter)
@@ -699,7 +699,7 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
 
         // 5. Bottom playback controls + thin translucent composer
         AnimatedVisibility(
-            visible = !inPip && (controlsVisible || composerFocused || draft.isNotEmpty()),
+            visible = !inPip && (controlsVisible || composerFocused || draft.isNotEmpty() || !ui.hasSource),
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter)
