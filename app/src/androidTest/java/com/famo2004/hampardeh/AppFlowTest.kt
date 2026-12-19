@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -86,6 +88,9 @@ class AppFlowTest {
         waitForTag(TestTags.WATCH_SCREEN)
         advance(1500)
         shot("04_watch_room")
+        // Tap the video once to reveal the overlay controls (FULL/IDLE keeps only video + lane).
+        rule.onNodeWithTag(TestTags.WATCH_SCREEN, useUnmergedTree = true).performTouchInput { click() }
+        advance(500)
 
         // Back/minimize opens the full-screen Chat Hall and leaves the mini player floating.
         click(TestTags.WATCH_BACK)
