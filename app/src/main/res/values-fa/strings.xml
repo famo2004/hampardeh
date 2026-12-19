@@ -316,4 +316,23 @@
     <string name="rename_hint">نام جدید</string>
     <string name="play_local">پخش</string>
     <string name="back">برگشت</string>
+    <string name="alarm_title">آلارم</string>
+    <string name="alarm_add">افزودن آلارم</string>
+    <string name="alarm_daily">هر روز</string>
+    <string name="alarm_once">یک بار</string>
+    <string name="theme_title">تم</string>
+    <string name="transfer_title">فرستادن به اتاق</string>
+    <string name="transfer_create">ساختن روم</string>
+    <string name="transfer_have_room">روم دارم</string>
+    <string name="transfer_join">ورود به روم</string>
+    <string name="speed">سرعت</string>
+    <string name="search">جستجو</string>
+    <string name="sort_name">نام</string>
+    <string name="sort_date">جدیدترین</string>
+    <string name="sort_most">بیشتر شنیده</string>
+    <string name="sort_folder">پوشه</string>
+    <string name="playlist">پلی‌لیست من</string>
+    <string name="all">همه</string>
+    <string name="add_playlist">افزودن به پلی‌لیست</string>
+    <string name="video_sort_default">مرتب‌سازی</string>
 </resources>

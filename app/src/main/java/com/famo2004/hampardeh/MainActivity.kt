@@ -15,6 +15,7 @@ class MainActivity : ComponentActivity() {
     var onPipChanged: ((Boolean) -> Unit)? = null
     var onPipTogglePlay: (() -> Unit)? = null
     var onPipSkip: ((Long) -> Unit)? = null
+    var alarmRoomCode: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -23,6 +24,7 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
+        readAlarmIntent(intent)
         handlePipIntent(intent)
         setContent { AppRoot() }
     }
@@ -30,7 +32,15 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        readAlarmIntent(intent)
         handlePipIntent(intent)
+    }
+
+    private fun readAlarmIntent(intent: Intent?) {
+        if (intent?.action == ACTION_OPEN_ALARM_ROOM) {
+            alarmRoomCode = intent.getStringExtra(EXTRA_ROOM_CODE)
+            intent.action = null
+        }
     }
 
     private fun handlePipIntent(intent: Intent?) {
@@ -58,5 +68,7 @@ class MainActivity : ComponentActivity() {
         const val ACTION_PIP_TOGGLE = "com.famo2004.hampardeh.PIP_TOGGLE"
         const val ACTION_PIP_BACK = "com.famo2004.hampardeh.PIP_BACK"
         const val ACTION_PIP_FORWARD = "com.famo2004.hampardeh.PIP_FORWARD"
+        const val ACTION_OPEN_ALARM_ROOM = "com.famo2004.hampardeh.OPEN_ALARM_ROOM"
+        const val EXTRA_ROOM_CODE = "room_code"
     }
 }

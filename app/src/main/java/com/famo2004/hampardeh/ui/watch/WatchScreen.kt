@@ -1778,7 +1778,7 @@ private fun EmptyRoomLayer(
     val mode = vm.config.mode
     Box(
         modifier = modifier
-            .background(Brush.verticalGradient(listOf(Color(0xFF0B0B0D), Color(0xFF1B1711), Color(0xFF2B2114))))
+            .background(Brush.verticalGradient(listOf(Color(0xFF070C1E), Color(0xFF101A45), Color(0xFF24105A))))
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 84.dp),

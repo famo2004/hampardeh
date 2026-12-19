@@ -48,14 +48,14 @@ fun GradientButton(
         modifier = modifier
             .heightIn(min = height)
             .shadow(
-                elevation = if (enabled) 8.dp else 0.dp,
+                elevation = if (enabled) 12.dp else 0.dp,
                 shape = shape,
-                ambientColor = Color(0xFF8E6B24),
-                spotColor = Color(0xFF8E6B24)
+                ambientColor = Color(0xFF4F46E5),
+                spotColor = Color(0xFF7C3AED)
             )
             .clip(shape)
             .background(
-                if (enabled) brush else Brush.linearGradient(listOf(Color(0xFF6B655A), Color(0xFF6B655A)))
+                if (enabled) brush else Brush.linearGradient(listOf(Color(0xFF9AA3C7), Color(0xFF9AA3C7)))
             )
             .border(
                 BorderStroke(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.08f)))),

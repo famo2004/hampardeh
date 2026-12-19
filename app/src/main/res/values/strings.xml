@@ -316,4 +316,23 @@
     <string name="rename_hint">New name</string>
     <string name="play_local">Play</string>
     <string name="back">Back</string>
+    <string name="alarm_title">Alarm</string>
+    <string name="alarm_add">Add alarm</string>
+    <string name="alarm_daily">Every day</string>
+    <string name="alarm_once">Once</string>
+    <string name="theme_title">Theme</string>
+    <string name="transfer_title">Send to room</string>
+    <string name="transfer_create">Create room</string>
+    <string name="transfer_have_room">I have a room</string>
+    <string name="transfer_join">Enter room</string>
+    <string name="speed">Speed</string>
+    <string name="search">Search</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_date">Newest</string>
+    <string name="sort_most">Most played</string>
+    <string name="sort_folder">Folder</string>
+    <string name="playlist">My playlist</string>
+    <string name="all">All</string>
+    <string name="add_playlist">Add to playlist</string>
+    <string name="video_sort_default">Sort</string>
 </resources>

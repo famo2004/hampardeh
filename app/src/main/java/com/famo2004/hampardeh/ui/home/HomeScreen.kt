@@ -31,6 +31,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
@@ -105,7 +107,9 @@ fun HomeScreen(
     onSetLang: (String) -> Unit,
     onToggleLang: () -> Unit,
     onOpenWatch: (WatchConfig) -> Unit,
-    onOpenSupport: () -> Unit
+    onOpenSupport: () -> Unit,
+    themeId: Int = 0,
+    onSetTheme: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
     val prefs = remember(context) {
@@ -121,6 +125,9 @@ fun HomeScreen(
     var showJoinLan by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showLangDialog by remember { mutableStateOf(false) }
+    var showFriends by remember { mutableStateOf(false) }
+    var showAlarm by remember { mutableStateOf(false) }
+    var showTheme by remember { mutableStateOf(false) }
     var recent by remember { mutableStateOf(RoomHistory.load(context)) }
     val currentVersion = remember(context) { UpdateChecker.currentVersion(context) }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
@@ -202,7 +209,7 @@ fun HomeScreen(
                             text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = Color.White
                         )
                         Text(
                             text = stringResource(R.string.home_watch_together),
@@ -211,6 +218,12 @@ fun HomeScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                    }
+                    IconButton(onClick = { showFriends = true }) {
+                        Icon(Icons.Rounded.Person, contentDescription = stringResource(R.string.home_feature_people), tint = MaterialTheme.colorScheme.primary)
+                    }
+                    IconButton(onClick = { showAlarm = true }) {
+                        Icon(Icons.Rounded.Alarm, contentDescription = stringResource(R.string.alarm_title), tint = MaterialTheme.colorScheme.primary)
                     }
                     Box {
                         IconButton(onClick = { showSettings = true }, modifier = Modifier.testTag(TestTags.HOME_SETTINGS)) {
@@ -429,6 +442,7 @@ fun HomeScreen(
             updateMessage = updateMessage,
             onCheckUpdate = checkUpdates,
             onOpenLanguage = { showSettings = false; showLangDialog = true },
+            onOpenTheme = { showSettings = false; showTheme = true },
             onOpenSupport = { showSettings = false; onOpenSupport() },
             onDownloadApk = { updateInfo?.let { UpdateChecker.downloadApk(context, it) } },
             onOpenWin = { updateInfo?.windowsUrl?.let { UpdateChecker.openUrl(context, it) } },
@@ -502,6 +516,7 @@ private fun SettingsDialog(
     updateMessage: String?,
     onCheckUpdate: () -> Unit,
     onOpenLanguage: () -> Unit,
+    onOpenTheme: () -> Unit,
     onOpenSupport: () -> Unit,
     onDownloadApk: () -> Unit,
     onOpenWin: () -> Unit,
@@ -518,6 +533,11 @@ private fun SettingsDialog(
                     Icon(Icons.Rounded.Language, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.language_title) + " · " + AppLanguages.byCode(lang).nativeName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                OutlinedButton(onClick = onOpenTheme, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.Palette, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.theme_title), maxLines = 1)
                 }
                 OutlinedButton(
                     onClick = onCheckUpdate,
@@ -867,5 +887,36 @@ private fun JoinLanDialog(onDismiss: () -> Unit, onJoin: (WatchConfig) -> Unit) 
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.dlg_cancel)) }
         }
+    )
+    if (showFriends) FriendsDialog(onDismiss = { showFriends = false })
+    if (showAlarm) AlarmDialog(onDismiss = { showAlarm = false })
+    if (showTheme) ThemeDialog(current = themeId, onPick = { onSetTheme(it) }, onDismiss = { showTheme = false })
+
+}
+
+@Composable
+private fun ThemeDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.large,
+        title = { Text(stringResource(R.string.theme_title), color = Color.White) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                com.famo2004.hampardeh.ui.theme.WmtThemes.forEach { t ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .background(if (t.id == current) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                            .clickable { onPick(t.id) }.padding(horizontal = 10.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(18.dp).clip(RoundedCornerShape(5.dp)).background(t.colors.primary))
+                        Spacer(Modifier.width(8.dp))
+                        Text(t.name, color = Color.White, modifier = Modifier.weight(1f))
+                        if (t.id == current) Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_ok), color = Color.White) } }
     )
 }

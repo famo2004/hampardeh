@@ -322,3 +322,17 @@ body { background: #0b0b0d; color: #f7f3ea; }
 .logo h1, .hero h2, .card-head h3, .panel-head h3 { color: #f7f3ea; }
 .logo p, .card-head p, .muted, .note, .field-label { color: #cfc7b8; }
 .play-btn { color: #1a1205 !important; }
+
+/* Restore original blue/purple theme with depth; all labels white. */
+body { background:#070b18; color:#ffffff; }
+#screen-home { background: radial-gradient(circle at 15% 0%, #1e2d7a 0%, transparent 45%), radial-gradient(circle at 90% 15%, #4c1d95 0%, transparent 45%), #070b18; }
+.card, .modal-box, .panel { background-color:#101528; border-color:#2a3350; }
+.hero { background: linear-gradient(120deg,#2563eb,#4f46e5 55%,#7c3aed); box-shadow:0 18px 50px rgba(79,70,229,.35); }
+.btn.primary, .play-btn, .tab.active { background: linear-gradient(120deg,#2563eb,#4f46e5,#7c3aed)!important; color:#ffffff!important; box-shadow:0 10px 24px rgba(79,70,229,.38), inset 0 1px 0 rgba(255,255,255,.25)!important; }
+.btn.cyan { background: linear-gradient(120deg,#06b6d4,#2563eb)!important; color:#ffffff!important; }
+.btn.outline { border-color: rgba(124,58,237,.7); color:#c9b0ff; }
+.version { color:#9db2ff; }
+.logo h1, .hero h2, .card-head h3, .panel-head h3, .home-header, h1, h2, h3 { color:#ffffff; }
+.logo p, .card-head p, .muted, .small, .note, .field-label, .timeline, .panel * { color:#ffffff; }
+.msg-name, .live-feed-name { color:#c9b0ff; }
+#btn-pip { display:grid; }

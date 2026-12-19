@@ -9,62 +9,104 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-// Classic cinema palette: deep charcoal, warm gold and cream.
-val BrandBlue = Color(0xFFC9A24B)
-val BrandIndigo = Color(0xFF8E6B24)
-val BrandPurple = Color(0xFF6B4E1C)
-val BrandViolet = Color(0xFFD9B86A)
-val BrandCyan = Color(0xFF8C9A8E)
-
-val ClassicGold = Color(0xFFE4C47E)
-val ClassicGoldDim = Color(0xFF9C7A35)
-val ClassicBg = Color(0xFF0B0B0D)
-val ClassicSurface = Color(0xFF151416)
-val ClassicCream = Color(0xFFF7F3EA)
+// Original blue/purple identity restored; theme chooser only changes palette if the user picks one.
+val BrandBlue = Color(0xFF3B82F6)
+val BrandIndigo = Color(0xFF4F46E5)
+val BrandPurple = Color(0xFF7C3AED)
+val BrandViolet = Color(0xFF9333EA)
+val BrandCyan = Color(0xFF06B6D4)
 
 fun brandGradient(start: Color = BrandBlue, end: Color = BrandPurple): Brush =
     Brush.linearGradient(listOf(start, BrandIndigo, end))
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFFE4C47E),
-    onPrimary = Color(0xFF241A06),
-    primaryContainer = Color(0xFF3B2D12),
-    onPrimaryContainer = Color(0xFFF8E9C8),
-    secondary = Color(0xFFB9A27A),
-    onSecondary = Color(0xFF241D10),
-    secondaryContainer = Color(0xFF2E281E),
-    onSecondaryContainer = Color(0xFFEFE3CC),
-    tertiary = Color(0xFF9FB3A8),
-    onTertiary = Color(0xFF0E1F18),
-    tertiaryContainer = Color(0xFF22352C),
-    onTertiaryContainer = Color(0xFFD8EBE0),
-    background = Color(0xFF0B0B0D),
-    onBackground = Color(0xFFF7F3EA),
-    surface = Color(0xFF151416),
-    onSurface = Color(0xFFF7F3EA),
-    surfaceVariant = Color(0xFF232124),
-    onSurfaceVariant = Color(0xFFCFC7B8),
-    outline = Color(0xFF8E8678),
-    outlineVariant = Color(0xFF3B3630),
-    error = Color(0xFFE57373),
-    onError = Color(0xFF3A0808),
-    errorContainer = Color(0xFF5C1616),
-    onErrorContainer = Color(0xFFFFD9D9)
+data class WmtTheme(val id: Int, val name: String, val colors: androidx.compose.material3.ColorScheme)
+
+private fun scheme(
+    primary: Color, onPrimary: Color, primaryContainer: Color, onPrimaryContainer: Color,
+    secondary: Color, onSecondary: Color, secondaryContainer: Color, onSecondaryContainer: Color,
+    tertiary: Color, onTertiary: Color, background: Color, surface: Color, surfaceVariant: Color,
+    onSurfaceVariant: Color, outline: Color, outlineVariant: Color, error: Color = Color(0xFFFF8A9B)
+) = darkColorScheme(
+    primary = primary, onPrimary = onPrimary, primaryContainer = primaryContainer, onPrimaryContainer = onPrimaryContainer,
+    secondary = secondary, onSecondary = onSecondary, secondaryContainer = secondaryContainer, onSecondaryContainer = onSecondaryContainer,
+    tertiary = tertiary, onTertiary = onTertiary, tertiaryContainer = tertiary.copy(alpha = 0.25f).compositeOver(background), onTertiaryContainer = Color.White,
+    background = background, onBackground = Color.White, surface = surface, onSurface = Color.White,
+    surfaceVariant = surfaceVariant, onSurfaceVariant = onSurfaceVariant, outline = outline, outlineVariant = outlineVariant,
+    error = error, onError = Color(0xFF3A0808), errorContainer = Color(0xFF5C1616), onErrorContainer = Color(0xFFFFD9D9)
+)
+
+val WmtThemes: List<WmtTheme> = listOf(
+    WmtTheme(
+        0, "آبی-بنفش",
+        scheme(
+            Color(0xFF9DB2FF), Color(0xFF0B1B6B), Color(0xFF2B3BB8), Color(0xFFE3E8FF),
+            Color(0xFFC9B0FF), Color(0xFF35127A), Color(0xFF4E259E), Color(0xFFEFE5FF),
+            Color(0xFF67E8F9), Color(0xFF00363F), Color(0xFF070B18), Color(0xFF101528), Color(0xFF1B2238),
+            Color(0xFFE6E9F7), Color(0xFF8892B0), Color(0xFF2A3350)
+        )
+    ),
+    WmtTheme(
+        1, "نئون آبی",
+        scheme(
+            Color(0xFF38BDF8), Color(0xFF06263A), Color(0xFF0C4A6E), Color(0xFFE0F2FE),
+            Color(0xFF818CF8), Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFFE0E7FF),
+            Color(0xFF22D3EE), Color(0xFF083344), Color(0xFF050B14), Color(0xFF0B1624), Color(0xFF15263A),
+            Color(0xFFE2F1FF), Color(0xFF7DD3FC), Color(0xFF1E3A5F)
+        )
+    ),
+    WmtTheme(
+        2, "زمردی",
+        scheme(
+            Color(0xFF6EE7B7), Color(0xFF052E22), Color(0xFF065F46), Color(0xFFD1FAE5),
+            Color(0xFFA7F3D0), Color(0xFF064E3B), Color(0xFF047857), Color(0xFFD1FAE5),
+            Color(0xFFFDE68A), Color(0xFF3B2F05), Color(0xFF06120E), Color(0xFF0D1F18), Color(0xFF173329),
+            Color(0xFFE5FFF3), Color(0xFF6EE7B7), Color(0xFF1E4D3B)
+        )
+    ),
+    WmtTheme(
+        3, "یاقوتی",
+        scheme(
+            Color(0xFFFDA4AF), Color(0xFF4C0519), Color(0xFF9F1239), Color(0xFFFFE4E6),
+            Color(0xFFF0ABFC), Color(0xFF3B0764), Color(0xFF6B21A8), Color(0xFFFAE8FF),
+            Color(0xFFFCA5A5), Color(0xFF450A0A), Color(0xFF12080B), Color(0xFF1E1015), Color(0xFF321A22),
+            Color(0xFFFFE8EC), Color(0xFFFDA4AF), Color(0xFF5B2333)
+        )
+    ),
+    WmtTheme(
+        4, "نیمه‌شب",
+        scheme(
+            Color(0xFFB8C0FF), Color(0xFF151A40), Color(0xFF2A3570), Color(0xFFE6E9FF),
+            Color(0xFFFFD6A5), Color(0xFF40230A), Color(0xFF6B3B12), Color(0xFFFFE8CC),
+            Color(0xFF9AD0C2), Color(0xFF12332B), Color(0xFF090A12), Color(0xFF12131F), Color(0xFF1E2033),
+            Color(0xFFE4E6F5), Color(0xFF9CA3C4), Color(0xFF2E3252)
+        )
+    ),
+    WmtTheme(
+        5, "مشکی خالص",
+        scheme(
+            Color(0xFFE5E7EB), Color(0xFF111111), Color(0xFF2A2A2A), Color(0xFFFFFFFF),
+            Color(0xFFD1D5DB), Color(0xFF1F1F1F), Color(0xFF374151), Color(0xFFFFFFFF),
+            Color(0xFF9CA3AF), Color(0xFF1F2937), Color(0xFF000000), Color(0xFF0A0A0A), Color(0xFF1A1A1A),
+            Color(0xFFF3F4F6), Color(0xFF9CA3AF), Color(0xFF2E2E2E)
+        )
+    )
 )
 
 private val AppShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(22.dp)
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(26.dp)
 )
 
 @Composable
 fun AppTheme(
+    themeId: Int = 0,
     @Suppress("UNUSED_PARAMETER") darkTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    val colors = WmtThemes.firstOrNull { it.id == themeId }?.colors ?: WmtThemes[0].colors
     MaterialTheme(
-        colorScheme = DarkColors,
+        colorScheme = colors,
         typography = AppTypography,
         shapes = AppShapes,
         content = content

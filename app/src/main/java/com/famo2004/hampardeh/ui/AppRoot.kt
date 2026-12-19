@@ -3,6 +3,7 @@ package com.famo2004.hampardeh.ui
 import android.Manifest
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
@@ -75,8 +76,10 @@ fun AppRoot() {
         }
     }
 
-    var screen by remember { mutableStateOf<Screen>(Screen.Tabs) }
-    var tab by remember { mutableStateOf(0) }
+    var themeId by remember { mutableStateOf(prefs.getInt("theme_id", 0)) }
+    val savedScreen = prefs.getString("last_screen", "tabs") ?: "tabs"
+    var screen by remember { mutableStateOf(if (savedScreen == "support") Screen.Support else Screen.Tabs) }
+    var tab by remember { mutableStateOf(prefs.getInt("last_tab", 0).coerceIn(0, 3)) }
     var tabHistory by remember { mutableStateOf(listOf<Int>()) }
     var roomVm by remember { mutableStateOf<WatchViewModel?>(null) }
     val direction = if (AppLanguages.isRtl(lang)) LayoutDirection.Rtl else LayoutDirection.Ltr
@@ -100,6 +103,7 @@ fun AppRoot() {
         if (next != tab) {
             tabHistory = (tabHistory + tab).takeLast(20)
             tab = next
+            prefs.edit().putInt("last_tab", next).apply()
         }
     }
     val backInTabs: () -> Unit = {
@@ -112,9 +116,18 @@ fun AppRoot() {
     }
 
     val content: @Composable () -> Unit = {
-        AppTheme {
+        AppTheme(themeId = themeId) {
             Box(Modifier.fillMaxSize()) {
                 val vm = roomVm
+                val act = baseContext as? com.famo2004.hampardeh.MainActivity
+                LaunchedEffect(act?.alarmRoomCode) {
+                    val code = act?.alarmRoomCode
+                    if (vm == null && !code.isNullOrBlank()) {
+                        act.alarmRoomCode = null
+                        val name = prefs.getString("display_name", "") ?: ""
+                        openWatch(WatchConfig(mode = com.famo2004.hampardeh.ui.watch.WatchMode.ONLINE_GUEST, roomCode = code, displayName = name.ifBlank { "کاربر" }))
+                    }
+                }
                 if (vm != null) {
                     WatchScreen(vm = vm, onLeave = closeRoom)
                 } else {
@@ -134,9 +147,11 @@ fun AppRoot() {
                                 lang = next
                             },
                             onOpenWatch = openWatch,
-                            onOpenSupport = { screen = Screen.Support }
+                            onOpenSupport = { screen = Screen.Support; prefs.edit().putString("last_screen", "support").apply() },
+                            themeId = themeId,
+                            onSetTheme = { id -> prefs.edit().putInt("theme_id", id).apply(); themeId = id }
                         )
-                        Screen.Support -> SupportScreen(onBack = { screen = Screen.Tabs })
+                        Screen.Support -> SupportScreen(onBack = { screen = Screen.Tabs; prefs.edit().putString("last_screen", "tabs").apply() })
                     }
                 }
             }

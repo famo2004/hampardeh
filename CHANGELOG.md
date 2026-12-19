@@ -1,5 +1,5 @@
 # Changelog
-- Classic gold/charcoal theme, Video tab, Music tab with shared listening and lyrics, device media picker, rename library files.
+- Blue/purple theme with theme chooser, Video tab, Music tab with shared listening and lyrics, device media picker, rename library files.
 
 ## [1.0.0] - 2026-12-18
 اولین انتشار عمومی تمیز WMT (Watch Movies Together) برای اندروید، ویندوز و وب.

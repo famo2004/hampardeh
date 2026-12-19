@@ -36,13 +36,15 @@ fun MainTabs(
     onSetLang: (String) -> Unit,
     onToggleLang: () -> Unit,
     onOpenWatch: (WatchConfig) -> Unit,
-    onOpenSupport: () -> Unit
+    onOpenSupport: () -> Unit,
+    themeId: Int = 0,
+    onSetTheme: (Int) -> Unit = {}
 ) {
     BackHandler(enabled = tab != 0) { onBack() }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
-                1 -> VideoPlayerScreen()
+                1 -> VideoPlayerScreen(onOpenWatch = onOpenWatch)
                 2 -> MusicScreen(onOpenWatch = onOpenWatch)
                 3 -> AiScreen(lang = lang, onBack = onBack)
                 else -> HomeScreen(
@@ -50,7 +52,9 @@ fun MainTabs(
                     onSetLang = onSetLang,
                     onToggleLang = onToggleLang,
                     onOpenWatch = onOpenWatch,
-                    onOpenSupport = onOpenSupport
+                    onOpenSupport = onOpenSupport,
+                    themeId = themeId,
+                    onSetTheme = onSetTheme
                 )
             }
         }
