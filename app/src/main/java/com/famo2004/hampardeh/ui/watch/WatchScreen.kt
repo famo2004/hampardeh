@@ -758,10 +758,8 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
         }
 
         // 4. Top overlay (revealed by tap, auto-hides after 4s)
-        AnimatedVisibility(
+        FadeVisibility(
             visible = !inPip && (controlsVisible || activeShare != null || !ui.hasSource),
-            enter = fadeIn(),
-            exit = fadeOut(),
             modifier = Modifier.align(Alignment.TopCenter)
         ) {
             TopOverlay(
@@ -786,10 +784,8 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
         }
 
         // 5. Bottom playback controls (the message box was replaced by the emoji/chat rail)
-        AnimatedVisibility(
+        FadeVisibility(
             visible = !inPip && !splitPortraitChat && (controlsVisible || !ui.hasSource),
-            enter = fadeIn(),
-            exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
             Column(
@@ -1008,6 +1004,22 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
             onReject = vm::rejectGuest,
             onClose = { pendingDismissed = true }
         )
+    }
+}
+
+@Composable
+private fun FadeVisibility(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = modifier
+    ) {
+        content()
     }
 }
 
