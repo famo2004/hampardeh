@@ -353,4 +353,16 @@
     <string name="saved_to_folder">به پوشه منتقل شد</string>
     <string name="video_sort_label">مرتب‌سازی</string>
     <string name="library_multi_delete_confirm">حذف موارد انتخاب‌شده؟</string>
+    <string name="equalizer_title">اکولایزر</string>
+    <string name="equalizer_unsupported">اکولایزر در این دستگاه پشتیبانی نمی‌شود</string>
+    <string name="sleep_timer">تایمر خواب</string>
+    <string name="sleep_off">خاموش</string>
+    <string name="sleep_minutes">%1$d دقیقه</string>
+    <string name="lyrics_manual">نوشتن متن آهنگ</string>
+    <string name="lyrics_hint">متن آهنگ را اینجا بنویس یا بچسبان</string>
+    <string name="favorites">علاقه‌مندی‌ها</string>
+    <string name="next_track">بعدی</string>
+    <string name="prev_track">قبلی</string>
+    <string name="repeat_mode">تکرار</string>
+    <string name="shuffle">پخش تصادفی</string>
 </resources>

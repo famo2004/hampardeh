@@ -1183,7 +1183,7 @@
     if (!requireName()) return;
     let code = R.generateCode();
     while (isClosedCode(code)) code = R.generateCode();
-    enterRoom(code, true, $('music-both-local') ? $('music-both-local').checked : false, true);
+    enterRoom(code, true, false, true);
   });
   if ($('btn-music-join')) $('btn-music-join').addEventListener('click', () => {
     if (!requireName()) return;

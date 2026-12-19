@@ -343,4 +343,16 @@
     <string name="saved_to_folder">Moved to folder</string>
     <string name="video_sort_label">Sort</string>
     <string name="library_multi_delete_confirm">Delete selected items?</string>
+    <string name="equalizer_title">Equalizer</string>
+    <string name="equalizer_unsupported">Equalizer is not supported on this device</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_off">Off</string>
+    <string name="sleep_minutes">%1$d minutes</string>
+    <string name="lyrics_manual">Write lyrics</string>
+    <string name="lyrics_hint">Type or paste lyrics here</string>
+    <string name="favorites">Favorites</string>
+    <string name="next_track">Next</string>
+    <string name="prev_track">Previous</string>
+    <string name="repeat_mode">Repeat</string>
+    <string name="shuffle">Shuffle</string>
 </resources>

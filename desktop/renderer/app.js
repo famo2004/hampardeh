@@ -23,6 +23,7 @@
     peers: new Map(),
     blocked: new Set(),
     source: null,
+    pendingMusic: false,
     playUri: '',
     loaded: false,
     loadedKey: '',
@@ -1367,9 +1368,18 @@
     }
     return true;
   }
-  $('btn-create').addEventListener('click', () => { if (!requireName()) return; let code = generateCode(); while (isClosedCode(code)) code = generateCode(); enterRoom(code, true, $('both-local').checked); });
+  $('btn-create').addEventListener('click', () => { if (!requireName()) return; let code = generateCode(); while (isClosedCode(code)) code = generateCode(); state.pendingMusic = false; enterRoom(code, true, $('both-local').checked); });
+  if ($('btn-music-create')) $('btn-music-create').addEventListener('click', () => { if (!requireName()) return; let code = generateCode(); while (isClosedCode(code)) code = generateCode(); state.pendingMusic = true; enterRoom(code, true, false); });
+  if ($('btn-music-join')) $('btn-music-join').addEventListener('click', () => {
+    if (!requireName()) return;
+    state.pendingMusic = true;
+    $('join-code').value = '';
+    $('join-error').classList.add('hidden');
+    showModal('dialog-join', true);
+  });
   $('btn-join').addEventListener('click', () => {
     if (!requireName()) return;
+    state.pendingMusic = false;
     $('join-code').value = '';
     $('join-error').classList.add('hidden');
     showModal('dialog-join', true);
@@ -1384,7 +1394,8 @@
       return;
     }
     showModal('dialog-join', false);
-    enterRoom(code, false, $('both-local').checked);
+    enterRoom(code, false, state.pendingMusic ? false : $('both-local').checked);
+    state.pendingMusic = false;
   });
   $('btn-home-add').addEventListener('click', () => addFilmToLibrary());
   $('support-back').addEventListener('click', () => { switchMainTab(state.homeTab || 'watch'); refreshLibrary(); });

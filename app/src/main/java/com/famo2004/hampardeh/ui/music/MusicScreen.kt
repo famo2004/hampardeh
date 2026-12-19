@@ -40,16 +40,25 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -58,12 +67,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -144,6 +155,18 @@ fun MusicScreen(@Suppress("UNUSED_PARAMETER") onOpenWatch: (WatchConfig) -> Unit
     var transferTarget by remember { mutableStateOf<TransferTarget?>(null) }
     var speedIdx by remember { mutableStateOf(0) }
     val speeds = listOf(1f, 1.5f, 2f, 3f, 0.5f)
+    var repeatMode by remember { mutableIntStateOf(0) } // 0 off, 1 one, 2 all
+    var shuffleOn by remember { mutableStateOf(false) }
+    var queue by remember { mutableStateOf<List<Track>>(emptyList()) }
+    var endedSignal by remember { mutableIntStateOf(0) }
+    var favOnly by remember { mutableStateOf(false) }
+    var favorites by remember { mutableStateOf(runCatching { JSONObject(prefs.getString("wmt_favorites", "{}") ?: "{}") }.getOrDefault(JSONObject())) }
+    val lastPositions = remember { runCatching { JSONObject(prefs.getString("wmt_music_last", "{}") ?: "{}") }.getOrDefault(JSONObject()) }
+    var showLyricsDialog by remember { mutableStateOf(false) }
+    var lyricsDraft by remember { mutableStateOf("") }
+    var sleepMinutes by remember { mutableIntStateOf(0) }
+    var showSleepDialog by remember { mutableStateOf(false) }
+    var showEqualizer by remember { mutableStateOf(false) }
 
     var folders by remember { mutableStateOf(MediaFolders.folders(context, MediaKind.MUSIC.key)) }
     var currentFolder by remember { mutableStateOf<String?>(null) }
@@ -175,15 +198,53 @@ fun MusicScreen(@Suppress("UNUSED_PARAMETER") onOpenWatch: (WatchConfig) -> Unit
     var playing by remember { mutableStateOf(false) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
+    val equalizer = remember(player) { runCatching { android.media.audiofx.Equalizer(0, player.audioSessionId) }.getOrNull() }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
-            override fun onPlaybackStateChanged(state: Int) { val d = player.duration; duration = if (d == C.TIME_UNSET || d < 0) 0L else d }
+            override fun onPlaybackStateChanged(state: Int) {
+                val d = player.duration
+                duration = if (d == C.TIME_UNSET || d < 0) 0L else d
+                if (state == Player.STATE_ENDED) endedSignal++
+            }
         }
         player.addListener(listener)
-        onDispose { player.removeListener(listener); player.release() }
+        onDispose {
+            val c = current
+            if (c != null && duration > 0L) {
+                lastPositions.put(c.key, player.currentPosition.coerceAtLeast(0L))
+                prefs.edit().putString("wmt_music_last", lastPositions.toString()).apply()
+            }
+            player.removeListener(listener)
+            player.release()
+        }
     }
-    LaunchedEffect(player) { while (true) { position = player.currentPosition.coerceAtLeast(0L); delay(400) } }
+    DisposableEffect(equalizer) {
+        onDispose { runCatching { equalizer?.release() } }
+    }
+    LaunchedEffect(player) {
+        var lastSave = 0L
+        while (true) {
+            position = player.currentPosition.coerceAtLeast(0L)
+            val d = player.duration
+            if (d != C.TIME_UNSET && d > 0) duration = d
+            val c = current
+            val now = System.currentTimeMillis()
+            if (c != null && duration > 0L && now - lastSave > 1000L) {
+                lastPositions.put(c.key, position)
+                prefs.edit().putString("wmt_music_last", lastPositions.toString()).apply()
+                lastSave = now
+            }
+            delay(400)
+        }
+    }
+    LaunchedEffect(sleepMinutes) {
+        if (sleepMinutes > 0) {
+            delay(sleepMinutes * 60_000L)
+            runCatching { player.pause() }
+            sleepMinutes = 0
+        }
+    }
 
     val libraryTracks = library.map {
         val uri = Uri.fromFile(File(it.path))
@@ -196,6 +257,7 @@ fun MusicScreen(@Suppress("UNUSED_PARAMETER") onOpenWatch: (WatchConfig) -> Unit
     val baseTracks = (libraryTracks + deviceTracks).filter { t ->
         (folderSet == null || t.key in folderSet) &&
             (!playlistOnly || playlist.has(t.key)) &&
+            (!favOnly || favorites.has(t.key)) &&
             (query.isBlank() || t.name.contains(query, true))
     }
     val tracks = when (sortMode) {
@@ -213,13 +275,68 @@ fun MusicScreen(@Suppress("UNUSED_PARAMETER") onOpenWatch: (WatchConfig) -> Unit
         else -> R.string.sort_name
     }
 
-    fun playTrack(t: Track) {
+    fun saveLastPosition() {
+        val c = current
+        if (c != null && duration > 0L) {
+            lastPositions.put(c.key, player.currentPosition.coerceAtLeast(0L))
+            prefs.edit().putString("wmt_music_last", lastPositions.toString()).apply()
+        }
+    }
+    fun playTrack(t: Track, replaceQueue: Boolean = true) {
+        saveLastPosition()
+        if (replaceQueue) queue = tracks
         current = t
         player.setMediaItem(MediaItem.fromUri(t.uri))
-        player.prepare(); player.play(); player.setPlaybackSpeed(speeds[speedIdx])
+        player.prepare()
+        val saved = lastPositions.optLong(t.key, 0L)
+        if (saved > 1500L) runCatching { player.seekTo(saved) }
+        player.play()
+        player.setPlaybackSpeed(speeds[speedIdx])
         val n = playCounts.optInt(t.key, 0) + 1
         playCounts.put(t.key, n)
         prefs.edit().putString("wmt_play_counts", playCounts.toString()).apply()
+    }
+    fun playNext(auto: Boolean = false) {
+        val q = queue.ifEmpty { tracks }
+        if (q.isEmpty()) return
+        val curKey = current?.key
+        if (shuffleOn && q.size > 1) {
+            var next = q.random()
+            var guard = 0
+            while (next.key == curKey && guard < 12) { next = q.random(); guard++ }
+            playTrack(next, replaceQueue = false)
+            return
+        }
+        val idx = q.indexOfFirst { it.key == curKey }
+        if (idx >= 0 && idx + 1 < q.size) playTrack(q[idx + 1], replaceQueue = false)
+        else if (repeatMode == 2 || !auto) playTrack(q.first(), replaceQueue = false)
+        else runCatching { player.pause() }
+    }
+    fun playPrev() {
+        val q = queue.ifEmpty { tracks }
+        if (q.isEmpty()) return
+        val idx = q.indexOfFirst { it.key == current?.key }
+        val target = when {
+            idx > 0 -> q[idx - 1]
+            repeatMode != 0 || shuffleOn -> q.last()
+            else -> q.first()
+        }
+        playTrack(target, replaceQueue = false)
+    }
+    LaunchedEffect(endedSignal) {
+        if (endedSignal > 0) {
+            if (current == null) return@LaunchedEffect
+            if (repeatMode == 1) {
+                runCatching { player.seekTo(0); player.play() }
+            } else {
+                playNext(auto = true)
+            }
+        }
+    }
+    fun toggleFavorite(key: String) {
+        if (favorites.has(key)) favorites.remove(key) else favorites.put(key, true)
+        prefs.edit().putString("wmt_favorites", favorites.toString()).apply()
+        favorites = JSONObject(favorites.toString())
     }
 
     fun toggleSelect(key: String) {
@@ -288,6 +405,9 @@ fun MusicScreen(@Suppress("UNUSED_PARAMETER") onOpenWatch: (WatchConfig) -> Unit
                 }
                 IconButton(onClick = { playlistOnly = !playlistOnly }) {
                     Icon(Icons.Rounded.MusicNote, contentDescription = stringResource(R.string.playlist), tint = if (playlistOnly) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.6f))
+                }
+                IconButton(onClick = { favOnly = !favOnly }) {
+                    Icon(if (favOnly) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, contentDescription = stringResource(R.string.favorites), tint = if (favOnly) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.6f))
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -411,6 +531,14 @@ fun MusicScreen(@Suppress("UNUSED_PARAMETER") onOpenWatch: (WatchConfig) -> Unit
                         if (playlist.has(t.key)) {
                             Icon(Icons.Rounded.MusicNote, contentDescription = stringResource(R.string.playlist), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                         }
+                        IconButton(onClick = { toggleFavorite(t.key) }, modifier = Modifier.size(30.dp)) {
+                            Icon(
+                                if (favorites.has(t.key)) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                contentDescription = stringResource(R.string.favorites),
+                                tint = if (favorites.has(t.key)) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.5f),
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
                     }
                 }
                 item { Spacer(Modifier.height(6.dp)) }
@@ -424,21 +552,76 @@ fun MusicScreen(@Suppress("UNUSED_PARAMETER") onOpenWatch: (WatchConfig) -> Unit
                 shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), tonalElevation = 6.dp
             ) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(t.name, style = MaterialTheme.typography.labelMedium, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Box(
+                            modifier = Modifier.size(34.dp).clip(CircleShape).background(gradient).clickable {
+                                lyricsDraft = lyricsText
+                                showLyricsDialog = true
+                            },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.MusicNote, contentDescription = stringResource(R.string.lyrics_manual), tint = Color.White, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            t.name,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).clickable {
+                                lyricsDraft = lyricsText
+                                showLyricsDialog = true
+                            }
+                        )
+                        IconButton(onClick = { toggleFavorite(t.key) }, modifier = Modifier.size(32.dp)) {
+                            Icon(
+                                if (favorites.has(t.key)) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                contentDescription = stringResource(R.string.favorites),
+                                tint = if (favorites.has(t.key)) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.6f),
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    }
                     Slider(
                         value = if (duration > 0) (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f,
                         onValueChange = { frac -> if (duration > 0) player.seekTo((frac * duration).toLong()) },
                         enabled = duration > 0, modifier = Modifier.fillMaxWidth().height(24.dp)
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        IconButton(onClick = { playPrev() }, modifier = Modifier.size(32.dp)) { Icon(Icons.Rounded.SkipPrevious, contentDescription = stringResource(R.string.prev_track), tint = Color.White) }
                         IconButton(onClick = { player.seekTo((player.currentPosition - 10000).coerceAtLeast(0L)) }, modifier = Modifier.size(32.dp)) { Icon(Icons.Rounded.Replay10, contentDescription = null, tint = Color.White) }
-                        Box(Modifier.size(40.dp).clip(CircleShape).background(gradient).clickable { if (player.isPlaying) player.pause() else { if (player.playbackState == Player.STATE_ENDED) player.seekTo(0); player.play() } }, contentAlignment = Alignment.Center) {
-                            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(23.dp))
+                        Box(Modifier.size(44.dp).clip(CircleShape).background(gradient).clickable { if (player.isPlaying) player.pause() else { if (player.playbackState == Player.STATE_ENDED) player.seekTo(0); player.play() } }, contentAlignment = Alignment.Center) {
+                            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(25.dp))
                         }
                         IconButton(onClick = { player.seekTo((player.currentPosition + 10000).coerceAtMost(duration.coerceAtLeast(0L))) }, modifier = Modifier.size(32.dp)) { Icon(Icons.Rounded.Forward10, contentDescription = null, tint = Color.White) }
+                        IconButton(onClick = { playNext() }, modifier = Modifier.size(32.dp)) { Icon(Icons.Rounded.SkipNext, contentDescription = stringResource(R.string.next_track), tint = Color.White) }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    ) {
                         TextButton(onClick = { speedIdx = (speedIdx + 1) % speeds.size; player.setPlaybackSpeed(speeds[speedIdx]) }) { Text(String.format("%.1fx", speeds[speedIdx]), color = Color.White, fontWeight = FontWeight.Bold) }
-                        IconButton(onClick = { lyricsPicker.launch(arrayOf("*/*")) }, modifier = Modifier.size(32.dp)) { Icon(Icons.Rounded.Subtitles, contentDescription = stringResource(R.string.lyrics_pick), tint = MaterialTheme.colorScheme.primary) }
-                        if (lyricsText.isNotBlank()) IconButton(onClick = { lyricsText = ""; lyricsTitle = "" }, modifier = Modifier.size(32.dp)) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.lyrics_clear), tint = Color.White) }
+                        IconButton(onClick = { repeatMode = (repeatMode + 1) % 3 }, modifier = Modifier.size(34.dp)) {
+                            Icon(
+                                when (repeatMode) { 1 -> Icons.Rounded.RepeatOne; 2 -> Icons.Rounded.Repeat; else -> Icons.Rounded.Repeat },
+                                contentDescription = stringResource(R.string.repeat_mode),
+                                tint = if (repeatMode == 0) Color.White.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        IconButton(onClick = { shuffleOn = !shuffleOn }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.Shuffle, contentDescription = stringResource(R.string.shuffle), tint = if (shuffleOn) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.5f))
+                        }
+                        IconButton(onClick = { lyricsPicker.launch(arrayOf("*/*")) }, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.Subtitles, contentDescription = stringResource(R.string.lyrics_pick), tint = MaterialTheme.colorScheme.primary) }
+                        IconButton(onClick = { lyricsDraft = lyricsText; showLyricsDialog = true }, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.lyrics_manual), tint = MaterialTheme.colorScheme.primary) }
+                        IconButton(onClick = { showSleepDialog = true }, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.Timer, contentDescription = stringResource(R.string.sleep_timer), tint = if (sleepMinutes > 0) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.7f)) }
+                        IconButton(onClick = { showEqualizer = true }, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.Equalizer, contentDescription = stringResource(R.string.equalizer_title), tint = MaterialTheme.colorScheme.primary) }
+                        if (lyricsText.isNotBlank()) IconButton(onClick = { lyricsText = ""; lyricsTitle = "" }, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.lyrics_clear), tint = Color.White) }
+                    }
+                    if (sleepMinutes > 0) {
+                        Text(stringResource(R.string.sleep_timer) + ": " + stringResource(R.string.sleep_minutes, sleepMinutes), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                     }
                     if (lyricsText.isNotBlank()) {
                         Text(lyricsText, style = MaterialTheme.typography.bodySmall, color = Color.White, textAlign = TextAlign.Center, lineHeight = 20.sp, modifier = Modifier.fillMaxWidth().heightIn(max = 120.dp).verticalScroll(rememberScrollState()).padding(horizontal = 6.dp))
@@ -536,6 +719,107 @@ fun MusicScreen(@Suppress("UNUSED_PARAMETER") onOpenWatch: (WatchConfig) -> Unit
                 selected = emptySet()
             }) { Text(stringResource(R.string.watch_ok), color = MaterialTheme.colorScheme.primary) }
         }, dismissButton = { TextButton(onClick = { renameTarget = null }) { Text(stringResource(R.string.watch_cancel), color = Color.White) } })
+    }
+    if (showLyricsDialog) {
+        val manualLyricsTitle = stringResource(R.string.lyrics_manual)
+        AlertDialog(
+            onDismissRequest = { showLyricsDialog = false },
+            shape = MaterialTheme.shapes.large,
+            title = { Text(stringResource(R.string.lyrics_manual), color = Color.White) },
+            text = {
+                OutlinedTextField(
+                    value = lyricsDraft,
+                    onValueChange = { lyricsDraft = it.take(60000) },
+                    placeholder = { Text(stringResource(R.string.lyrics_hint)) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = wmtFieldColors(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    lyricsText = lyricsDraft
+                    lyricsTitle = if (lyricsDraft.isNotBlank()) manualLyricsTitle else ""
+                    showLyricsDialog = false
+                }) { Text(stringResource(R.string.watch_ok), color = MaterialTheme.colorScheme.primary) }
+            },
+            dismissButton = { TextButton(onClick = { showLyricsDialog = false }) { Text(stringResource(R.string.watch_cancel), color = Color.White) } }
+        )
+    }
+    if (showSleepDialog) {
+        AlertDialog(
+            onDismissRequest = { showSleepDialog = false },
+            shape = MaterialTheme.shapes.large,
+            title = { Text(stringResource(R.string.sleep_timer), color = Color.White) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(0, 10, 20, 30, 60).forEach { m ->
+                        val selected = (m == 0 && sleepMinutes == 0) || (m > 0 && sleepMinutes == m)
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                                sleepMinutes = m
+                                showSleepDialog = false
+                            }
+                        ) {
+                            Text(
+                                text = if (m == 0) stringResource(R.string.sleep_off) else stringResource(R.string.sleep_minutes, m),
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showSleepDialog = false }) { Text(stringResource(R.string.watch_cancel), color = Color.White) } }
+        )
+    }
+    if (showEqualizer) {
+        val eq = equalizer
+        AlertDialog(
+            onDismissRequest = { showEqualizer = false },
+            shape = MaterialTheme.shapes.large,
+            title = { Text(stringResource(R.string.equalizer_title), color = Color.White) },
+            text = {
+                if (eq == null) {
+                    Text(stringResource(R.string.equalizer_unsupported), color = Color.White)
+                } else {
+                    val bandCount = remember(eq) { runCatching { eq.numberOfBands.toInt() }.getOrDefault(0) }
+                    val range = remember(eq) { runCatching { eq.bandLevelRange }.getOrDefault(shortArrayOf(-1500, 1500)) }
+                    var eqEnabled by remember(eq) { mutableStateOf(runCatching { eq.enabled }.getOrDefault(false)) }
+                    var levels by remember(eq) { mutableStateOf(IntArray(bandCount) { i -> runCatching { eq.getBandLevel(i.toShort()).toInt() }.getOrDefault(0) }) }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.equalizer_title), color = Color.White, modifier = Modifier.weight(1f))
+                            Switch(checked = eqEnabled, onCheckedChange = { on ->
+                                eqEnabled = on
+                                runCatching { eq.enabled = on }
+                            })
+                        }
+                        for (i in 0 until bandCount) {
+                            val freqHz = remember(eq, i) { runCatching { eq.getCenterFreq(i.toShort()) / 1000 }.getOrDefault(0) }
+                            Text(String.format("%d Hz", freqHz), color = Color.White, style = MaterialTheme.typography.labelSmall)
+                            Slider(
+                                value = levels.getOrElse(i) { 0 }.toFloat(),
+                                onValueChange = { v ->
+                                    val next = levels.copyOf()
+                                    next[i] = v.toInt()
+                                    levels = next
+                                    runCatching {
+                                        eq.setBandLevel(i.toShort(), v.toInt().toShort())
+                                        if (!eqEnabled) { eqEnabled = true; eq.enabled = true }
+                                    }
+                                },
+                                valueRange = range[0].toFloat()..range[1].toFloat(),
+                                modifier = Modifier.fillMaxWidth().height(28.dp)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showEqualizer = false }) { Text(stringResource(R.string.watch_ok), color = MaterialTheme.colorScheme.primary) } }
+        )
     }
 }
 

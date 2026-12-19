@@ -164,8 +164,10 @@ function startVideoServer() {
             return;
           }
         }
+        const ext = (path.extname(servePath) || '').toLowerCase();
+        const mime = ext === '.mp3' ? 'audio/mpeg' : ext === '.m4a' ? 'audio/mp4' : ext === '.wav' ? 'audio/wav' : ext === '.ogg' ? 'audio/ogg' : ext === '.flac' ? 'audio/flac' : ext === '.aac' ? 'audio/aac' : ext === '.webm' ? 'video/webm' : 'video/mp4';
         const headers = {
-          'Content-Type': 'video/mp4',
+          'Content-Type': mime,
           'Accept-Ranges': 'bytes',
           'Content-Length': end - start + 1,
           'Access-Control-Allow-Origin': '*'
@@ -244,7 +246,7 @@ ipcMain.handle('upload:file', async (_e, service) => {
   const res = await dialog.showOpenDialog(win, {
     title: 'انتخاب فیلم برای آپلود',
     properties: ['openFile'],
-    filters: [{ name: 'ویدیو', extensions: ['mp4', 'm4v', 'webm', 'mov', 'mkv'] }]
+    filters: [{ name: 'فیلم و موزیک', extensions: ['mp4', 'm4v', 'webm', 'mov', 'mkv', 'mp3', 'm4a', 'wav', 'ogg', 'flac', 'aac'] }]
   });
   if (res.canceled || !res.filePaths.length) return { canceled: true };
   const result = await uploadToHost(res.filePaths[0], service);
@@ -410,7 +412,7 @@ ipcMain.handle('library:add', async () => {
   const res = await dialog.showOpenDialog(win, {
     title: 'انتخاب فیلم',
     properties: ['openFile'],
-    filters: [{ name: 'ویدیو', extensions: ['mp4', 'm4v', 'webm', 'mov', 'mkv'] }]
+    filters: [{ name: 'فیلم و موزیک', extensions: ['mp4', 'm4v', 'webm', 'mov', 'mkv', 'mp3', 'm4a', 'wav', 'ogg', 'flac', 'aac'] }]
   });
   if (res.canceled || !res.filePaths.length) return { canceled: true, list: libList() };
   const src = res.filePaths[0];
@@ -471,7 +473,7 @@ ipcMain.handle('dialog:video', async () => {
   const res = await dialog.showOpenDialog(win, {
     title: 'انتخاب فیلم',
     properties: ['openFile'],
-    filters: [{ name: 'ویدیو', extensions: ['mp4', 'm4v', 'webm', 'mov', 'mkv'] }]
+    filters: [{ name: 'فیلم و موزیک', extensions: ['mp4', 'm4v', 'webm', 'mov', 'mkv', 'mp3', 'm4a', 'wav', 'ogg', 'flac', 'aac'] }]
   });
   if (res.canceled || !res.filePaths.length) return null;
   return res.filePaths[0];
