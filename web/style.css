@@ -316,3 +316,30 @@ body { background:#070b18; color:#ffffff; }
 
 .music-room-card { border-color:#38bdf8!important; box-shadow:0 0 22px rgba(56,189,248,.35)!important; }
 .music-room-card .btn.primary { background:linear-gradient(120deg,#0ea5e9,#2563eb,#38bdf8)!important; }
+
+/* Compact home like Android */
+.home-wrap { padding: 12px 12px 24px; gap: 10px; max-width: 560px; }
+.home-header { padding: 2px 2px 0; }
+.logo { gap: 8px; }
+.logo-img { width: 36px; height: 36px; border-radius: 11px; }
+.logo h1 { font-size: 20px; }
+.logo p { font-size: 11px; }
+.main-tabs { gap: 4px; padding: 4px; border-radius: 16px; }
+.main-tab { min-height: 40px; border-radius: 12px; font-size: 13px; padding: 4px 6px; }
+.tab-pane { gap: 10px; }
+.card { border-radius: 20px; padding: 14px; gap: 8px; }
+.card.compact { gap: 6px; }
+.card-head { gap: 8px; }
+.card-head h3 { margin: 0; font-size: 15px; }
+.badge { width: 34px; height: 34px; border-radius: 11px; font-size: 17px; }
+.field-label { font-size: 12px; }
+.input { min-height: 44px; border-radius: 12px; padding: 0 12px; font-size: 14px; color: #fff; background: rgba(11,16,36,.65); }
+.btn.big { min-height: 46px; font-size: 14px; }
+.btn { border-radius: 14px; }
+.row-btns { gap: 8px; }
+.check-row { align-items: center; gap: 8px; font-size: 12px; line-height: 1.5; padding: 7px 10px; border-radius: 12px; }
+.check-row input { margin-top: 0; width: 16px; height: 16px; }
+.music-room-card { border-color: #38bdf8 !important; box-shadow: 0 0 18px rgba(56,189,248,.28) !important; }
+.music-room-card .btn.primary { background: linear-gradient(120deg,#0ea5e9,#2563eb,#38bdf8) !important; }
+.music-room-card .btn.outline { border-color: rgba(56,189,248,.75) !important; color: #7dd3fc !important; }
+.lib-row { padding: 7px 9px; border-radius: 12px; }

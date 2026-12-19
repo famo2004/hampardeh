@@ -882,7 +882,7 @@
       const src = { kind: 'both', title: file.name, url: '' };
       applySource(src, url);
       send({ t: 'source', source: src });
-      $('home-local-name').textContent = 'فایل انتخاب‌شده: ' + file.name;
+      if ($('home-local-name')) $('home-local-name').textContent = 'فایل انتخاب‌شده: ' + file.name;
       $('local-name').textContent = 'فایل انتخاب‌شده: ' + file.name;
       toast('نسخه‌ی محلی فیلم روی این دستگاه آماده شد');
     } else {
@@ -1229,7 +1229,7 @@
     enterRoom(code, false, $('both-local').checked, state.pendingMusic);
   });
   $('join-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('join-ok').click(); });
-  $('home-local-file').addEventListener('change', (e) => useLocalFile(e.target.files && e.target.files[0]));
+  if ($('home-local-file')) $('home-local-file').addEventListener('change', (e) => useLocalFile(e.target.files && e.target.files[0]));
   $('local-file').addEventListener('change', (e) => useLocalFile(e.target.files && e.target.files[0]));
 
   $('btn-leave').addEventListener('click', leaveRoom);
