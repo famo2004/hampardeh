@@ -295,4 +295,25 @@
     <string name="orientation_lock">Lock rotation</string>
     <string name="orientation_unlock">Unlock rotation</string>
     <string name="room_code_closed">This room was closed by its host and its code is no longer valid.</string>
+    <string name="device_media_title">Media on this phone</string>
+    <string name="device_media_empty">No media found on this phone.</string>
+    <string name="device_media_permission">Permission needed to read media on this phone.</string>
+    <string name="device_media_grant">Allow access</string>
+    <string name="music_tab">Music</string>
+    <string name="video_tab">Video</string>
+    <string name="music_title">Music</string>
+    <string name="video_title">Video player</string>
+    <string name="music_room_create">Listen together</string>
+    <string name="music_room_join">Join room</string>
+    <string name="music_library_title">My music</string>
+    <string name="music_add">Add music</string>
+    <string name="video_library_title">My videos</string>
+    <string name="lyrics_pick">Choose lyrics file</string>
+    <string name="lyrics_clear">Hide lyrics</string>
+    <string name="lyrics_none">No lyrics selected</string>
+    <string name="rename">Rename</string>
+    <string name="rename_title">Rename file</string>
+    <string name="rename_hint">New name</string>
+    <string name="play_local">Play</string>
+    <string name="back">Back</string>
 </resources>

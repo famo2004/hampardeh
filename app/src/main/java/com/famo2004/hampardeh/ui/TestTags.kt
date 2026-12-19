@@ -8,6 +8,8 @@ object TestTags {
     const val HOME_AI = "home_ai"
     const val TAB_WATCH = "tab_watch"
     const val TAB_AI = "tab_ai"
+    const val TAB_VIDEO = "tab_video"
+    const val TAB_MUSIC = "tab_music"
     const val TAB_SUPPORT = "tab_support"
     const val HOME_CHECK_UPDATE = "home_check_update"
     const val AI_SCREEN = "ai_screen"

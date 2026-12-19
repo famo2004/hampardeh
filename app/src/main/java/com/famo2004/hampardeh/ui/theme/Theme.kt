@@ -9,46 +9,53 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-val BrandBlue = Color(0xFF2563EB)
-val BrandIndigo = Color(0xFF4F46E5)
-val BrandPurple = Color(0xFF7C3AED)
-val BrandViolet = Color(0xFF9333EA)
-val BrandCyan = Color(0xFF06B6D4)
+// Classic cinema palette: deep charcoal, warm gold and cream.
+val BrandBlue = Color(0xFFC9A24B)
+val BrandIndigo = Color(0xFF8E6B24)
+val BrandPurple = Color(0xFF6B4E1C)
+val BrandViolet = Color(0xFFD9B86A)
+val BrandCyan = Color(0xFF8C9A8E)
+
+val ClassicGold = Color(0xFFE4C47E)
+val ClassicGoldDim = Color(0xFF9C7A35)
+val ClassicBg = Color(0xFF0B0B0D)
+val ClassicSurface = Color(0xFF151416)
+val ClassicCream = Color(0xFFF7F3EA)
 
 fun brandGradient(start: Color = BrandBlue, end: Color = BrandPurple): Brush =
     Brush.linearGradient(listOf(start, BrandIndigo, end))
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF9DB2FF),
-    onPrimary = Color(0xFF0B1B6B),
-    primaryContainer = Color(0xFF2B3BB8),
-    onPrimaryContainer = Color(0xFFE3E8FF),
-    secondary = Color(0xFFC9B0FF),
-    onSecondary = Color(0xFF35127A),
-    secondaryContainer = Color(0xFF4E259E),
-    onSecondaryContainer = Color(0xFFEFE5FF),
-    tertiary = Color(0xFF67E8F9),
-    onTertiary = Color(0xFF00363F),
-    tertiaryContainer = Color(0xFF0E4F5C),
-    onTertiaryContainer = Color(0xFFCFFAFE),
-    background = Color(0xFF070B18),
-    onBackground = Color.White,
-    surface = Color(0xFF101528),
-    onSurface = Color.White,
-    surfaceVariant = Color(0xFF1B2238),
-    onSurfaceVariant = Color(0xFFB7BED8),
-    outline = Color(0xFF8892B0),
-    outlineVariant = Color(0xFF2A3350),
-    error = Color(0xFFFF8A9B),
-    onError = Color(0xFF5C0014),
-    errorContainer = Color(0xFF6B1024),
-    onErrorContainer = Color(0xFFFFE1E6)
+    primary = Color(0xFFE4C47E),
+    onPrimary = Color(0xFF241A06),
+    primaryContainer = Color(0xFF3B2D12),
+    onPrimaryContainer = Color(0xFFF8E9C8),
+    secondary = Color(0xFFB9A27A),
+    onSecondary = Color(0xFF241D10),
+    secondaryContainer = Color(0xFF2E281E),
+    onSecondaryContainer = Color(0xFFEFE3CC),
+    tertiary = Color(0xFF9FB3A8),
+    onTertiary = Color(0xFF0E1F18),
+    tertiaryContainer = Color(0xFF22352C),
+    onTertiaryContainer = Color(0xFFD8EBE0),
+    background = Color(0xFF0B0B0D),
+    onBackground = Color(0xFFF7F3EA),
+    surface = Color(0xFF151416),
+    onSurface = Color(0xFFF7F3EA),
+    surfaceVariant = Color(0xFF232124),
+    onSurfaceVariant = Color(0xFFCFC7B8),
+    outline = Color(0xFF8E8678),
+    outlineVariant = Color(0xFF3B3630),
+    error = Color(0xFFE57373),
+    onError = Color(0xFF3A0808),
+    errorContainer = Color(0xFF5C1616),
+    onErrorContainer = Color(0xFFFFD9D9)
 )
 
 private val AppShapes = Shapes(
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(26.dp)
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(22.dp)
 )
 
 @Composable
@@ -56,8 +63,6 @@ fun AppTheme(
     @Suppress("UNUSED_PARAMETER") darkTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    // The whole app is a cinema-style dark UI; always use the dark palette so every
-    // label stays white and readable regardless of the phone's light/dark setting.
     MaterialTheme(
         colorScheme = DarkColors,
         typography = AppTypography,

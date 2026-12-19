@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -94,10 +95,13 @@ import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -269,7 +273,7 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit) {
             mainAct.onPipTogglePlay = { vm.togglePlay() }
             mainAct.onPipSkip = { delta -> vm.skipBy(delta) }
             mainAct.onUserLeave = {
-                runCatching {
+                if (vm.config.mediaKind == MediaKind.MUSIC) false else runCatching {
                     val params = buildPipParams(context, playingForPip.value)
                     mainAct.setPictureInPictureParams(params)
                     mainAct.enterPictureInPictureMode(params)
@@ -300,10 +304,15 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit) {
 
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val isMusic = vm.config.mediaKind == MediaKind.MUSIC
+    val pickerMime = if (isMusic) arrayOf("audio/*") else arrayOf("video/*")
     var controlsVisible by remember { mutableStateOf(!ui.hasSource) }
     var composerOpen by remember { mutableStateOf(false) }
     var composerFocused by remember { mutableStateOf(false) }
     var showPeople by remember { mutableStateOf(false) }
+    var showDevicePicker by remember { mutableStateOf(false) }
+    var renameTarget by remember { mutableStateOf<LibraryFilm?>(null) }
+    var renameDraft by remember { mutableStateOf("") }
     var orientationLocked by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var lastLocalSendAt by remember { mutableStateOf(0L) }
@@ -396,11 +405,20 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit) {
             }
         }
     }
-    val launchFilePicker: () -> Unit = { picker.launch(arrayOf("video/*")) }
+    val launchFilePicker: () -> Unit = { picker.launch(pickerMime) }
     val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val name = queryDisplayName(context, uri) ?: "subtitle.srt"
             vm.addExternalSubtitle(uri, name)
+        }
+    }
+    val lyricsPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val name = queryDisplayName(context, uri) ?: "lyrics.txt"
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull()
+            if (!text.isNullOrBlank()) vm.setLyrics(text, name) else toast(context.getString(R.string.device_media_empty))
         }
     }
 
@@ -602,6 +620,12 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit) {
         val sideBar = if (boxAspect > vidAspect) ((maxWidth - maxHeight * vidAspect) / 2f).coerceAtLeast(0.dp) else 0.dp
         // 1. Main content
         when {
+            isMusic -> MusicStage(
+                ui = ui,
+                onPickLyrics = { lyricsPicker.launch(arrayOf("*/*")) },
+                onClearLyrics = { vm.clearLyrics() },
+                modifier = Modifier.fillMaxSize()
+            )
             activeShare != null && ui.jpegShare != null -> Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
                 Image(
                     bitmap = ui.jpegShare!!.asImageBitmap(),
@@ -678,7 +702,7 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit) {
         }
 
         // 3. Gesture layer over the film
-        if (!inPip && ui.hasSource && activeShare == null) {
+        if (!inPip && ui.hasSource && activeShare == null && !isMusic) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -709,7 +733,7 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit) {
         }
 
         // 3b. Custom subtitle overlay: rounded corners, no stroke, opacity only on background.
-        if (!inPip && ui.hasSource && activeShare == null && ui.cueText.isNotBlank() && !ui.subtitlesOff) {
+        if (!inPip && !isMusic && ui.hasSource && activeShare == null && ui.cueText.isNotBlank() && !ui.subtitlesOff) {
             val baseBg = ui.subtitleBgArgb
             val baseAlpha = android.graphics.Color.alpha(baseBg)
             val finalAlpha = ((baseAlpha / 255f) * ui.subtitleOpacity * 255f).toInt().coerceIn(0, 255)
@@ -786,6 +810,8 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit) {
                 onPickSource = pickSource,
                 onJumpTime = { showTimeDialog = true },
                 onOpenSubtitles = { showSubtitleDialog = true },
+                onOpenLyrics = { lyricsPicker.launch(arrayOf("*/*")) },
+                onClearLyrics = { vm.clearLyrics() },
                 onShareScreen = startScreenShare,
                 onStopShare = stopScreenShare,
                 onRetryConnection = vm::retryConnection,
@@ -956,13 +982,22 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit) {
             onAddToLibrary = {
                 showSourceDialog = false
                 pendingPickForLibrary = true
-                picker.launch(arrayOf("video/*"))
+                picker.launch(pickerMime)
             },
             onUseLibrary = { film ->
                 showSourceDialog = false
                 vm.useLibraryFilm(film)
             },
             onDeleteLibrary = { film -> vm.deleteLibraryFilm(film) },
+            onRenameLibrary = { film ->
+                renameTarget = film
+                renameDraft = film.name
+            },
+            onPickDeviceMedia = {
+                showSourceDialog = false
+                showDevicePicker = true
+            },
+            isMusic = isMusic,
             onUpload = {
                 showSourceDialog = false
                 vm.clearUploadResult()
@@ -976,7 +1011,7 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit) {
             fileName = if (uploadUri != null) uploadName else null,
             onPickFile = {
                 pendingPickForUpload = true
-                picker.launch(arrayOf("video/*"))
+                picker.launch(pickerMime)
             },
             onStart = {
                 val u = uploadUri
@@ -1035,6 +1070,234 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit) {
             MembersSheetContent(ui = ui, vm = vm, onClose = { showPeople = false })
         }
     }
+    if (showDevicePicker) {
+        DeviceMediaDialog(
+            isMusic = isMusic,
+            onDismiss = { showDevicePicker = false },
+            onPick = { uri ->
+                showDevicePicker = false
+                vm.onLocalFilePicked(uri)
+            }
+        )
+    }
+    renameTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { renameTarget = null },
+            shape = MaterialTheme.shapes.large,
+            title = { Text(stringResource(R.string.rename_title)) },
+            text = {
+                OutlinedTextField(
+                    value = renameDraft,
+                    onValueChange = { renameDraft = it.take(120) },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.rename_hint)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val name = renameDraft.trim()
+                    if (name.isNotEmpty()) vm.renameLibraryFilm(target, name)
+                    renameTarget = null
+                }) { Text(stringResource(R.string.watch_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { renameTarget = null }) { Text(stringResource(R.string.watch_cancel)) }
+            }
+        )
+    }
+}
+
+@Composable
+private fun MusicStage(
+    ui: WatchUiState,
+    onPickLyrics: () -> Unit,
+    onClearLyrics: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .background(Brush.verticalGradient(listOf(Color(0xFF0B0B0D), Color(0xFF1B1610), Color(0xFF0B0B0D)))),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 24.dp, end = 24.dp, top = 78.dp, bottom = 132.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(92.dp)
+                    .clip(CircleShape)
+                    .background(brandGradient()),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MusicNote,
+                    contentDescription = null,
+                    tint = Color(0xFF1A1205),
+                    modifier = Modifier.size(46.dp)
+                )
+            }
+            Text(
+                text = ui.source?.title ?: stringResource(R.string.music_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onPickLyrics, modifier = Modifier.size(38.dp)) {
+                    Icon(Icons.Rounded.Subtitles, contentDescription = stringResource(R.string.lyrics_pick), tint = MaterialTheme.colorScheme.primary)
+                }
+                if (ui.lyricsText.isNotBlank()) {
+                    IconButton(onClick = onClearLyrics, modifier = Modifier.size(38.dp)) {
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.lyrics_clear), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            if (ui.lyricsText.isNotBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        if (ui.lyricsTitle.isNotBlank()) {
+                            Text(
+                                text = ui.lyricsTitle,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(Modifier.height(6.dp))
+                        }
+                        Text(
+                            text = ui.lyricsText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                            lineHeight = 28.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceMediaDialog(
+    isMusic: Boolean,
+    onDismiss: () -> Unit,
+    onPick: (Uri) -> Unit
+) {
+    val context = LocalContext.current
+    val permission = if (Build.VERSION.SDK_INT >= 33) {
+        if (isMusic) android.Manifest.permission.READ_MEDIA_AUDIO else android.Manifest.permission.READ_MEDIA_VIDEO
+    } else {
+        android.Manifest.permission.READ_EXTERNAL_STORAGE
+    }
+    var granted by remember {
+        mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+    }
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        granted = ok
+    }
+    LaunchedEffect(Unit) {
+        if (!granted) runCatching { permLauncher.launch(permission) }
+    }
+    var items by remember { mutableStateOf<List<com.famo2004.hampardeh.data.DeviceMedia>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    LaunchedEffect(granted) {
+        if (granted) {
+            loading = true
+            items = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                if (isMusic) com.famo2004.hampardeh.data.DeviceMedia.listAudio(context)
+                else com.famo2004.hampardeh.data.DeviceMedia.listVideos(context)
+            }
+            loading = false
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.large,
+        title = { Text(stringResource(R.string.device_media_title)) },
+        text = {
+            Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                if (!granted) {
+                    Text(
+                        text = stringResource(R.string.device_media_permission),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    GradientButton(
+                        text = stringResource(R.string.device_media_grant),
+                        onClick = { runCatching { permLauncher.launch(permission) } },
+                        height = 42.dp
+                    )
+                } else if (loading) {
+                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    }
+                } else if (items.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.device_media_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    items.forEach { item ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onPick(item.uri) }
+                                .padding(horizontal = 8.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = if (isMusic) Icons.Rounded.MusicNote else Icons.Rounded.Movie,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = item.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = (if (item.durationMs > 0) formatTimeMs(item.durationMs) + " · " else "") + formatSize(context, item.size),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_cancel)) }
+        }
+    )
 }
 
 @Composable
@@ -1515,7 +1778,7 @@ private fun EmptyRoomLayer(
     val mode = vm.config.mode
     Box(
         modifier = modifier
-            .background(Brush.verticalGradient(listOf(Color(0xFF070C1E), Color(0xFF101A45), Color(0xFF24105A))))
+            .background(Brush.verticalGradient(listOf(Color(0xFF0B0B0D), Color(0xFF1B1711), Color(0xFF2B2114))))
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 84.dp),
@@ -1629,6 +1892,8 @@ private fun TopOverlay(
     onPickSource: () -> Unit,
     onJumpTime: () -> Unit,
     onOpenSubtitles: () -> Unit,
+    onOpenLyrics: () -> Unit,
+    onClearLyrics: () -> Unit,
     onShareScreen: () -> Unit,
     onStopShare: () -> Unit,
     onRetryConnection: () -> Unit,
@@ -1739,6 +2004,24 @@ private fun TopOverlay(
                             onOpenSubtitles()
                         }
                     )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.lyrics_pick)) },
+                        leadingIcon = { Icon(Icons.Rounded.Subtitles, contentDescription = null) },
+                        onClick = {
+                            onMoreExpandedChange(false)
+                            onOpenLyrics()
+                        }
+                    )
+                    if (ui.lyricsText.isNotBlank()) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.lyrics_clear)) },
+                            leadingIcon = { Icon(Icons.Rounded.Close, contentDescription = null) },
+                            onClick = {
+                                onMoreExpandedChange(false)
+                                onClearLyrics()
+                            }
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(if (ui.iAmSharingScreen) R.string.share_screen_stop else R.string.share_screen)) },
                         leadingIcon = { Icon(if (ui.iAmSharingScreen) Icons.Rounded.StopScreenShare else Icons.Rounded.ScreenShare, contentDescription = null) },
@@ -2311,6 +2594,9 @@ private fun SourceDialog(
     onAddToLibrary: () -> Unit,
     onUseLibrary: (LibraryFilm) -> Unit,
     onDeleteLibrary: (LibraryFilm) -> Unit,
+    onRenameLibrary: (LibraryFilm) -> Unit,
+    onPickDeviceMedia: () -> Unit,
+    isMusic: Boolean,
     onUpload: () -> Unit
 ) {
     val context = LocalContext.current
@@ -2333,6 +2619,13 @@ private fun SourceDialog(
                     )
                 }
                 DialogActionRow(
+                    icon = if (isMusic) Icons.Rounded.MusicNote else Icons.Rounded.VideoLibrary,
+                    title = stringResource(R.string.device_media_title),
+                    subtitle = "",
+                    enabled = true,
+                    onClick = onPickDeviceMedia
+                )
+                DialogActionRow(
                     icon = Icons.Rounded.Share,
                     title = stringResource(R.string.upload_link_title),
                     subtitle = stringResource(R.string.upload_link_desc),
@@ -2353,7 +2646,7 @@ private fun SourceDialog(
                 )
                 if (ui.library.isNotEmpty()) {
                     Text(
-                        text = stringResource(R.string.library_title),
+                        text = stringResource(if (isMusic) R.string.music_library_title else R.string.library_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(top = 4.dp)
@@ -2368,7 +2661,7 @@ private fun SourceDialog(
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            IconBadge(Icons.Rounded.Movie, MaterialTheme.colorScheme.primary, size = 36.dp, corner = 10.dp)
+                            IconBadge(if (isMusic) Icons.Rounded.MusicNote else Icons.Rounded.Movie, MaterialTheme.colorScheme.primary, size = 36.dp, corner = 10.dp)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
@@ -2382,6 +2675,14 @@ private fun SourceDialog(
                                     text = formatSize(context, film.size),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            IconButton(onClick = { onRenameLibrary(film) }, modifier = Modifier.size(36.dp)) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Edit,
+                                    contentDescription = stringResource(R.string.rename),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(19.dp)
                                 )
                             }
                             IconButton(onClick = { onDeleteLibrary(film) }, modifier = Modifier.size(36.dp)) {

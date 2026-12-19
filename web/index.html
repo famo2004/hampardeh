@@ -73,7 +73,7 @@
       <div class="card">
         <div class="card-head"><span class="badge cyan">🎞️</span><div><h3>فیلم مشترک روی این دستگاه</h3><p>اگر هر دو فیلم را دارید، نسخه‌ی این دستگاه را انتخاب کنید.</p></div></div>
         <div id="home-local-name" class="muted small">هنوز فایلی انتخاب نشده.</div>
-        <input id="home-local-file" class="input file-input" type="file" accept="video/*">
+        <input id="home-local-file" class="input file-input" type="file" accept="video/*,audio/*">
         <p class="muted small">در نسخه‌ی وب، اشتراک صفحه در فاز اول نیست.</p>
       </div>
       <footer class="note">نسخه‌ی وب WMT — روی آیفون و مرورگر با PWA کار می‌کند. برای نصب: «افزودن به صفحه‌ی اصلی».</footer>
@@ -122,6 +122,7 @@
         <div id="subtitle-overlay" class="subtitle-overlay hidden"></div>
         <div id="reaction-layer" class="reaction-layer"></div>
         <div id="live-feed" class="live-feed"></div>
+        <div id="lyrics-overlay" class="lyrics-overlay hidden"></div>
         <div id="remote-share" class="remote-share hidden"><img id="remote-share-img" alt=""><div id="remote-share-label" class="remote-share-label"></div></div>
         <div id="empty-room" class="empty-room">
           <img src="assets/icon-192.png" class="empty-logo-img" alt="">
@@ -159,6 +160,7 @@
             <button id="rail-chat" class="rail-chat" title="چت">💬</button>
           </div>
         </div>
+        <input id="lyrics-input" class="hidden" type="file" accept=".txt,.lrc,text/plain">
         <div id="controls-layer" class="controls-layer">
           <div class="room-top">
             <button id="btn-leave" class="icon-btn" title="خروج از اتاق">→</button>
@@ -169,6 +171,7 @@
             <button id="btn-chat" class="icon-btn" title="چت">💬<span id="unread-badge" class="badge-dot hidden">0</span></button>
             <button id="btn-close-room" class="icon-btn hidden" title="بستن اتاق برای همه">⛔</button>
             <button id="btn-source" class="icon-btn" title="تغییر فیلم">🎞️</button>
+            <button id="btn-lyrics" class="icon-btn" title="لیریک">📜</button>
             <button id="btn-subs" class="icon-btn" title="زیرنویس">CC</button>
           </div>
           <div class="room-share-row">
@@ -223,12 +226,12 @@
     </div>
     <div class="divider"></div>
     <div class="muted small">نسخه‌ی محلی این دستگاه (برای حالت «هر دو فیلم را داریم»):</div>
-    <input id="local-file" class="input file-input" type="file" accept="video/*">
+    <input id="local-file" class="input file-input" type="file" accept="video/*,audio/*">
     <div id="local-name" class="muted small"></div>
     <div class="divider"></div>
     <div class="upload-box">
       <div class="muted small">آپلود فیلم و گرفتن لینک پخش مستقیم (بدون حساب کاربری، تا ۱ گیگابایت):</div>
-      <input id="upload-file" class="input file-input" type="file" accept="video/*">
+      <input id="upload-file" class="input file-input" type="file" accept="video/*,audio/*">
       <button id="btn-upload" class="btn cyan">⬆️ آپلود با pomf2.lain.la</button>
       <div id="upload-status" class="muted small"></div>
     </div>

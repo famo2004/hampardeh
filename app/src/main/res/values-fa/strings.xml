@@ -295,4 +295,25 @@
     <string name="orientation_lock">قفل چرخش صفحه</string>
     <string name="orientation_unlock">باز کردن قفل چرخش</string>
     <string name="room_code_closed">این اتاق توسط میزبان بسته شده و کد آن دیگر معتبر نیست.</string>
+    <string name="device_media_title">رسانه‌های این گوشی</string>
+    <string name="device_media_empty">رسانه‌ای در این گوشی پیدا نشد.</string>
+    <string name="device_media_permission">برای خواندن رسانه‌های گوشی اجازه لازم است.</string>
+    <string name="device_media_grant">اجازه بده</string>
+    <string name="music_tab">موسیقی</string>
+    <string name="video_tab">ویدیو</string>
+    <string name="music_title">موسیقی</string>
+    <string name="video_title">پخش‌کننده ویدیو</string>
+    <string name="music_room_create">گوش دادن با هم</string>
+    <string name="music_room_join">ورود به اتاق</string>
+    <string name="music_library_title">موسیقی‌های من</string>
+    <string name="music_add">افزودن موسیقی</string>
+    <string name="video_library_title">ویدیوهای من</string>
+    <string name="lyrics_pick">انتخاب فایل لیریک</string>
+    <string name="lyrics_clear">بستن لیریک</string>
+    <string name="lyrics_none">لیریکی انتخاب نشده</string>
+    <string name="rename">تغییر نام</string>
+    <string name="rename_title">تغییر نام فایل</string>
+    <string name="rename_hint">نام جدید</string>
+    <string name="play_local">پخش</string>
+    <string name="back">برگشت</string>
 </resources>

@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -20,9 +22,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.famo2004.hampardeh.R
 import com.famo2004.hampardeh.ui.ai.AiScreen
 import com.famo2004.hampardeh.ui.home.HomeScreen
+import com.famo2004.hampardeh.ui.music.MusicScreen
+import com.famo2004.hampardeh.ui.video.VideoPlayerScreen
 import com.famo2004.hampardeh.ui.watch.WatchConfig
 
-/** Two main tabs: Watch and Film picker; Support/settings open from the home settings sheet. */
+/** Main tabs: Watch rooms, local Video player, Music (solo + shared), Film picker. */
 @Composable
 fun MainTabs(
     lang: String,
@@ -38,7 +42,9 @@ fun MainTabs(
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
-                1 -> AiScreen(lang = lang, onBack = onBack)
+                1 -> VideoPlayerScreen()
+                2 -> MusicScreen(onOpenWatch = onOpenWatch)
+                3 -> AiScreen(lang = lang, onBack = onBack)
                 else -> HomeScreen(
                     lang = lang,
                     onSetLang = onSetLang,
@@ -59,7 +65,21 @@ fun MainTabs(
             NavigationBarItem(
                 selected = tab == 1,
                 onClick = { onTabSelected(1) },
-                icon = { Icon(Icons.Rounded.Movie, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.VideoLibrary, contentDescription = null) },
+                label = { Text(stringResource(R.string.video_tab), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                modifier = Modifier.testTag(TestTags.TAB_VIDEO)
+            )
+            NavigationBarItem(
+                selected = tab == 2,
+                onClick = { onTabSelected(2) },
+                icon = { Icon(Icons.Rounded.MusicNote, contentDescription = null) },
+                label = { Text(stringResource(R.string.music_tab), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                modifier = Modifier.testTag(TestTags.TAB_MUSIC)
+            )
+            NavigationBarItem(
+                selected = tab == 3,
+                onClick = { onTabSelected(3) },
+                icon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
                 label = { Text(stringResource(R.string.tab_ai), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.testTag(TestTags.TAB_AI)
             )

@@ -283,6 +283,24 @@
   }
 
   // ---------------------------------------------------------------- transport & protocol
+  function applyLyrics(text, title) {
+    const el = $('lyrics-overlay');
+    if (!el) return;
+    const t = String(text || '').trim();
+    if (!t) { el.classList.add('hidden'); el.textContent = ''; return; }
+    el.innerHTML = '';
+    if (title) {
+      const h = document.createElement('div');
+      h.className = 'lyrics-title';
+      h.textContent = title;
+      el.appendChild(h);
+    }
+    const body = document.createElement('div');
+    body.className = 'lyrics-text';
+    body.textContent = t;
+    el.appendChild(body);
+    el.classList.remove('hidden');
+  }
   function me() { return { id: state.clientId, name: state.name || 'کاربر' }; }
   function send(obj, retain) {
     if (!state.transportReady) return;
@@ -584,6 +602,7 @@
         }
         break;
       }
+      case 'lyrics': applyLyrics(msg.text, msg.title); break;
       case 'reaction': {
         const emoji = REACTION_EMOJI[String(msg.emoji || '')];
         const text = String(msg.text || '');
@@ -1568,6 +1587,22 @@
   $('tab-people').addEventListener('click', () => openDrawer('people'));
   $('btn-source').addEventListener('click', openSourceDialog);
   $('btn-subs').addEventListener('click', () => { renderSubsDialog(); showModal('dialog-subs', true); });
+  if ($('btn-lyrics') && $('lyrics-input')) {
+    $('btn-lyrics').addEventListener('click', () => $('lyrics-input').click());
+    $('lyrics-input').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || '').slice(0, 60000);
+        applyLyrics(text, f.name);
+        send({ t: 'lyrics', text, title: f.name });
+      };
+      reader.readAsText(f);
+      e.target.value = '';
+    });
+  }
+
   $('subs-close').addEventListener('click', () => showModal('dialog-subs', false));
   $('subs-add-btn').addEventListener('click', async () => {
     const res = await wmt.pickSubtitle();

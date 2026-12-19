@@ -61,6 +61,8 @@ import java.util.UUID
 
 enum class WatchMode { ONLINE_HOST, ONLINE_GUEST, LAN_HOST, LAN_GUEST }
 
+enum class MediaKind(val key: String) { VIDEO("video"), MUSIC("music") }
+
 data class WatchConfig(
     val mode: WatchMode,
     val roomCode: String = "",
@@ -69,7 +71,8 @@ data class WatchConfig(
     val localCopyUri: String? = null,
     val localCopyName: String? = null,
     val displayName: String = "",
-    val bothLocal: Boolean = false
+    val bothLocal: Boolean = false,
+    val mediaKind: MediaKind = MediaKind.VIDEO
 )
 
 enum class ConnState { CONNECTING, WAITING_PEER, CONNECTED, RECONNECTING, ERROR }
@@ -171,7 +174,9 @@ data class WatchUiState(
     val cueText: String = "",
     val jpegShare: Bitmap? = null,
     val jpegSenderName: String? = null,
-    val kicked: Boolean = false
+    val kicked: Boolean = false,
+    val lyricsText: String = "",
+    val lyricsTitle: String = ""
 )
 
 class WatchViewModel(private val app: Application, val config: WatchConfig) {
@@ -626,6 +631,11 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                     ChatNotifier.notifyChatMessage(app, p.name, cut)
                 }
             }
+            "lyrics" -> {
+                val text = json.optString("text").take(60000)
+                val title = json.optString("title").trim().take(80)
+                _ui.update { it.copy(lyricsText = text, lyricsTitle = title) }
+            }
             "reaction" -> {
                 val key = json.optString("emoji").trim()
                 val txt = json.optString("text").trim()
@@ -646,6 +656,11 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                 }
             }
             "state" -> {
+                if (json.has("lyricsText")) {
+                    val lt = json.optString("lyricsText").take(60000)
+                    val ltitle = json.optString("lyricsTitle").trim().take(80)
+                    _ui.update { it.copy(lyricsText = lt, lyricsTitle = ltitle) }
+                }
                 val src = json.optJSONObject("source")
                 if (src != null) {
                     currentSourceJson = src
@@ -723,6 +738,9 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             .put("pos", if (hasLoaded) player.currentPosition.coerceAtLeast(0L) else 0L)
         val src = currentSourceJson
         if (src != null) msg.put("source", src) else msg.put("source", JSONObject.NULL)
+        if (_ui.value.lyricsText.isNotEmpty()) {
+            msg.put("lyricsText", _ui.value.lyricsText).put("lyricsTitle", _ui.value.lyricsTitle)
+        }
         send(msg)
     }
 
@@ -919,9 +937,11 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         updateSnapshot()
     }
 
+    private fun kindKey(): String = config.mediaKind.key
+
     fun refreshLibrary() {
         scope.launch {
-            val list = withContext(Dispatchers.IO) { FilmLibrary.list(app) }
+            val list = withContext(Dispatchers.IO) { FilmLibrary.list(app, kindKey()) }
             if (!closed) _ui.update { it.copy(library = list) }
         }
     }
@@ -930,8 +950,8 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         if (_ui.value.libraryBusy) return
         _ui.update { it.copy(libraryBusy = true) }
         scope.launch {
-            val film = withContext(Dispatchers.IO) { FilmLibrary.add(app, uri) }
-            val list = withContext(Dispatchers.IO) { FilmLibrary.list(app) }
+            val film = withContext(Dispatchers.IO) { FilmLibrary.add(app, uri, kind = kindKey()) }
+            val list = withContext(Dispatchers.IO) { FilmLibrary.list(app, kindKey()) }
             if (closed) return@launch
             _ui.update { it.copy(libraryBusy = false, library = list) }
             if (film == null) {
@@ -945,9 +965,31 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     fun deleteLibraryFilm(film: LibraryFilm) {
         scope.launch {
             withContext(Dispatchers.IO) { FilmLibrary.delete(app, film.id) }
-            val list = withContext(Dispatchers.IO) { FilmLibrary.list(app) }
+            val list = withContext(Dispatchers.IO) { FilmLibrary.list(app, kindKey()) }
             if (!closed) _ui.update { it.copy(library = list) }
         }
+    }
+
+    fun renameLibraryFilm(film: LibraryFilm, newName: String) {
+        scope.launch {
+            withContext(Dispatchers.IO) { FilmLibrary.rename(app, film.id, newName) }
+            val list = withContext(Dispatchers.IO) { FilmLibrary.list(app, kindKey()) }
+            if (!closed) _ui.update { it.copy(library = list) }
+        }
+    }
+
+    fun setLyrics(raw: String, title: String = "") {
+        if (closed) return
+        val text = raw.take(60000)
+        val cleanTitle = title.trim().take(80)
+        _ui.update { it.copy(lyricsText = text, lyricsTitle = cleanTitle) }
+        send(JSONObject().put("t", "lyrics").put("text", text).put("title", cleanTitle))
+    }
+
+    fun clearLyrics() {
+        if (closed) return
+        _ui.update { it.copy(lyricsText = "", lyricsTitle = "") }
+        send(JSONObject().put("t", "lyrics").put("text", "").put("title", ""))
     }
 
     fun useLibraryFilm(film: LibraryFilm) {

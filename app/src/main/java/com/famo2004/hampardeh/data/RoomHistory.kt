@@ -1,6 +1,7 @@
 package com.famo2004.hampardeh.data
 
 import android.content.Context
+import com.famo2004.hampardeh.ui.watch.MediaKind
 import com.famo2004.hampardeh.ui.watch.WatchConfig
 import com.famo2004.hampardeh.ui.watch.WatchMode
 import org.json.JSONArray
@@ -16,7 +17,8 @@ data class RecentRoom(
     val localCopyName: String? = null,
     val bothLocal: Boolean = false,
     val name: String = "",
-    val lastUsed: Long = 0L
+    val lastUsed: Long = 0L,
+    val mediaKind: String = "VIDEO"
 ) {
     fun title(): String = when (mode) {
         WatchMode.ONLINE_HOST.name, WatchMode.ONLINE_GUEST.name -> code
@@ -33,7 +35,8 @@ data class RecentRoom(
             localCopyUri = localCopyUri,
             localCopyName = localCopyName,
             bothLocal = bothLocal,
-            displayName = displayName
+            displayName = displayName,
+            mediaKind = runCatching { MediaKind.valueOf(mediaKind) }.getOrDefault(MediaKind.VIDEO)
         )
     }
 }
@@ -98,7 +101,8 @@ object RoomHistory {
                         localCopyName = o.optString("localCopyName").takeIf { it.isNotBlank() && it != "null" },
                         bothLocal = o.optBoolean("bothLocal", false),
                         name = o.optString("name"),
-                        lastUsed = o.optLong("lastUsed", 0L)
+                        lastUsed = o.optLong("lastUsed", 0L),
+                        mediaKind = o.optString("mediaKind", "VIDEO").ifBlank { "VIDEO" }
                     )
                 )
             }
@@ -119,7 +123,8 @@ object RoomHistory {
             localCopyName = cfg.localCopyName,
             bothLocal = cfg.bothLocal,
             name = cfg.displayName,
-            lastUsed = System.currentTimeMillis()
+            lastUsed = System.currentTimeMillis(),
+            mediaKind = cfg.mediaKind.name
         )
         list.removeAll {
             it.code == entry.code && it.mode == entry.mode && it.hostIp == entry.hostIp && it.bothLocal == entry.bothLocal
@@ -150,6 +155,7 @@ object RoomHistory {
                     .put("bothLocal", r.bothLocal)
                     .put("name", r.name)
                     .put("lastUsed", r.lastUsed)
+                    .put("mediaKind", r.mediaKind)
             )
         }
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
