@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -84,6 +85,7 @@ fun MiniPlayer(vm: WatchViewModel, onRestore: () -> Unit, modifier: Modifier = M
                 .testTag(com.famo2004.hampardeh.ui.TestTags.MINI_PLAYER)
                 .semantics {
                     contentDescription = desc
+                    onClick(label = desc) { onRestore(); true }
                     customActions = listOf(
                         CustomAccessibilityAction(cornerActions[0]) { offset = Offset(0f, 0f); true },
                         CustomAccessibilityAction(cornerActions[1]) { offset = Offset(0f, maxY); true },
