@@ -1,6 +1,7 @@
 package com.famo2004.hampardeh.ui
 
 import android.Manifest
+import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -50,7 +51,7 @@ sealed interface Screen {
 @Composable
 fun AppRoot() {
     val baseContext = LocalContext.current
-    val app = baseContext.applicationContext
+    val app = baseContext.applicationContext as Application
     val prefs = remember(baseContext) {
         baseContext.applicationContext.getSharedPreferences("hampardeh_prefs", Context.MODE_PRIVATE)
     }
