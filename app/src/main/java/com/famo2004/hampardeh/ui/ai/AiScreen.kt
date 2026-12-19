@@ -78,6 +78,7 @@ import com.famo2004.hampardeh.ui.TestTags
 import com.famo2004.hampardeh.ui.components.GradientButton
 import com.famo2004.hampardeh.ui.theme.BrandBlue
 import java.net.URLEncoder
+import com.famo2004.hampardeh.ui.components.wmtFieldColors
 
 private val GENRE_FA = mapOf(
     "action" to "اکشن", "adventure" to "ماجراجویی", "animation" to "انیمیشن", "comedy" to "کمدی",
@@ -234,6 +235,7 @@ fun AiScreen(lang: String, onBack: () -> Unit) {
                         placeholder = { Text(stringResource(R.string.picker_liked_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
+                        colors = wmtFieldColors(),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     )

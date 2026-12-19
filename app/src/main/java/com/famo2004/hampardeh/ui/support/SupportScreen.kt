@@ -78,9 +78,10 @@ import com.famo2004.hampardeh.WmtApp
 import com.famo2004.hampardeh.ui.components.GradientButton
 import com.famo2004.hampardeh.ui.components.IconBadge
 import com.famo2004.hampardeh.ui.components.SoftCard
-import com.famo2004.hampardeh.ui.theme.brandGradient
+import com.famo2004.hampardeh.ui.theme.themeGradient
 import org.json.JSONArray
 import org.json.JSONObject
+import com.famo2004.hampardeh.ui.components.wmtFieldColors
 
 private const val TELEGRAM_ID = "famo2004"
 
@@ -178,7 +179,7 @@ fun SupportScreen(onBack: () -> Unit) {
                                 modifier = Modifier
                                     .size(38.dp)
                                     .clip(CircleShape)
-                                    .background(brandGradient()),
+                                    .background(themeGradient()),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(Icons.Rounded.SupportAgent, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
@@ -302,6 +303,7 @@ fun SupportScreen(onBack: () -> Unit) {
                         placeholder = { Text(stringResource(R.string.support_input_hint)) },
                         modifier = Modifier.weight(1f).testTag(TestTags.SUPPORT_INPUT),
                         maxLines = 4,
+                        colors = wmtFieldColors(),
                         shape = RoundedCornerShape(20.dp),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = { sendSupport(draft) })
@@ -312,7 +314,7 @@ fun SupportScreen(onBack: () -> Unit) {
                             .size(48.dp)
                             .clip(CircleShape)
                             .background(
-                                if (draft.isNotBlank()) brandGradient()
+                                if (draft.isNotBlank()) themeGradient()
                                 else Brush.linearGradient(listOf(Color(0xFF9AA3C7), Color(0xFF9AA3C7)))
                             )
                             .clickable(enabled = draft.isNotBlank()) { sendSupport(draft) }
@@ -335,7 +337,7 @@ fun SupportScreen(onBack: () -> Unit) {
 private fun SystemBubble(text: String) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         Box(
-            modifier = Modifier.size(28.dp).clip(CircleShape).background(brandGradient()),
+            modifier = Modifier.size(28.dp).clip(CircleShape).background(themeGradient()),
             contentAlignment = Alignment.Center
         ) {
             Icon(Icons.Rounded.SupportAgent, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))

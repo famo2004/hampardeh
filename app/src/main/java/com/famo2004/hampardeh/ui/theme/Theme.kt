@@ -19,6 +19,34 @@ val BrandCyan = Color(0xFF06B6D4)
 fun brandGradient(start: Color = BrandBlue, end: Color = BrandPurple): Brush =
     Brush.linearGradient(listOf(start, BrandIndigo, end))
 
+/** Gradient that follows the theme the user picked in Settings. */
+@Composable
+fun themeGradient(start: Color? = null, end: Color? = null): Brush {
+    val c = MaterialTheme.colorScheme
+    return Brush.linearGradient(
+        listOf(
+            start ?: c.primary,
+            c.tertiary,
+            end ?: c.secondary
+        )
+    )
+}
+
+/** Colourful app background derived from the active theme. */
+@Composable
+fun themeBackgroundBrush(strength: Float = 1f): Brush {
+    val c = MaterialTheme.colorScheme
+    return Brush.verticalGradient(
+        listOf(
+            c.background,
+            c.primary.copy(alpha = (0.16f * strength).coerceIn(0f, 0.5f)),
+            c.secondary.copy(alpha = (0.14f * strength).coerceIn(0f, 0.5f)),
+            c.tertiary.copy(alpha = (0.08f * strength).coerceIn(0f, 0.35f)),
+            c.background
+        )
+    )
+}
+
 data class WmtTheme(val id: Int, val name: String, val colors: androidx.compose.material3.ColorScheme)
 
 private fun scheme(

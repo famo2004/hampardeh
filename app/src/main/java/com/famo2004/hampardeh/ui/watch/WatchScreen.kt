@@ -137,6 +137,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
@@ -170,7 +171,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -198,7 +201,10 @@ import com.famo2004.hampardeh.net.RoomCodes
 import com.famo2004.hampardeh.screenshare.ScreenShareService
 import com.famo2004.hampardeh.ui.components.GradientButton
 import com.famo2004.hampardeh.ui.components.IconBadge
+import com.famo2004.hampardeh.ui.components.wmtFieldColors
 import com.famo2004.hampardeh.ui.theme.brandGradient
+import com.famo2004.hampardeh.ui.theme.themeGradient
+import com.famo2004.hampardeh.ui.theme.themeBackgroundBrush
 import com.famo2004.hampardeh.util.formatTimeMs
 import com.famo2004.hampardeh.util.parseTimestampToMs
 import kotlinx.coroutines.delay
@@ -743,7 +749,7 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit) {
                 android.graphics.Color.green(baseBg),
                 android.graphics.Color.blue(baseBg)
             )
-            val subLineHeight = (ui.subtitleSizeSp * 1.35f).sp
+            val subLineHeight = (ui.subtitleSizeSp * ui.subtitleLineSpacing).sp
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -1032,6 +1038,7 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit) {
             onAddFile = { subtitlePicker.launch(arrayOf("*/*")) },
             onRemoveExternal = vm::removeExternalSubtitle,
             onSetSize = vm::setSubtitleSize,
+            onSetLine = vm::setSubtitleLineSpacing,
             onSetBg = vm::setSubtitleBg,
             onSetOpacity = vm::setSubtitleOpacity,
             onSetTextColor = vm::setSubtitleTextColor,
@@ -1091,6 +1098,7 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit) {
                     onValueChange = { renameDraft = it.take(120) },
                     singleLine = true,
                     placeholder = { Text(stringResource(R.string.rename_hint)) },
+                    colors = wmtFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
             },
@@ -1117,7 +1125,7 @@ private fun MusicStage(
 ) {
     Box(
         modifier = modifier
-            .background(Brush.verticalGradient(listOf(Color(0xFF0B0B0D), Color(0xFF1B1610), Color(0xFF0B0B0D)))),
+            .background(themeBackgroundBrush(1.8f)),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -1131,7 +1139,7 @@ private fun MusicStage(
                 modifier = Modifier
                     .size(92.dp)
                     .clip(CircleShape)
-                    .background(brandGradient()),
+                    .background(themeGradient()),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -2171,6 +2179,7 @@ private fun BottomControls(
             .navigationBarsPadding()
             .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = "\u202A${formatTimeMs(shownPos)}\u202C",
@@ -2188,8 +2197,8 @@ private fun BottomControls(
                 enabled = duration > 0,
                 modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
                 colors = SliderDefaults.colors(
-                    thumbColor = Color.White,
-                    activeTrackColor = Color(0xFF60A5FA),
+                    thumbColor = MaterialTheme.colorScheme.primary,
+                    activeTrackColor = MaterialTheme.colorScheme.primary,
                     inactiveTrackColor = Color.White.copy(alpha = 0.3f)
                 )
             )
@@ -2198,6 +2207,7 @@ private fun BottomControls(
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White.copy(alpha = 0.82f)
             )
+        }
         }
         Box(Modifier.fillMaxWidth().height(54.dp)) {
             Row(
@@ -2212,7 +2222,7 @@ private fun BottomControls(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(brandGradient())
+                        .background(themeGradient())
                         .clickable(role = Role.Button, onClick = onToggle)
                         .testTag(TestTags.PLAY_TOGGLE),
                     contentAlignment = Alignment.Center
@@ -2301,7 +2311,7 @@ private fun GestureHudView(hud: GestureHud, modifier: Modifier = Modifier) {
                                 .fillMaxWidth(hud.value.coerceIn(0f, 1f))
                                 .fillMaxHeight()
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(brandGradient())
+                                .background(themeGradient())
                         )
                     }
                     Text(
@@ -2343,6 +2353,7 @@ private fun UrlDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
                     maxLines = 3,
                     isError = error,
                     shape = RoundedCornerShape(14.dp),
+                    colors = wmtFieldColors(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                     modifier = Modifier.fillMaxWidth().testTag(TestTags.URL_FIELD)
                 )
@@ -2405,6 +2416,7 @@ private fun TimeJumpDialog(durationMs: Long, onDismiss: () -> Unit, onJump: (Lon
                     singleLine = true,
                     isError = error,
                     shape = RoundedCornerShape(14.dp),
+                    colors = wmtFieldColors(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
                     modifier = Modifier.fillMaxWidth().testTag(TestTags.TIME_FIELD)
@@ -2761,6 +2773,7 @@ private fun SubtitleDialog(
     onAddFile: () -> Unit,
     onRemoveExternal: () -> Unit,
     onSetSize: (Float) -> Unit,
+    onSetLine: (Float) -> Unit,
     onSetBg: (Int) -> Unit,
     onSetOpacity: (Float) -> Unit,
     onSetTextColor: (Int) -> Unit,
@@ -2854,6 +2867,16 @@ private fun SubtitleDialog(
                     value = ui.subtitleSizeSp,
                     onValueChange = { onSetSize(it) },
                     valueRange = 10f..40f,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = stringResource(R.string.subtitle_line_spacing) + "  " + String.format("%.1f", ui.subtitleLineSpacing),
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Slider(
+                    value = ui.subtitleLineSpacing,
+                    onValueChange = { onSetLine(it) },
+                    valueRange = 0.9f..2.5f,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(

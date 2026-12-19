@@ -51,6 +51,7 @@ import com.famo2004.hampardeh.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
+import com.famo2004.hampardeh.ui.components.wmtFieldColors
 
 object SocialStore {
     private const val PREFS = "hampardeh_prefs"
@@ -144,7 +145,7 @@ fun FriendsDialog(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(value = input, onValueChange = { input = it.take(24) }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = input, onValueChange = { input = it.take(24) }, singleLine = true, colors = wmtFieldColors(), modifier = Modifier.weight(1f))
                     IconButton(onClick = {
                         val n = input.trim(); if (n.isNotEmpty() && n !in friends) { friends = friends + n; SocialStore.saveFriends(context, friends) }
                         input = ""
@@ -178,8 +179,8 @@ fun AlarmDialog(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = time, onValueChange = { time = it.take(5) }, singleLine = true, modifier = Modifier.weight(1f), placeholder = { Text("21:00") })
-                    OutlinedTextField(value = code, onValueChange = { code = it.uppercase().take(12) }, singleLine = true, modifier = Modifier.weight(1f), placeholder = { Text("ABCD-EFGH") })
+                    OutlinedTextField(value = time, onValueChange = { time = it.take(5) }, singleLine = true, colors = wmtFieldColors(), modifier = Modifier.weight(1f), placeholder = { Text("21:00") })
+                    OutlinedTextField(value = code, onValueChange = { code = it.uppercase().take(12) }, singleLine = true, colors = wmtFieldColors(), modifier = Modifier.weight(1f), placeholder = { Text("ABCD-EFGH") })
                 }
                 Row(Modifier.clip(RoundedCornerShape(10.dp)).clickable { daily = !daily }.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Notifications, contentDescription = null, tint = MaterialTheme.colorScheme.primary)

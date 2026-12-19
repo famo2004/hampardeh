@@ -11,7 +11,8 @@ data class DeviceMedia(
     val durationMs: Long,
     val size: Long,
     val mime: String,
-    val bucket: String = ""
+    val bucket: String = "",
+    val dateAdded: Long = 0L
 )
 
 /** Lists videos or audio files stored on the phone through MediaStore. */
@@ -38,7 +39,8 @@ object DeviceMediaStore {
             MediaStore.MediaColumns.SIZE,
             MediaStore.MediaColumns.MIME_TYPE,
             MediaStore.MediaColumns.DURATION,
-            MediaStore.MediaColumns.RELATIVE_PATH
+            MediaStore.MediaColumns.RELATIVE_PATH,
+            MediaStore.MediaColumns.DATE_ADDED
         )
         val sort = "${MediaStore.MediaColumns.DATE_ADDED} DESC"
         runCatching {
@@ -49,6 +51,7 @@ object DeviceMediaStore {
                 val mimeIdx = c.getColumnIndex(MediaStore.MediaColumns.MIME_TYPE)
                 val durIdx = c.getColumnIndex(MediaStore.MediaColumns.DURATION)
                 val bucketIdx = runCatching { c.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH) }.getOrDefault(-1)
+                val dateIdx = runCatching { c.getColumnIndex(MediaStore.MediaColumns.DATE_ADDED) }.getOrDefault(-1)
                 while (c.moveToNext() && out.size < limit) {
                     if (idIdx < 0) continue
                     val id = c.getLong(idIdx)
@@ -59,8 +62,9 @@ object DeviceMediaStore {
                     val mime = if (mimeIdx >= 0) c.getString(mimeIdx) ?: fallbackMime else fallbackMime
                     val dur = if (durIdx >= 0) c.getLong(durIdx) else 0L
                     val bucket = if (bucketIdx >= 0) c.getString(bucketIdx) ?: "" else ""
+                    val date = if (dateIdx >= 0) c.getLong(dateIdx) else 0L
                     val uri = ContentUris.withAppendedId(collection, id)
-                    out.add(DeviceMedia(uri, name, dur, size, mime, bucket.trim('/').ifBlank { "Media" }))
+                    out.add(DeviceMedia(uri, name, dur, size, mime, bucket.trim('/').ifBlank { "Media" }, date))
                 }
             }
         }

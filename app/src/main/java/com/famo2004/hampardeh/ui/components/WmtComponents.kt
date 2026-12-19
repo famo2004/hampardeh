@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +34,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.famo2004.hampardeh.ui.theme.brandGradient
+import com.famo2004.hampardeh.ui.theme.themeGradient
+
+/** White text input colours shared by every text field in the app. */
+@Composable
+fun wmtFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = Color.White,
+    unfocusedTextColor = Color.White,
+    disabledTextColor = Color.White.copy(alpha = 0.6f),
+    focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+    unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.4f),
+    focusedBorderColor = MaterialTheme.colorScheme.primary,
+    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+    focusedLabelColor = MaterialTheme.colorScheme.primary,
+    unfocusedLabelColor = Color.White.copy(alpha = 0.72f),
+    cursorColor = MaterialTheme.colorScheme.primary
+)
 
 @Composable
 fun GradientButton(
@@ -41,21 +59,22 @@ fun GradientButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
     height: Dp = 52.dp,
-    brush: Brush = brandGradient()
+    brush: Brush? = null
 ) {
     val shape = RoundedCornerShape(18.dp)
+    val activeBrush = brush ?: themeGradient()
     Box(
         modifier = modifier
             .heightIn(min = height)
             .shadow(
                 elevation = if (enabled) 12.dp else 0.dp,
                 shape = shape,
-                ambientColor = Color(0xFF4F46E5),
-                spotColor = Color(0xFF7C3AED)
+                ambientColor = MaterialTheme.colorScheme.primary,
+                spotColor = MaterialTheme.colorScheme.secondary
             )
             .clip(shape)
             .background(
-                if (enabled) brush else Brush.linearGradient(listOf(Color(0xFF9AA3C7), Color(0xFF9AA3C7)))
+                if (enabled) activeBrush else Brush.linearGradient(listOf(Color(0xFF9AA3C7), Color(0xFF9AA3C7)))
             )
             .border(
                 BorderStroke(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.08f)))),

@@ -40,6 +40,8 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.GroupAdd
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SupportAgent
@@ -90,9 +92,11 @@ import com.famo2004.hampardeh.ui.TestTags
 import com.famo2004.hampardeh.ui.components.GradientButton
 import com.famo2004.hampardeh.ui.components.IconBadge
 import com.famo2004.hampardeh.ui.components.SoftCard
-import com.famo2004.hampardeh.ui.theme.BrandBlue
-import com.famo2004.hampardeh.ui.theme.BrandCyan
+import com.famo2004.hampardeh.ui.components.wmtFieldColors
+import com.famo2004.hampardeh.ui.theme.themeBackgroundBrush
+import com.famo2004.hampardeh.ui.theme.themeGradient
 import com.famo2004.hampardeh.ui.watch.WatchConfig
+import com.famo2004.hampardeh.ui.watch.MediaKind
 import com.famo2004.hampardeh.ui.watch.WatchMode
 import com.famo2004.hampardeh.update.UpdateChecker
 import com.famo2004.hampardeh.update.UpdateInfo
@@ -128,6 +132,7 @@ fun HomeScreen(
     var showFriends by remember { mutableStateOf(false) }
     var showAlarm by remember { mutableStateOf(false) }
     var showTheme by remember { mutableStateOf(false) }
+    var showJoinMusic by remember { mutableStateOf(false) }
     var recent by remember { mutableStateOf(RoomHistory.load(context)) }
     val currentVersion = remember(context) { UpdateChecker.currentVersion(context) }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
@@ -176,16 +181,9 @@ fun HomeScreen(
         onOpenWatch(clean)
     }
 
+    val pageBrush = themeBackgroundBrush(1.5f)
     Box(
-        modifier = Modifier.fillMaxSize().background(
-            Brush.verticalGradient(
-                listOf(
-                    MaterialTheme.colorScheme.background,
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.06f),
-                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.09f)
-                )
-            )
-        )
+        modifier = Modifier.fillMaxSize().background(pageBrush)
     ) {
         Scaffold(containerColor = Color.Transparent) { padding ->
             Column(
@@ -257,6 +255,7 @@ fun HomeScreen(
                             singleLine = true,
                             isError = nameError,
                             shape = RoundedCornerShape(14.dp),
+                            colors = wmtFieldColors(),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             modifier = Modifier.fillMaxWidth().testTag(TestTags.NAME_FIELD)
                         )
@@ -281,7 +280,7 @@ fun HomeScreen(
                         modifier = Modifier.clickable { editingName = true }.padding(0.dp)
                     ) {
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Person, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Spacer(Modifier.width(6.dp))
@@ -349,7 +348,6 @@ fun HomeScreen(
                             }
                         },
                         icon = if (mode == 0) Icons.Rounded.Add else Icons.Rounded.Movie,
-                        brush = if (mode == 0) Brush.linearGradient(listOf(BrandBlue, MaterialTheme.colorScheme.secondary)) else Brush.linearGradient(listOf(BrandCyan, BrandBlue)),
                         height = 50.dp,
                         modifier = Modifier.fillMaxWidth().testTag(TestTags.HOME_CREATE_ROOM)
                     )
@@ -389,6 +387,70 @@ fun HomeScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                    }
+                }
+
+                // Music room section (moved from the Music tab to the first page, below the film card).
+                val musicNeon = MaterialTheme.colorScheme.tertiary
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    border = BorderStroke(1.5.dp, musicNeon.copy(alpha = 0.85f)),
+                    tonalElevation = 2.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(18.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconBadge(Icons.Rounded.MusicNote, musicNeon, size = 34.dp, corner = 11.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.music_room_section_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        GradientButton(
+                            text = stringResource(R.string.music_room_create),
+                            onClick = {
+                                if (hasName()) {
+                                    prefs.edit().putString("display_name", name.trim()).apply()
+                                    var code = RoomCodes.generate()
+                                    var guard = 0
+                                    while (RoomHistory.isClosed(context, code) && guard < 50) { code = RoomCodes.generate(); guard++ }
+                                    openWatch(WatchConfig(mode = WatchMode.ONLINE_HOST, roomCode = code, displayName = name.trim(), mediaKind = MediaKind.MUSIC))
+                                }
+                            },
+                            icon = Icons.Rounded.MusicNote,
+                            brush = Brush.linearGradient(listOf(musicNeon, MaterialTheme.colorScheme.secondary, musicNeon)),
+                            height = 48.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                if (hasName()) {
+                                    prefs.edit().putString("display_name", name.trim()).apply()
+                                    showJoinMusic = true
+                                }
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.2.dp, musicNeon.copy(alpha = 0.75f)),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
+                        ) {
+                            Icon(Icons.Rounded.GroupAdd, contentDescription = null, tint = musicNeon, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.music_room_join),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = musicNeon,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2
+                            )
+                        }
                     }
                 }
 
@@ -475,6 +537,41 @@ fun HomeScreen(
     if (showFriends) FriendsDialog(onDismiss = { showFriends = false })
     if (showAlarm) AlarmDialog(onDismiss = { showAlarm = false })
     if (showTheme) ThemeDialog(current = themeId, onPick = { onSetTheme(it) }, onDismiss = { showTheme = false })
+    if (showJoinMusic) {
+        var code by remember { mutableStateOf("") }
+        var error by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { showJoinMusic = false },
+            shape = MaterialTheme.shapes.large,
+            title = { Text(stringResource(R.string.music_room_join), color = Color.White) },
+            text = {
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { code = it.uppercase().take(12); error = false },
+                    singleLine = true,
+                    placeholder = { Text("ABCD-EFGH") },
+                    isError = error,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = wmtFieldColors(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val n = RoomCodes.normalize(code)
+                    if (!RoomCodes.isValid(n)) { error = true; return@TextButton }
+                    showJoinMusic = false
+                    if (RoomHistory.isClosed(context, n)) {
+                        Toast.makeText(context, R.string.room_code_closed, Toast.LENGTH_LONG).show()
+                    } else if (hasName()) {
+                        prefs.edit().putString("display_name", name.trim()).apply()
+                        openWatch(WatchConfig(mode = WatchMode.ONLINE_GUEST, roomCode = n, displayName = name.trim(), mediaKind = MediaKind.MUSIC))
+                    }
+                }) { Text(stringResource(R.string.dlg_join), color = MaterialTheme.colorScheme.primary) }
+            },
+            dismissButton = { TextButton(onClick = { showJoinMusic = false }) { Text(stringResource(R.string.watch_cancel), color = Color.White) } }
+        )
+    }
 }
 
 @Composable
@@ -730,6 +827,7 @@ private fun JoinOnlineDialog(onDismiss: () -> Unit, onJoin: (String) -> Unit) {
                     singleLine = true,
                     isError = error,
                     shape = RoundedCornerShape(14.dp),
+                    colors = wmtFieldColors(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Go),
                     modifier = Modifier.fillMaxWidth().testTag(TestTags.JOIN_CODE_FIELD)
                 )
@@ -800,6 +898,7 @@ private fun JoinLanDialog(onDismiss: () -> Unit, onJoin: (WatchConfig) -> Unit) 
                     singleLine = true,
                     isError = error,
                     shape = RoundedCornerShape(14.dp),
+                    colors = wmtFieldColors(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                     modifier = Modifier.fillMaxWidth()
                 )

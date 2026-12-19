@@ -168,6 +168,7 @@ data class WatchUiState(
     val subtitleOpacity: Float = 0.8f,
     val subtitleTextArgb: Int = 0xFFFFFFFF.toInt(),
     val subtitleBold: Boolean = false,
+    val subtitleLineSpacing: Float = 1.35f,
     val approved: Boolean = true,
     val joinRejected: Boolean = false,
     val pendingGuests: List<PendingGuestUi> = emptyList(),
@@ -212,6 +213,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             subtitleOpacity = prefs.getFloat("sub_opacity", 0.8f).coerceIn(0f, 1f),
             subtitleTextArgb = prefs.getInt("sub_text", 0xFFFFFFFF.toInt()),
             subtitleBold = prefs.getBoolean("sub_bold", false),
+            subtitleLineSpacing = prefs.getFloat("sub_line", 1.35f).coerceIn(0.9f, 2.5f),
             approved = isHost
         )
     )
@@ -1613,6 +1615,12 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     fun setSubtitleBold(on: Boolean) {
         prefs.edit().putBoolean("sub_bold", on).apply()
         _ui.update { it.copy(subtitleBold = on) }
+    }
+
+    fun setSubtitleLineSpacing(value: Float) {
+        val v = value.coerceIn(0.9f, 2.5f)
+        prefs.edit().putFloat("sub_line", v).apply()
+        _ui.update { it.copy(subtitleLineSpacing = v) }
     }
 
     fun close() {

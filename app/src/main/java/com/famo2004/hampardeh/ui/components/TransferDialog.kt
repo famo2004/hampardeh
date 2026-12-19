@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.famo2004.hampardeh.R
 import com.famo2004.hampardeh.net.RoomCodes
+import com.famo2004.hampardeh.ui.components.wmtFieldColors
 import com.famo2004.hampardeh.ui.watch.MediaKind
 import com.famo2004.hampardeh.ui.watch.WatchConfig
 import com.famo2004.hampardeh.ui.watch.WatchMode
@@ -54,7 +55,7 @@ fun TransferDialog(target: TransferTarget, onOpenWatch: (WatchConfig) -> Unit, o
                     OutlinedButton(onClick = { chooseRoom = true }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.transfer_have_room), color = Color.White, maxLines = 1) }
                 }
                 if (chooseRoom) {
-                    OutlinedTextField(value = code, onValueChange = { code = it.uppercase().take(12); error = false }, singleLine = true, isError = error, placeholder = { Text("ABCD-EFGH") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = code, onValueChange = { code = it.uppercase().take(12); error = false }, singleLine = true, isError = error, placeholder = { Text("ABCD-EFGH") }, colors = wmtFieldColors(), modifier = Modifier.fillMaxWidth())
                     TextButton(onClick = {
                         val norm = RoomCodes.normalize(code)
                         if (!RoomCodes.isValid(norm)) { error = true; return@TextButton }

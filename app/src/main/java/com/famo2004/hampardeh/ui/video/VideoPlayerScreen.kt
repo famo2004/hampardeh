@@ -1,84 +1,90 @@
 package com.famo2004.hampardeh.ui.video
 
 import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
 import android.app.Activity
-import android.graphics.Bitmap
-import android.media.AudioManager
-import android.graphics.SurfaceTexture
-import android.media.ThumbnailUtils
+import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
-import android.provider.Settings
-import android.view.WindowManager
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material.icons.rounded.Send
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.ui.graphics.vector.ImageVector
-import com.famo2004.hampardeh.ui.components.TransferDialog
-import com.famo2004.hampardeh.ui.components.TransferTarget
-import com.famo2004.hampardeh.ui.watch.MediaKind
-import com.famo2004.hampardeh.ui.watch.WatchConfig
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.media.AudioManager
+import android.media.ThumbnailUtils
 import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Forward10
-import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.Sort
+import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,16 +94,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
+import androidx.media3.common.text.CueGroup
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
@@ -106,7 +123,15 @@ import com.famo2004.hampardeh.data.DeviceMedia
 import com.famo2004.hampardeh.data.DeviceMediaStore
 import com.famo2004.hampardeh.data.FilmLibrary
 import com.famo2004.hampardeh.data.LibraryFilm
-import com.famo2004.hampardeh.ui.theme.brandGradient
+import com.famo2004.hampardeh.data.MediaFolders
+import com.famo2004.hampardeh.data.VideoProgressStore
+import com.famo2004.hampardeh.ui.components.TransferDialog
+import com.famo2004.hampardeh.ui.components.TransferTarget
+import com.famo2004.hampardeh.ui.components.wmtFieldColors
+import com.famo2004.hampardeh.ui.theme.themeBackgroundBrush
+import com.famo2004.hampardeh.ui.theme.themeGradient
+import com.famo2004.hampardeh.ui.watch.MediaKind
+import com.famo2004.hampardeh.ui.watch.WatchConfig
 import com.famo2004.hampardeh.util.formatTimeMs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -114,13 +139,35 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
 
-private data class PlayItem(val uri: Uri, val name: String)
+private data class PlayItem(val key: String, val uri: Uri, val name: String)
 
-private fun Context.activityOrNull(): Activity? { var c: Context = this; while (c is ContextWrapper) { if (c is Activity) return c; c = c.baseContext }; return null }
+private data class VideoEntry(
+    val key: String,
+    val uri: Uri,
+    val name: String,
+    val size: Long,
+    val durationMs: Long,
+    val dateAdded: Long,
+    val film: LibraryFilm?
+)
 
+private fun Context.activityOrNull(): Activity? {
+    var c: Context = this
+    while (c is ContextWrapper) {
+        if (c is Activity) return c
+        c = c.baseContext
+    }
+    return null
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun VideoPlayerScreen(onOpenWatch: (WatchConfig) -> Unit = {}) {
+fun VideoPlayerScreen(
+    onOpenWatch: (WatchConfig) -> Unit = {},
+    onPlayingChanged: (Boolean) -> Unit = {}
+) {
     val context = LocalContext.current
+    val prefs = remember(context) { context.applicationContext.getSharedPreferences("hampardeh_prefs", Context.MODE_PRIVATE) }
     val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
     var granted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED)
@@ -144,37 +191,110 @@ fun VideoPlayerScreen(onOpenWatch: (WatchConfig) -> Unit = {}) {
     var renameDraft by remember { mutableStateOf("") }
     var transferTarget by remember { mutableStateOf<TransferTarget?>(null) }
     var query by remember { mutableStateOf("") }
-    var byName by remember { mutableStateOf(false) }
-    val shownLibrary = if (byName) library.sortedBy { it.name.lowercase() } else library
-    val shownVideos = if (byName) deviceVideos.sortedBy { it.name.lowercase() } else deviceVideos
+    var sortMode by remember { mutableIntStateOf(0) } // 0 newest, 1 name, 2 duration
+    var folders by remember { mutableStateOf(MediaFolders.folders(context, MediaKind.VIDEO.key)) }
+    var currentFolder by remember { mutableStateOf<String?>(null) }
+    var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showMoveFolder by remember { mutableStateOf(false) }
+    var newFolderName by remember { mutableStateOf("") }
+    var showNewFolder by remember { mutableStateOf(false) }
+    var deleteConfirm by remember { mutableStateOf(false) }
+    var progressTick by remember { mutableIntStateOf(0) }
+
+    fun reloadFolders() {
+        folders = MediaFolders.folders(context, MediaKind.VIDEO.key)
+        if (currentFolder != null && currentFolder !in folders) currentFolder = null
+    }
+
+    val libraryEntries = library.map { film ->
+        val uri = Uri.fromFile(File(film.path))
+        VideoEntry(uri.toString(), uri, film.name, film.size, 0L, film.addedAt, film)
+    }
+    val deviceEntries = deviceVideos.map { media ->
+        VideoEntry(media.uri.toString(), media.uri, media.name, media.size, media.durationMs, media.dateAdded, null)
+    }
+    val allEntries = libraryEntries + deviceEntries
+    val folderSet = currentFolder?.let { MediaFolders.itemsIn(context, MediaKind.VIDEO.key, it) }
+    val visibleEntries = allEntries.filter { e ->
+        (folderSet == null || e.key in folderSet) && (query.isBlank() || e.name.contains(query, true))
+    }
+    val shownEntries = when (sortMode) {
+        1 -> visibleEntries.sortedBy { it.name.lowercase() }
+        2 -> visibleEntries.sortedByDescending { it.durationMs }
+        else -> visibleEntries.sortedByDescending { it.dateAdded }
+    }
+    val sortLabelRes = when (sortMode) {
+        1 -> R.string.sort_name
+        2 -> R.string.sort_duration
+        else -> R.string.sort_date
+    }
+
+    fun toggleSelect(key: String) {
+        selected = if (key in selected) selected - key else selected + key
+    }
+
+    fun assignSelectedToFolder(folder: String) {
+        MediaFolders.assign(context, MediaKind.VIDEO.key, selected, folder)
+        reloadFolders()
+        selected = emptySet()
+        Toast.makeText(context, R.string.saved_to_folder, Toast.LENGTH_SHORT).show()
+    }
+
+    fun removeSelectedFromFolder() {
+        val folder = currentFolder ?: return
+        val inFolder = MediaFolders.itemsIn(context, MediaKind.VIDEO.key, folder)
+        val remaining = inFolder - selected
+        MediaFolders.remove(context, MediaKind.VIDEO.key, inFolder)
+        if (remaining.isNotEmpty()) MediaFolders.assign(context, MediaKind.VIDEO.key, remaining, folder)
+        reloadFolders()
+        selected = emptySet()
+    }
+
+    fun deleteSelected() {
+        val keys = selected
+        val films = allEntries.filter { it.key in keys }.mapNotNull { it.film }
+        films.forEach { FilmLibrary.delete(context, it.id) }
+        library = FilmLibrary.list(context, "video")
+        MediaFolders.remove(context, MediaKind.VIDEO.key, keys)
+        keys.forEach { k -> VideoProgressStore.reset(context, k) }
+        reloadFolders()
+        selected = emptySet()
+        deleteConfirm = false
+        progressTick++
+    }
 
     if (playingItem != null) {
+        val item = playingItem!!
         LocalVideoPlayer(
-            item = playingItem!!,
-            onBack = { playingItem = null },
-            onTransfer = { transferTarget = TransferTarget(it.uri.toString(), it.name, MediaKind.VIDEO) }
+            item = item,
+            onBack = {
+                playingItem = null
+                progressTick++
+            },
+            onTransfer = { transferTarget = TransferTarget(it.uri.toString(), it.name, MediaKind.VIDEO) },
+            onPlayingChanged = onPlayingChanged
         )
         if (transferTarget != null) TransferDialog(transferTarget!!, onOpenWatch) { transferTarget = null }
         return
     }
 
-    Box(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B0B0D), Color(0xFF18150F), Color(0xFF0B0B0D))))
-    ) {
+    val pageBrush = themeBackgroundBrush(1.5f)
+    Box(Modifier.fillMaxSize().background(pageBrush)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    modifier = Modifier.size(38.dp).clip(CircleShape).background(brandGradient()),
+                    modifier = Modifier.size(38.dp).clip(CircleShape).background(themeGradient()),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.VideoLibrary, contentDescription = null, tint = Color(0xFF1A1205), modifier = Modifier.size(21.dp))
+                    Icon(Icons.Rounded.VideoLibrary, contentDescription = null, tint = Color.White, modifier = Modifier.size(21.dp))
                 }
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = stringResource(R.string.video_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = Color.White,
+                    modifier = Modifier.weight(1f)
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
@@ -182,10 +302,76 @@ fun VideoPlayerScreen(onOpenWatch: (WatchConfig) -> Unit = {}) {
                     value = query, onValueChange = { query = it.take(40) }, singleLine = true,
                     placeholder = { Text(stringResource(R.string.search)) },
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)
+                    shape = RoundedCornerShape(12.dp), colors = wmtFieldColors(), modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = { byName = !byName }) {
-                    Icon(Icons.Rounded.Speed, contentDescription = stringResource(if (byName) R.string.sort_name else R.string.sort_date), tint = if (byName) MaterialTheme.colorScheme.primary else Color.White)
+                IconButton(onClick = { sortMode = (sortMode + 1) % 3 }) {
+                    Icon(Icons.Rounded.Sort, contentDescription = stringResource(R.string.video_sort_default), tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+            Text(
+                text = stringResource(R.string.video_sort_label) + ": " + stringResource(sortLabelRes),
+                color = Color.White.copy(alpha = 0.85f),
+                style = MaterialTheme.typography.labelSmall
+            )
+            // Folders row (categories; tap to enter)
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FolderChip(text = stringResource(R.string.folder_all), selected = currentFolder == null, onClick = { currentFolder = null; selected = emptySet() })
+                folders.forEach { f ->
+                    FolderChip(text = f, selected = currentFolder == f, onClick = { currentFolder = if (currentFolder == f) null else f; selected = emptySet() })
+                }
+                FolderChip(text = "+ " + stringResource(R.string.folder_new), selected = false, onClick = { newFolderName = ""; showNewFolder = true })
+            }
+            if (selected.isNotEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.selected_count, selected.size),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = { newFolderName = ""; showMoveFolder = true }, modifier = Modifier.size(36.dp)) {
+                            Icon(Icons.Rounded.CreateNewFolder, contentDescription = stringResource(R.string.folder_move), tint = Color.White)
+                        }
+                        if (currentFolder != null) {
+                            IconButton(onClick = { removeSelectedFromFolder() }, modifier = Modifier.size(36.dp)) {
+                                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.folder_remove), tint = Color.White)
+                            }
+                        }
+                        if (selected.size == 1) {
+                            val e = allEntries.firstOrNull { it.key == selected.first() }
+                            if (e != null) {
+                                IconButton(onClick = {
+                                    transferTarget = TransferTarget(e.uri.toString(), e.name, MediaKind.VIDEO)
+                                    selected = emptySet()
+                                }, modifier = Modifier.size(36.dp)) {
+                                    Icon(Icons.Rounded.Send, contentDescription = stringResource(R.string.transfer_title), tint = Color.White)
+                                }
+                                if (e.film != null) {
+                                    IconButton(onClick = { renameTarget = e.film; renameDraft = e.film.name }, modifier = Modifier.size(36.dp)) {
+                                        Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.rename), tint = Color.White)
+                                    }
+                                }
+                            }
+                        }
+                        if (selected.any { k -> libraryEntries.any { it.key == k } }) {
+                            IconButton(onClick = { deleteConfirm = true }, modifier = Modifier.size(36.dp)) {
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.library_delete), tint = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                        IconButton(onClick = { selected = emptySet() }, modifier = Modifier.size(36.dp)) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.watch_cancel), tint = Color.White)
+                        }
+                    }
                 }
             }
             if (!granted) {
@@ -198,7 +384,7 @@ fun VideoPlayerScreen(onOpenWatch: (WatchConfig) -> Unit = {}) {
                         Text(
                             text = stringResource(R.string.device_media_permission),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color.White,
                             modifier = Modifier.weight(1f)
                         )
                         TextButton(onClick = { runCatching { permLauncher.launch(permission) } }) {
@@ -208,47 +394,32 @@ fun VideoPlayerScreen(onOpenWatch: (WatchConfig) -> Unit = {}) {
                 }
             }
             LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                val visibleLibrary = shownLibrary.filter { query.isBlank() || it.name.contains(query, true) }
-                val visibleVideos = shownVideos.filter { query.isBlank() || it.name.contains(query, true) }
-                if (visibleLibrary.isNotEmpty()) {
-                    item { SectionTitle(stringResource(R.string.video_library_title)) }
-                    items(visibleLibrary, key = { it.id }) { film ->
-                        LibraryVideoRow(
-                            film = film,
-                            onPlay = { playingItem = PlayItem(Uri.fromFile(File(film.path)), film.name) },
-                            onRename = {
-                                renameTarget = film
-                                renameDraft = film.name
-                            },
-                            onDelete = {
-                                FilmLibrary.delete(context, film.id)
-                                library = FilmLibrary.list(context, "video")
-                            },
-                            onTransfer = { transferTarget = TransferTarget(Uri.fromFile(File(film.path)).toString(), film.name, MediaKind.VIDEO) }
+                if (loading) {
+                    item {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                        }
+                    }
+                } else if (shownEntries.isEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.device_media_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.7f),
+                            modifier = Modifier.padding(8.dp)
                         )
                     }
-                }
-                if (granted) {
-                    item { SectionTitle(stringResource(R.string.device_media_title)) }
-                    if (loading) {
-                        item {
-                            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-                            }
-                        }
-                    } else if (visibleVideos.isEmpty()) {
-                        item {
-                            Text(
-                                text = stringResource(R.string.device_media_empty),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(8.dp)
-                            )
-                        }
-                    } else {
-                        items(visibleVideos, key = { it.uri.toString() }) { media ->
-                            DeviceVideoRow(media = media, onPlay = { playingItem = PlayItem(media.uri, media.name) }, onTransfer = { transferTarget = TransferTarget(media.uri.toString(), media.name, MediaKind.VIDEO) })
-                        }
+                } else {
+                    items(shownEntries, key = { it.key }) { entry ->
+                        val isSelected = entry.key in selected
+                        VideoRow(
+                            entry = entry,
+                            selected = isSelected,
+                            progressTick = progressTick,
+                            onClick = { if (selected.isEmpty()) playingItem = PlayItem(entry.key, entry.uri, entry.name) else toggleSelect(entry.key) },
+                            onLongClick = { toggleSelect(entry.key) },
+                            onPlay = { if (selected.isEmpty()) playingItem = PlayItem(entry.key, entry.uri, entry.name) else toggleSelect(entry.key) }
+                        )
                     }
                 }
                 item { Spacer(Modifier.size(8.dp)) }
@@ -256,17 +427,97 @@ fun VideoPlayerScreen(onOpenWatch: (WatchConfig) -> Unit = {}) {
         }
     }
     if (transferTarget != null) TransferDialog(transferTarget!!, onOpenWatch) { transferTarget = null }
+    if (showNewFolder) {
+        AlertDialog(
+            onDismissRequest = { showNewFolder = false },
+            shape = MaterialTheme.shapes.large,
+            title = { Text(stringResource(R.string.folder_new), color = Color.White) },
+            text = {
+                OutlinedTextField(
+                    value = newFolderName,
+                    onValueChange = { newFolderName = it.take(40) },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.folder_name_hint)) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = wmtFieldColors(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val clean = newFolderName.trim()
+                    if (clean.isNotEmpty()) {
+                        MediaFolders.createFolder(context, MediaKind.VIDEO.key, clean)
+                        reloadFolders()
+                        currentFolder = clean
+                    }
+                    showNewFolder = false
+                }) { Text(stringResource(R.string.watch_ok), color = MaterialTheme.colorScheme.primary) }
+            },
+            dismissButton = { TextButton(onClick = { showNewFolder = false }) { Text(stringResource(R.string.watch_cancel), color = Color.White) } }
+        )
+    }
+    if (showMoveFolder) {
+        AlertDialog(
+            onDismissRequest = { showMoveFolder = false },
+            shape = MaterialTheme.shapes.large,
+            title = { Text(stringResource(R.string.folder_move), color = Color.White) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    folders.forEach { f ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                                assignSelectedToFolder(f)
+                                showMoveFolder = false
+                            }
+                        ) {
+                            Text(f, color = Color.White, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
+                        }
+                    }
+                    OutlinedTextField(
+                        value = newFolderName,
+                        onValueChange = { newFolderName = it.take(40) },
+                        singleLine = true,
+                        placeholder = { Text(stringResource(R.string.folder_new)) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = wmtFieldColors(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TextButton(onClick = {
+                        val clean = newFolderName.trim()
+                        if (clean.isNotEmpty()) assignSelectedToFolder(clean)
+                        showMoveFolder = false
+                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.folder_move), color = MaterialTheme.colorScheme.primary) }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showMoveFolder = false }) { Text(stringResource(R.string.watch_cancel), color = Color.White) } }
+        )
+    }
+    if (deleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { deleteConfirm = false },
+            shape = MaterialTheme.shapes.large,
+            title = { Text(stringResource(R.string.library_delete), color = Color.White) },
+            text = { Text(stringResource(R.string.library_multi_delete_confirm), color = Color.White) },
+            confirmButton = { TextButton(onClick = { deleteSelected() }) { Text(stringResource(R.string.watch_ok), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { deleteConfirm = false }) { Text(stringResource(R.string.watch_cancel), color = Color.White) } }
+        )
+    }
     renameTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { renameTarget = null },
             shape = MaterialTheme.shapes.large,
-            title = { Text(stringResource(R.string.rename_title)) },
+            title = { Text(stringResource(R.string.rename_title), color = Color.White) },
             text = {
                 OutlinedTextField(
                     value = renameDraft,
                     onValueChange = { renameDraft = it.take(120) },
                     singleLine = true,
                     placeholder = { Text(stringResource(R.string.rename_hint)) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = wmtFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
             },
@@ -276,6 +527,7 @@ fun VideoPlayerScreen(onOpenWatch: (WatchConfig) -> Unit = {}) {
                     if (clean.isNotEmpty()) FilmLibrary.rename(context, target.id, clean)
                     renameTarget = null
                     library = FilmLibrary.list(context, "video")
+                    selected = emptySet()
                 }) { Text(stringResource(R.string.watch_ok)) }
             },
             dismissButton = {
@@ -286,92 +538,191 @@ fun VideoPlayerScreen(onOpenWatch: (WatchConfig) -> Unit = {}) {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
-    )
-}
-
-@Composable
-private fun LibraryVideoRow(
-    film: LibraryFilm,
-    onPlay: () -> Unit,
-    onRename: () -> Unit,
-    onDelete: () -> Unit,
-    onTransfer: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-            .clickable(onClick = onPlay)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
+private fun FolderChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        contentColor = if (selected) Color.White else Color.White.copy(alpha = 0.85f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = if (selected) 0.9f else 0.35f)),
+        modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable(onClick = onClick)
     ) {
-        IconButton(onClick = onPlay, modifier = Modifier.size(36.dp)) {
-            Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.play_local), tint = MaterialTheme.colorScheme.primary)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(film.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(formatSize(film.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        IconButton(onClick = onTransfer, modifier = Modifier.size(34.dp)) {
-            Icon(Icons.Rounded.Send, contentDescription = stringResource(R.string.transfer_title), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-        }
-        IconButton(onClick = onRename, modifier = Modifier.size(34.dp)) {
-            Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.rename), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-        }
-        IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
-            Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.library_delete), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
-        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+        )
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DeviceVideoRow(media: DeviceMedia, onPlay: () -> Unit, onTransfer: () -> Unit) {
+private fun VideoRow(
+    entry: VideoEntry,
+    selected: Boolean,
+    progressTick: Int,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onPlay: () -> Unit
+) {
+    val context = LocalContext.current
+    val progress = remember(entry.key, progressTick) { VideoProgressStore.get(context, entry.key) }
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
-            .clickable(onClick = onPlay)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+            )
+            .border(
+                if (selected) 1.2.dp else 0.dp,
+                if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                RoundedCornerShape(12.dp)
+            )
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(56.dp, 40.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onPlay), contentAlignment = Alignment.Center) {
-            VideoThumb(media.uri)
+        Box(
+            modifier = Modifier.size(84.dp, 54.dp).clip(RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            VideoThumb(entry.uri)
+            if (progress != null && progress.durMs > 0L) {
+                Box(
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp)
+                        .background(Color.Black.copy(alpha = 0.55f))
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(progress.fraction).height(4.dp)
+                            .background(MaterialTheme.colorScheme.primary)
+                    )
+                }
+                if (progress.completed) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                }
+            }
         }
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
-            Text(media.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(entry.name, style = MaterialTheme.typography.bodyMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val details = buildString {
+                if (entry.durationMs > 0L) append(formatTimeMs(entry.durationMs))
+                val sz = formatSize(entry.size)
+                if (sz.isNotEmpty()) {
+                    if (isNotEmpty()) append(" · ")
+                    append(sz)
+                }
+            }
             Text(
-                text = (if (media.durationMs > 0) formatTimeMs(media.durationMs) + " · " else "") + formatSize(media.size),
+                text = details,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = Color.White.copy(alpha = 0.68f)
             )
         }
-        IconButton(onClick = onTransfer, modifier = Modifier.size(34.dp)) {
-            Icon(Icons.Rounded.Send, contentDescription = stringResource(R.string.transfer_title), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+        IconButton(onClick = onPlay, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.play_local), tint = MaterialTheme.colorScheme.primary)
         }
     }
 }
 
 @Composable
-private fun LocalVideoPlayer(item: PlayItem, onBack: () -> Unit, onTransfer: (PlayItem) -> Unit) {
+private fun LocalVideoPlayer(
+    item: PlayItem,
+    onBack: () -> Unit,
+    onTransfer: (PlayItem) -> Unit,
+    onPlayingChanged: (Boolean) -> Unit
+) {
     val context = LocalContext.current
+    val prefs = remember(context) { context.applicationContext.getSharedPreferences("hampardeh_prefs", Context.MODE_PRIVATE) }
     val view = LocalView.current
     val activity = remember(view) { view.context.activityOrNull() }
     var locked by remember { mutableStateOf(false) }
     var speedIdx by remember { mutableStateOf(0) }
     val speeds = listOf(1f, 1.5f, 2f, 3f, 0.5f)
-    var brightness by remember { mutableStateOf(1f) }
-    var dragZone by remember { mutableStateOf(0) }
+    var brightness by remember { mutableFloatStateOf(1f) }
+    var dragZone by remember { mutableIntStateOf(0) }
     val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
     val player = remember { ExoPlayer.Builder(context.applicationContext).build() }
     var playing by remember { mutableStateOf(false) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
+    var cueText by remember { mutableStateOf("") }
+    val restored = remember { booleanArrayOf(false) }
+
+    // Subtitle state (shared with the room player through the same prefs keys).
+    var subUri by remember { mutableStateOf<Uri?>(null) }
+    var subMime by remember { mutableStateOf<String?>(null) }
+    var subName by remember { mutableStateOf<String?>(null) }
+    var subSize by remember { mutableFloatStateOf(prefs.getFloat("sub_size", 18f).coerceIn(10f, 40f)) }
+    var subBg by remember { mutableIntStateOf(prefs.getInt("sub_bg", 0xCC000000.toInt())) }
+    var subOpacity by remember { mutableFloatStateOf(prefs.getFloat("sub_opacity", 0.8f).coerceIn(0f, 1f)) }
+    var subText by remember { mutableIntStateOf(prefs.getInt("sub_text", 0xFFFFFFFF.toInt())) }
+    var subBold by remember { mutableStateOf(prefs.getBoolean("sub_bold", false)) }
+    var subLine by remember { mutableFloatStateOf(prefs.getFloat("sub_line", 1.35f).coerceIn(0.9f, 2.5f)) }
+    var showSubtitleDialog by remember { mutableStateOf(false) }
+
+    fun buildItem(): MediaItem {
+        val u = subUri
+        val m = subMime
+        if (u != null && m != null) {
+            val config = MediaItem.SubtitleConfiguration.Builder(u)
+                .setMimeType(m)
+                .setLanguage("und")
+                .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                .build()
+            return MediaItem.Builder().setUri(item.uri).setSubtitleConfigurations(listOf(config)).build()
+        }
+        return MediaItem.fromUri(item.uri)
+    }
+
+    fun reloadWithSubtitle(wasPlaying: Boolean, pos: Long) {
+        player.setMediaItem(buildItem())
+        player.prepare()
+        if (pos > 0L) player.seekTo(pos)
+        if (wasPlaying) player.play()
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .build()
+    }
+
+    val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val name = queryDisplayName(context, uri) ?: uri.lastPathSegment ?: "subtitle"
+            val lower = name.lowercase()
+            val mime = when {
+                lower.endsWith(".vtt") -> MimeTypes.TEXT_VTT
+                lower.endsWith(".srt") -> MimeTypes.APPLICATION_SUBRIP
+                else -> null
+            }
+            if (mime == null) {
+                Toast.makeText(context, R.string.subtitle_unsupported, Toast.LENGTH_LONG).show()
+            } else {
+                val wasPlaying = player.playWhenReady
+                val pos = player.currentPosition.coerceAtLeast(0L)
+                subUri = uri
+                subMime = mime
+                subName = name
+                reloadWithSubtitle(wasPlaying, pos)
+            }
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onPlayingChanged(true)
+        onDispose { onPlayingChanged(false) }
+    }
+
     DisposableEffect(player) {
         player.setMediaItem(MediaItem.fromUri(item.uri))
         player.prepare()
@@ -380,28 +731,63 @@ private fun LocalVideoPlayer(item: PlayItem, onBack: () -> Unit, onTransfer: (Pl
             override fun onPlaybackStateChanged(state: Int) {
                 val d = player.duration
                 duration = if (d == C.TIME_UNSET || d < 0) 0L else d
+                if (state == Player.STATE_READY && !restored[0]) {
+                    restored[0] = true
+                    val saved = VideoProgressStore.get(context, item.key)
+                    val total = duration
+                    if (saved != null && !saved.completed && total > 0L && saved.posMs in 1500L until total) {
+                        player.seekTo(saved.posMs)
+                    }
+                }
+                if (state == Player.STATE_ENDED) {
+                    VideoProgressStore.save(context, item.key, duration.coerceAtLeast(1L), duration.coerceAtLeast(1L))
+                }
+            }
+            override fun onCues(cueGroup: CueGroup) {
+                val text = cueGroup.cues.mapNotNull { it.text?.toString()?.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
+                if (text != cueText) cueText = text
             }
         }
         player.addListener(listener)
         runCatching { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR }
         onDispose {
+            val d = player.duration
+            val safeDur = if (d != C.TIME_UNSET && d > 0) d else duration
+            if (safeDur > 0L) VideoProgressStore.save(context, item.key, player.currentPosition.coerceAtLeast(0L), safeDur)
             player.removeListener(listener)
             player.release()
             runCatching { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
         }
     }
     LaunchedEffect(player) {
+        var lastSave = 0L
         while (true) {
             position = player.currentPosition.coerceAtLeast(0L)
+            val d = player.duration
+            if (d != C.TIME_UNSET && d > 0) duration = d
+            val now = System.currentTimeMillis()
+            if (duration > 0L && now - lastSave > 1000L) {
+                VideoProgressStore.save(context, item.key, position, duration)
+                lastSave = now
+            }
             delay(400)
         }
     }
-    BackHandler { onBack() }
+    val saveNow: () -> Unit = {
+        val d = player.duration
+        val safeDur = if (d != C.TIME_UNSET && d > 0) d else duration
+        if (safeDur > 0L) VideoProgressStore.save(context, item.key, player.currentPosition.coerceAtLeast(0L), safeDur)
+    }
+    BackHandler {
+        saveNow()
+        onBack()
+    }
     val exo = player
     Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
         detectTapGestures(onDoubleTap = { off -> player.seekTo((player.currentPosition + if (off.x > size.width / 2) 10000 else -10000).coerceIn(0L, duration.coerceAtLeast(0L))) })
     }.pointerInput(Unit) {
-        var startVol = 0; var startBri = 1f
+        var startVol = 0
+        var startBri = 1f
         detectDragGestures(
             onDragStart = { off ->
                 dragZone = if (off.x > size.width / 2) 2 else 1
@@ -434,18 +820,59 @@ private fun LocalVideoPlayer(item: PlayItem, onBack: () -> Unit, onTransfer: (Pl
                     setShutterBackgroundColor(android.graphics.Color.BLACK)
                 }
             },
-            update = { pv -> pv.player = exo },
+            update = { pv ->
+                pv.player = exo
+                val sv = pv.subtitleView
+                if (sv != null) sv.visibility = android.view.View.GONE
+            },
             modifier = Modifier.fillMaxSize()
         )
+        // Rounded Compose subtitle overlay (same style/settings as the room player).
+        if (cueText.isNotBlank()) {
+            val baseBg = subBg
+            val baseAlpha = android.graphics.Color.alpha(baseBg)
+            val finalAlpha = ((baseAlpha / 255f) * subOpacity * 255f).toInt().coerceIn(0, 255)
+            val bgColor = android.graphics.Color.argb(
+                finalAlpha,
+                android.graphics.Color.red(baseBg),
+                android.graphics.Color.green(baseBg),
+                android.graphics.Color.blue(baseBg)
+            )
+            val lineHeightSp = (subSize * subLine).sp
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp)
+                    .padding(bottom = 128.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(shape = RoundedCornerShape(12.dp), color = Color(bgColor)) {
+                    Text(
+                        text = cueText,
+                        color = Color(subText),
+                        fontSize = subSize.sp,
+                        lineHeight = lineHeightSp,
+                        fontWeight = if (subBold) FontWeight.Bold else FontWeight.Normal,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = subSize.sp, lineHeight = lineHeightSp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
         Row(
-            modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+            modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = { saveNow(); onBack() }, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White)
             }
             Text(item.name, color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            IconButton(onClick = { onTransfer(item) }, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = { showSubtitleDialog = true }, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Rounded.Subtitles, contentDescription = stringResource(R.string.subtitle_title), tint = if (subUri != null) MaterialTheme.colorScheme.primary else Color.White)
+            }
+            IconButton(onClick = { saveNow(); onTransfer(item) }, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.Rounded.Send, contentDescription = stringResource(R.string.transfer_title), tint = Color.White)
             }
             IconButton(onClick = {
@@ -467,8 +894,19 @@ private fun LocalVideoPlayer(item: PlayItem, onBack: () -> Unit, onTransfer: (Pl
                     Text(formatTimeMs(position), color = Color.White, style = MaterialTheme.typography.labelSmall)
                     Slider(
                         value = if (duration > 0) (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f,
-                        onValueChange = { frac -> if (duration > 0) player.seekTo((frac * duration).toLong()) },
+                        onValueChange = { frac ->
+                            if (duration > 0) {
+                                val target = (frac * duration).toLong()
+                                player.seekTo(target)
+                                position = target
+                            }
+                        },
                         enabled = duration > 0,
+                        colors = SliderDefaults.colors(
+                            thumbColor = MaterialTheme.colorScheme.primary,
+                            activeTrackColor = MaterialTheme.colorScheme.primary,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.3f)
+                        ),
                         modifier = Modifier.weight(1f).padding(horizontal = 6.dp)
                     )
                     Text(formatTimeMs(duration), color = Color.White, style = MaterialTheme.typography.labelSmall)
@@ -479,7 +917,7 @@ private fun LocalVideoPlayer(item: PlayItem, onBack: () -> Unit, onTransfer: (Pl
                     Icon(Icons.Rounded.Replay10, contentDescription = stringResource(R.string.watch_back_10), tint = Color.White)
                 }
                 Box(
-                    modifier = Modifier.size(48.dp).clip(CircleShape).background(brandGradient())
+                    modifier = Modifier.size(48.dp).clip(CircleShape).background(themeGradient())
                         .clickable {
                             if (player.isPlaying) player.pause() else { if (player.playbackState == Player.STATE_ENDED) player.seekTo(0); player.play() }
                         },
@@ -488,7 +926,7 @@ private fun LocalVideoPlayer(item: PlayItem, onBack: () -> Unit, onTransfer: (Pl
                     Icon(
                         if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         contentDescription = stringResource(if (playing) R.string.watch_pause else R.string.watch_play),
-                        tint = Color(0xFF1A1205),
+                        tint = Color.White,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -502,15 +940,195 @@ private fun LocalVideoPlayer(item: PlayItem, onBack: () -> Unit, onTransfer: (Pl
             }
         }
     }
+
+    if (showSubtitleDialog) {
+        LocalSubtitleDialog(
+            subName = subName,
+            sizeSp = subSize,
+            bgArgb = subBg,
+            opacity = subOpacity,
+            textArgb = subText,
+            bold = subBold,
+            lineSpacing = subLine,
+            onPickFile = { runCatching { subtitlePicker.launch(arrayOf("*/*")) } },
+            onRemove = {
+                val wasPlaying = player.playWhenReady
+                val pos = player.currentPosition.coerceAtLeast(0L)
+                subUri = null
+                subMime = null
+                subName = null
+                cueText = ""
+                reloadWithSubtitle(wasPlaying, pos)
+            },
+            onSetSize = { v -> subSize = v; prefs.edit().putFloat("sub_size", v).apply() },
+            onSetBg = { v -> subBg = v; prefs.edit().putInt("sub_bg", v).apply() },
+            onSetOpacity = { v -> subOpacity = v; prefs.edit().putFloat("sub_opacity", v).apply() },
+            onSetText = { v -> subText = v; prefs.edit().putInt("sub_text", v).apply() },
+            onSetBold = { v -> subBold = v; prefs.edit().putBoolean("sub_bold", v).apply() },
+            onSetLine = { v -> subLine = v; prefs.edit().putFloat("sub_line", v).apply() },
+            onDismiss = { showSubtitleDialog = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LocalSubtitleDialog(
+    subName: String?,
+    sizeSp: Float,
+    bgArgb: Int,
+    opacity: Float,
+    textArgb: Int,
+    bold: Boolean,
+    lineSpacing: Float,
+    onPickFile: () -> Unit,
+    onRemove: () -> Unit,
+    onSetSize: (Float) -> Unit,
+    onSetBg: (Int) -> Unit,
+    onSetOpacity: (Float) -> Unit,
+    onSetText: (Int) -> Unit,
+    onSetBold: (Boolean) -> Unit,
+    onSetLine: (Float) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.large,
+        title = { Text(stringResource(R.string.subtitle_settings), color = Color.White) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = subName ?: stringResource(R.string.subtitle_none),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = onPickFile, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Rounded.Upload, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.subtitle_add), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (subName != null) {
+                        TextButton(onClick = onRemove, modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.subtitle_remove), color = MaterialTheme.colorScheme.error, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.subtitle_size) + "  " + sizeSp.toInt(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White
+                )
+                Slider(value = sizeSp, onValueChange = onSetSize, valueRange = 10f..40f, modifier = Modifier.fillMaxWidth())
+                Text(
+                    text = stringResource(R.string.subtitle_line_spacing) + "  " + String.format("%.1f", lineSpacing),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White
+                )
+                Slider(value = lineSpacing, onValueChange = onSetLine, valueRange = 0.9f..2.5f, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.subtitle_bg), style = MaterialTheme.typography.labelMedium, color = Color.White)
+                val bgOptions = listOf(
+                    0x00000000 to R.string.subtitle_bg_none,
+                    0xCC000000.toInt() to R.string.subtitle_bg_black,
+                    0xCC4C1D95.toInt() to R.string.subtitle_bg_purple,
+                    0xCCB45309.toInt() to R.string.subtitle_bg_yellow,
+                    0xCC1D4ED8.toInt() to R.string.subtitle_bg_blue,
+                    0xCCB91C1C.toInt() to R.string.subtitle_color_red,
+                    0xCC15803D.toInt() to R.string.subtitle_color_green
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    bgOptions.forEach { (argb, labelRes) ->
+                        val selectedBg = bgArgb == argb
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (selectedBg) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            contentColor = if (selectedBg) MaterialTheme.colorScheme.onPrimary else Color.White,
+                            modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { onSetBg(argb) }
+                        ) {
+                            Text(
+                                text = stringResource(labelRes),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.subtitle_opacity) + "  " + (opacity * 100).toInt() + "٪",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White
+                )
+                Slider(value = opacity, onValueChange = onSetOpacity, valueRange = 0f..1f, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.subtitle_text_color), style = MaterialTheme.typography.labelMedium, color = Color.White)
+                val textOptions = listOf(
+                    0xFFFFFFFF.toInt() to R.string.subtitle_color_white,
+                    0xFFFFFF00.toInt() to R.string.subtitle_color_yellow,
+                    0xFF22D3EE.toInt() to R.string.subtitle_color_cyan,
+                    0xFF4ADE80.toInt() to R.string.subtitle_color_green,
+                    0xFFFB923C.toInt() to R.string.subtitle_color_orange,
+                    0xFFF472B6.toInt() to R.string.subtitle_color_pink,
+                    0xFFEF4444.toInt() to R.string.subtitle_color_red,
+                    0xFF60A5FA.toInt() to R.string.subtitle_color_blue,
+                    0xFFA855F7.toInt() to R.string.subtitle_color_purple
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    textOptions.forEach { (argb, labelRes) ->
+                        val selectedColor = textArgb == argb
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (selectedColor) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            contentColor = if (selectedColor) MaterialTheme.colorScheme.onPrimary else Color.White,
+                            modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { onSetText(argb) }
+                        ) {
+                            Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(12.dp).clip(CircleShape).background(Color(argb)))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(labelRes),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.subtitle_bold),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(checked = bold, onCheckedChange = onSetBold)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_ok), color = MaterialTheme.colorScheme.primary) }
+        }
+    )
 }
 
 private fun formatSize(bytes: Long): String =
     if (bytes <= 0) "" else if (bytes >= 1048576) String.format("%.1f MB", bytes / 1048576.0) else String.format("%.0f KB", bytes / 1024.0)
 
+private fun queryDisplayName(context: Context, uri: Uri): String? {
+    var name: String? = null
+    runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) name = c.getString(0)
+        }
+    }
+    return name ?: uri.lastPathSegment
+}
+
 @Composable
 private fun VideoThumb(uri: Uri) {
     val context = LocalContext.current
-    var bmp by remember { mutableStateOf<Bitmap?>(null) }
+    var bmp by remember(uri) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(uri) {
         bmp = withContext(Dispatchers.IO) {
             runCatching {
@@ -525,7 +1143,7 @@ private fun VideoThumb(uri: Uri) {
     }
     val b = bmp
     if (b != null) {
-        Image(bitmap = b.asImageBitmap(), contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Image(bitmap = b.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     } else {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary)

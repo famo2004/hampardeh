@@ -335,4 +335,22 @@
     <string name="all">All</string>
     <string name="add_playlist">Add to playlist</string>
     <string name="video_sort_default">Sort</string>
+    <string name="music_room_section_title">Music room</string>
+    <string name="sort_duration">Duration</string>
+    <string name="folder_all">All</string>
+    <string name="folder_new">New folder</string>
+    <string name="folder_move">Move to folder</string>
+    <string name="folder_name_hint">Folder name</string>
+    <string name="folder_remove">Remove from folder</string>
+    <string name="folders_title">Folders</string>
+    <string name="playlist_remove">Remove from playlist</string>
+    <string name="playlist_add">Add to playlist</string>
+    <string name="subtitle_line_spacing">Line spacing</string>
+    <string name="subtitle_add">Add subtitle</string>
+    <string name="subtitle_none">No subtitle</string>
+    <string name="subtitle_remove">Remove subtitle</string>
+    <string name="subtitle_settings">Subtitle settings</string>
+    <string name="saved_to_folder">Moved to folder</string>
+    <string name="video_sort_label">Sort</string>
+    <string name="library_multi_delete_confirm">Delete selected items?</string>
 </resources>
