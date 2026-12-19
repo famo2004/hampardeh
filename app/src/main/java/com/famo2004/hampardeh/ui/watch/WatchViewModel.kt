@@ -42,7 +42,6 @@ import com.famo2004.hampardeh.screenshare.RemoteScreenDecoder
 import com.famo2004.hampardeh.screenshare.ScreenShareHub
 import com.famo2004.hampardeh.screenshare.ScreenShareService
 import com.famo2004.hampardeh.util.SyncPolicy
-import com.famo2004.hampardeh.voice.VoiceChat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -88,6 +87,7 @@ data class ReactionUi(
     val id: Long,
     val mine: Boolean,
     val emojiKey: String,
+    val text: String,
     val senderName: String,
     val timeMs: Long
 )
@@ -103,12 +103,15 @@ val WMT_REACTIONS: List<Pair<String, String>> = listOf(
 
 private val WMT_REACTION_KEYS: Set<String> = WMT_REACTIONS.map { it.first }.toSet()
 
+/** Quick text reactions shared with other clients (shown in rounded low-opacity chips). */
+val WMT_QUICK_TEXTS: List<String> = listOf("Wow!", "Wtf", "Oh, shit")
+private val WMT_QUICK_TEXT_SET: Set<String> = WMT_QUICK_TEXTS.toSet()
+
 data class ParticipantUi(
     val id: String,
     val name: String,
     val isMe: Boolean,
     val isMaster: Boolean,
-    val micOn: Boolean,
     val online: Boolean
 )
 
@@ -196,7 +199,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
 
     private val _ui = MutableStateFlow(
         WatchUiState(
-            participants = listOf(ParticipantUi(clientId, myName, isMe = true, isMaster = true, micOn = false, online = true)),
+            participants = listOf(ParticipantUi(clientId, myName, isMe = true, isMaster = true, online = true)),
             subtitleSizeSp = prefs.getFloat("sub_size", 18f).coerceIn(10f, 40f),
             subtitleBgArgb = prefs.getInt("sub_bg", 0xCC000000.toInt()),
             subtitleOpacity = prefs.getFloat("sub_opacity", 0.8f).coerceIn(0f, 1f),
@@ -217,7 +220,6 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         val id: String,
         var name: String,
         var lastSeen: Long,
-        var micOn: Boolean = false,
         var typing: Boolean = false,
         var typingUntil: Long = 0L,
         var isHostRole: Boolean = false
@@ -232,7 +234,6 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
 
     private class PendingPeer(val id: String, var name: String, var lastSeen: Long)
     @Volatile private var typingLocal = false
-    @Volatile private var micLocal = false
     private var lastHelloAt = 0L
     private var lastTickAt = 0L
     private var lastTypingPresenceAt = 0L
@@ -260,10 +261,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     private var nextReactionId = 1L
     private var composerPausedPlayback = false
 
-    // Voice / screen share
-    private var voice: VoiceChat? = null
-    private var voiceSeq = 0L
-    private var lastVoiceConfig: ByteArray? = null
+    // Screen share
     private var lastScreenConfigB64: String? = null
     private var lastScreenWidth = 0
     private var lastScreenHeight = 0
@@ -307,7 +305,6 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         if (config.mode == WatchMode.LAN_HOST) {
             videoServer = LanVideoServer(app)
         }
-        setupVoice()
         setupScreenShare()
         refreshLibrary()
         startLink()
@@ -356,7 +353,6 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         .put("from", clientId)
         .put("name", myName)
         .put("role", if (isHost) "host" else "guest")
-        .put("mic", micLocal)
         .put("typing", typingLocal)
         .put("pending", !approvedLocal)
 
@@ -373,7 +369,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     }
 
     private fun sendPresence() {
-        send(JSONObject().put("t", "presence").put("mic", micLocal).put("typing", typingLocal))
+        send(JSONObject().put("t", "presence").put("typing", typingLocal))
     }
 
     private fun onLinkEvent(event: LinkEvent) {
@@ -441,7 +437,6 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     }
 
     private fun clearAllPeers() {
-        for (p in peers.values) voice?.onRemoteStop(p.id)
         peers.clear()
         stopIncomingScreen()
         updateParticipantsUi()
@@ -459,9 +454,9 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         val master = masterId()
         val now = SystemClock.elapsedRealtime()
         val list = ArrayList<ParticipantUi>(peers.size + 1)
-        list.add(ParticipantUi(clientId, myName, isMe = true, isMaster = master == clientId, micOn = micLocal, online = true))
+        list.add(ParticipantUi(clientId, myName, isMe = true, isMaster = master == clientId, online = true))
         for (p in peers.values) {
-            list.add(ParticipantUi(p.id, p.name, isMe = false, isMaster = master == p.id, micOn = p.micOn, online = true))
+            list.add(ParticipantUi(p.id, p.name, isMe = false, isMaster = master == p.id, online = true))
         }
         val typing = peers.values.filter { it.typing && it.typingUntil > now }.map { it.name }
         _ui.update {
@@ -576,9 +571,6 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             peers[from] = peer
             ChatNotifier.notifyMember(app, peer.name, true)
             if (isHost) sendStateTo(from)
-            if (micLocal) {
-                lastVoiceConfig?.let { send(JSONObject().put("t", "voice_cfg").put("data", encodeB64(it))) }
-            }
             val screenCfg = lastScreenConfigB64
             if (ScreenShareHub.sharing.value && screenCfg != null) {
                 send(
@@ -605,16 +597,6 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         }
         val p = peer
         var dirty = false
-        if (json.has("mic")) {
-            val newMic = json.optBoolean("mic", false)
-            if (newMic && !p.micOn) {
-                p.micOn = true
-                onSomeoneStartedTalking()
-            } else if (!newMic) {
-                p.micOn = false
-            }
-            dirty = true
-        }
         if (json.has("typing")) {
             val newTyping = json.optBoolean("typing", false)
             p.typing = newTyping
@@ -634,7 +616,9 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             }
             "reaction" -> {
                 val key = json.optString("emoji").trim()
-                if (key in WMT_REACTION_KEYS) addReaction(key, mine = false, senderName = p.name)
+                val txt = json.optString("text").trim()
+                if (key in WMT_REACTION_KEYS) addReaction(key, "", mine = false, senderName = p.name)
+                else if (txt in WMT_QUICK_TEXT_SET) addReaction("", txt, mine = false, senderName = p.name)
             }
             "sync" -> applyRemoteSync(json.optLong("pos", 0L), json.optBoolean("playing", false), json.optBoolean("seek", false))
             "tick" -> if (!isMasterNow()) applyTick(json.optLong("pos", 0L), json.optBoolean("playing", false))
@@ -664,11 +648,6 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
                     updateSnapshot()
                 }
             }
-            "voice_cfg" -> decodeB64(json.optString("data"))?.let { voice?.onRemoteConfig(from, it) }
-            "voice_frame" -> decodeB64(json.optString("data"))?.let {
-                voice?.onRemoteFrame(from, json.optLong("seq", 0L), it)
-            }
-            "voice_stop" -> voice?.onRemoteStop(from)
             "screen_cfg" -> {
                 val active = _ui.value.screenShare
                 if (active == null || active.senderId == from) {
@@ -719,7 +698,6 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     private fun removePeer(id: String) {
         val removed = peers.remove(id) ?: return
         ChatNotifier.notifyMember(app, removed.name, false)
-        voice?.onRemoteStop(id)
         if (screenSenderId == id) stopIncomingScreen()
         if (_ui.value.screenShare?.senderId == id) _ui.update { it.copy(jpegShare = null, jpegSenderName = null, screenShare = null) }
         updateParticipantsUi()
@@ -776,7 +754,6 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         for (id in expired) {
             val gone = peers.remove(id)
             if (gone != null) ChatNotifier.notifyMember(app, gone.name, false)
-            voice?.onRemoteStop(id)
             if (screenSenderId == id) stopIncomingScreen()
             changed = true
         }
@@ -1287,7 +1264,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         }
     }
 
-    // ------------------------------------------------------------------ chat / typing / mic
+    // ------------------------------------------------------------------ chat / typing / reactions
 
     private fun addChatMessage(text: String, mine: Boolean, senderName: String) {
         val msg = ChatMessage(nextMessageId++, mine, text, System.currentTimeMillis(), senderName)
@@ -1309,9 +1286,9 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         sendPresence()
     }
 
-    private fun addReaction(key: String, mine: Boolean, senderName: String) {
+    private fun addReaction(emojiKey: String, text: String, mine: Boolean, senderName: String) {
         val id = nextReactionId++
-        val item = ReactionUi(id, mine, key, senderName, System.currentTimeMillis())
+        val item = ReactionUi(id, mine, emojiKey, text, senderName, System.currentTimeMillis())
         _ui.update { it.copy(reactions = (it.reactions + item).takeLast(24)) }
         scope.launch {
             delay(4200)
@@ -1322,7 +1299,13 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
     fun sendReaction(key: String) {
         if (key !in WMT_REACTION_KEYS) return
         send(JSONObject().put("t", "reaction").put("emoji", key))
-        addReaction(key, mine = true, senderName = myName)
+        addReaction(key, "", mine = true, senderName = myName)
+    }
+
+    fun sendTextReaction(text: String) {
+        if (text !in WMT_QUICK_TEXT_SET) return
+        send(JSONObject().put("t", "reaction").put("text", text))
+        addReaction("", text, mine = true, senderName = myName)
     }
 
     /** Pause film the moment the inline message composer opens; remember whether to resume on send. */
@@ -1373,73 +1356,8 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
         sendPresence()
     }
 
-    fun setMicOn(on: Boolean) {
-        if (closed || on == micLocal) return
-        if (on) {
-            micLocal = true
-            pauseForTalk()
-            voice?.setMuted(true)
-            voice?.startCapture()
-            sendPresence()
-            updateParticipantsUi()
-        } else {
-            micLocal = false
-            voice?.stopCapture()
-            voice?.setMuted(false)
-            sendPresence()
-            updateParticipantsUi()
-        }
-    }
-
     fun clearUnread() {
         if (_ui.value.unreadCount != 0) _ui.update { it.copy(unreadCount = 0) }
-    }
-
-    // ------------------------------------------------------------------ voice chat
-
-    private fun setupVoice() {
-        voice = VoiceChat(
-            onConfig = { bytes ->
-                mainHandler.post {
-                    if (!closed) {
-                        lastVoiceConfig = bytes
-                        send(JSONObject().put("t", "voice_cfg").put("data", encodeB64(bytes)))
-                    }
-                }
-            },
-            onFrame = { bytes ->
-                mainHandler.post {
-                    if (!closed) {
-                        send(JSONObject().put("t", "voice_frame").put("seq", voiceSeq++).put("data", encodeB64(bytes)))
-                    }
-                }
-            },
-            onCaptureStopped = {
-                mainHandler.post {
-                    if (closed) return@post
-                    send(JSONObject().put("t", "voice_stop"))
-                    if (micLocal) {
-                        micLocal = false
-                        voice?.setMuted(false)
-                        sendPresence()
-                        updateParticipantsUi()
-                    }
-                }
-            },
-            onError = {
-                mainHandler.post {
-                    if (closed) return@post
-                    if (micLocal) {
-                        micLocal = false
-                        voice?.stopCapture()
-                        voice?.setMuted(false)
-                        sendPresence()
-                        updateParticipantsUi()
-                        Toast.makeText(app, R.string.voice_mic_error, Toast.LENGTH_LONG).show()
-                    }
-                }
-            }
-        )
     }
 
     // ------------------------------------------------------------------ screen share
@@ -1643,10 +1561,6 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             l?.send(JSONObject().put("t", "bye").put("from", clientId).put("name", myName))
         }
         closed = true
-        micLocal = false
-        runCatching { voice?.stopCapture() }
-        runCatching { voice?.release() }
-        voice = null
         runCatching { incomingScreen?.release() }
         incomingScreen = null
         if (ScreenShareHub.sharing.value) runCatching { ScreenShareService.stop(app) }

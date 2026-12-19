@@ -1,8 +1,6 @@
 package com.famo2004.hampardeh.ui.watch
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -39,8 +37,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.ScreenShare
@@ -79,7 +75,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.famo2004.hampardeh.R
 import com.famo2004.hampardeh.net.RoomCodes
@@ -89,7 +84,7 @@ import com.famo2004.hampardeh.ui.components.GradientButton
 import com.famo2004.hampardeh.ui.components.IconBadge
 import com.famo2004.hampardeh.ui.theme.BrandBlue
 
-/** Full-screen chat destination with complete history, composer and compact members/voice sheet. */
+/** Full-screen chat destination with complete history, composer and compact members sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatHall(
@@ -188,7 +183,7 @@ fun ChatHall(
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.People, contentDescription = stringResource(R.string.drawer_voice_people), modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.People, contentDescription = stringResource(R.string.watch_people_label), modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(
                     text = "\u202A${ui.participants.size}/8\u202C",
@@ -336,10 +331,6 @@ internal fun HallMessageRow(msg: ChatMessage, onCopy: (String) -> Unit) {
 @Composable
 private fun MembersSheetContent(ui: WatchUiState, vm: WatchViewModel, onClose: () -> Unit) {
     val context = LocalContext.current
-    val myMic = ui.participants.firstOrNull { it.isMe }?.micOn == true
-    val micPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) vm.setMicOn(true)
-    }
     val projection = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         val data = res.data
         if (res.resultCode == android.app.Activity.RESULT_OK && data != null) {
@@ -355,40 +346,20 @@ private fun MembersSheetContent(ui: WatchUiState, vm: WatchViewModel, onClose: (
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            GradientButton(
-                text = stringResource(if (myMic) R.string.voice_mic_off else R.string.voice_mic_on),
-                onClick = {
-                    if (myMic) vm.setMicOn(false)
-                    else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.setMicOn(true)
-                    else micPerm.launch(Manifest.permission.RECORD_AUDIO)
-                },
-                icon = if (myMic) Icons.Rounded.MicOff else Icons.Rounded.Mic,
-                modifier = Modifier.weight(1f),
-                height = 44.dp
-            )
-            GradientButton(
-                text = stringResource(if (ui.iAmSharingScreen) R.string.share_screen_stop else R.string.share_screen),
-                onClick = {
-                    if (ui.iAmSharingScreen) {
-                        ScreenShareService.stop(context)
-                    } else if (ui.screenShare == null) {
-                        val mpm = context.getSystemService(android.media.projection.MediaProjectionManager::class.java)
-                        if (mpm != null) runCatching { projection.launch(mpm.createScreenCaptureIntent()) }
-                    }
-                },
-                icon = if (ui.iAmSharingScreen) Icons.Rounded.StopScreenShare else Icons.Rounded.ScreenShare,
-                enabled = ui.screenShare == null || ui.iAmSharingScreen,
-                modifier = Modifier.weight(1f),
-                height = 44.dp
-            )
-        }
-        Text(
-            text = stringResource(R.string.voice_mic_hint),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+        GradientButton(
+            text = stringResource(if (ui.iAmSharingScreen) R.string.share_screen_stop else R.string.share_screen),
+            onClick = {
+                if (ui.iAmSharingScreen) {
+                    ScreenShareService.stop(context)
+                } else if (ui.screenShare == null) {
+                    val mpm = context.getSystemService(android.media.projection.MediaProjectionManager::class.java)
+                    if (mpm != null) runCatching { projection.launch(mpm.createScreenCaptureIntent()) }
+                }
+            },
+            icon = if (ui.iAmSharingScreen) Icons.Rounded.StopScreenShare else Icons.Rounded.ScreenShare,
+            enabled = ui.screenShare == null || ui.iAmSharingScreen,
+            modifier = Modifier.fillMaxWidth(),
+            height = 44.dp
         )
         if (ui.pendingGuests.isNotEmpty()) {
             Text(
@@ -416,13 +387,10 @@ private fun MembersSheetContent(ui: WatchUiState, vm: WatchViewModel, onClose: (
                 Column(Modifier.weight(1f)) {
                     Text(p.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        text = buildString {
-                            if (p.isMaster) append(stringResource(R.string.voice_badge_host))
-                            if (p.isMaster && p.isMe) append(" · ")
-                            if (p.isMe) append(stringResource(R.string.voice_badge_you))
-                            if (p.isMaster || p.isMe) append(" · ")
-                            append(stringResource(if (p.micOn) R.string.voice_badge_mic else R.string.voice_badge_muted))
-                        },
+                        text = buildList {
+                            if (p.isMaster) add(stringResource(R.string.voice_badge_host))
+                            if (p.isMe) add(stringResource(R.string.voice_badge_you))
+                        }.joinToString(" · "),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1

@@ -25,7 +25,7 @@
 - Stack: Kotlin 2.0.21, Compose BOM 2024.12.01, AGP 8.7.3, Gradle 8.11.1, minSdk 26, targetSdk 35.
 - Languages: English (default resources) + Persian (`values-fa`), in-app switch stored in SharedPreferences key `lang` (default `fa`).
 - Fonts: Vazirmatn (SIL OFL 1.1) bundled in `res/font`.
-- Permissions: `INTERNET`, `RECORD_AUDIO`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`. File access uses the system document picker (no storage permission).
+- Permissions: `INTERNET`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`. File access uses the system document picker (no storage permission).
 - Dependencies: Media3 1.5.1 (exoplayer, exoplayer-hls, ui), OkHttp 4.12.0, Compose Material3 + icons-extended, JUnit 4.13.2 (tests only). `settings.gradle.kts` adds `https://repo1.maven.org/maven2` as an extra Maven repo because repo.maven.apache.org rate-limited CI once (429).
 
 ## Architecture notes
@@ -34,15 +34,15 @@
 - `MainActivity` -> `ui/AppRoot.kt` (custom navigation: Home / Support / Watch; language wrapper via Configuration; asks POST_NOTIFICATIONS once on first launch, key `notif_asked`).
 - `ui/home/HomeScreen.kt`: blue/purple redesigned home; display name field (`display_name`), create/join online room, join LAN host dialog with UDP auto-discovery and optional local file, support entry.
 - `ui/support/SupportScreen.kt`: chat-style support page; messages stored in prefs `support_messages`; sending opens Telegram `@famo2004` via `tg://resolve?domain=famo2004&text=...` (fallback `https://t.me/...`), shows last crash report with copy/send/delete.
-- `ui/watch/WatchViewModel.kt`: ExoPlayer + transport + multi-peer registry (max 8) + sync + chat + typing/mic pause + voice + screen share + notifications. State `WatchUiState`.
+- `ui/watch/WatchViewModel.kt`: ExoPlayer + transport + multi-peer registry (max 8) + sync + chat + typing pause + reactions + screen share + notifications. State `WatchUiState`.
 - `ui/watch/WatchScreen.kt`: full-screen cinema layout; gesture layer (left vertical = window brightness, right vertical = STREAM_MUSIC volume, double-tap left = -10 s, right = +10 s); top overlay with room chip/people/chat/more; bottom glass controls + time jump dialog; right-side AnimatedVisibility drawer (physical right via AbsoluteAlignment.TopRight) with Chat and Voice/People tabs; chat closed by default.
 - `ui/components/WmtComponents.kt`: GradientButton, SoftCard, IconBadge. `ui/theme/Theme.kt`: blue/purple palette + brandGradient().
 - `net/`: `OnlineLink` (minimal MQTT 3.1.1 over WebSocket via OkHttp, `wss://broker.emqx.io:8084/mqtt`, header `Sec-WebSocket-Protocol: mqtt`, encrypted JSON via AES-GCM `RoomCipher`, java.util.Base64), `LanLink.kt` (host accepts up to 7 guests; guest lines relayed to other guests; single writer coroutine with Channel; HTTP video server with Range; UDP discovery), `MqttWsClient`.
-- `voice/VoiceChat.kt`: AudioRecord 16 kHz mono -> MediaCodec AAC-LC (512-sample chunks, ~32 ms) -> `voice_cfg`/`voice_frame` (base64) messages; receiver uses one MediaCodec decoder + AudioTrack per sender on a HandlerThread; own mic on mutes remote playback (echo reduction); `voice_stop` on stop.
+- `ui/watch/WatchViewModel.kt`: chat, typing pause, reactions (`reaction` with `emoji` or `text`), and screen share. Voice chat was removed from all clients (2026-12-19).
 - `screenshare/`: `ScreenShareService` (foreground service type mediaProjection, MediaProjection + VirtualDisplay + H.264 MediaCodec encoder, max 960 px, 15 fps, 800 kbps, emits `ScreenPacket` on `ScreenShareHub`), `RemoteScreenDecoder` (H.264 decoder to Surface on HandlerThread); VM sends `screen_cfg`/`screen_frame`/`screen_stop`/`screen_key`; UI shows TextureView in `RemoteScreenLayer`.
 - `notify/ChatNotifier.kt`: single message notification (id 2001) updated on incoming chat, channels `wmt_messages` / `wmt_screenshare`.
 - `util/TimeUtils.kt`: `parseTimestampToMs` (SS, MM:SS, HH:MM:SS, Persian/Arabic digits), `formatTimeMs`, `SyncPolicy` (pure master election/tick/drift rules, unit tested).
-- Sync protocol JSON messages (all stamped with `from` + `name`, optional `to` for targeted messages): `hello` (heartbeat every 2.5 s, includes role/mic/typing), `presence` (mic/typing changes), `state` (targeted to a newcomer by the previous master: source/playing/pos), `source`, `sync` {pos, playing}, `tick` (clock master = smallest client id, every 2 s), `chat`, `bye`, `full` (targeted refusal when 8 already), `room_full` (LAN host refusal), `voice_cfg`, `voice_frame`, `voice_stop`, `screen_cfg`, `screen_frame`, `screen_stop`, `screen_key`.
+- Sync protocol JSON messages (all stamped with `from` + `name`, optional `to` for targeted messages): `hello` (heartbeat every 2.5 s, includes role/typing), `presence` (typing changes), `state` (targeted to a newcomer by the previous master: source/playing/pos), `source`, `sync` {pos, playing}, `tick` (clock master = smallest client id, every 2 s), `chat`, `reaction` {emoji or text}, `bye`, `full` (targeted refusal when 8 already), `room_full` (LAN host refusal), `screen_cfg`, `screen_frame`, `screen_stop`, `screen_key`.
 - Master election: `SyncPolicy.masterId` = min(clientId + peers). If master leaves, remaining peers elect the next smallest after the 9 s timeout.
 - Typing/mic pause: `notifyTyping()` and `setMicOn(true)` call `pauseForTalk()` (pause + broadcast sync false) and send `presence`; peers receiving mic/typing false->true also pause locally.
 - Offline video: host phone runs `LanVideoServer` on port 8766+ serving `/video` from the picked content URI; guest URL is rebuilt from the TCP socket's local address so it always matches the guest's subnet.
@@ -119,7 +119,7 @@
 
 ## v2.1.0 notes (2026-12-18)
 - Removed AI/DeepSeek and simulated assistant completely; `ui/ai/AiScreen.kt` is now a responsive film picker with genres, liked films and results with bundled poster images (`data/PosterAssets.kt`, `res/drawable-nodpi/poster_*.jpg`, `web/assets/posters/`, `desktop/renderer/posters/`).
-- Cross-platform voice: `voice/Adpcm.kt` + rewritten `voice/VoiceChat.kt` use 16 kHz mono IMA ADPCM, 40 ms frames, base64 in `voice_frame`; Android, Windows and Web (`web/voice.js` + `desktop/renderer/voice.js`) are wire-compatible. Mic button in room bar on all three; mic on pauses film + mutes remote voice.
+- Voice chat was removed from Android, Windows and Web on 2026-12-19 (poor microphone transfer quality) and mic buttons/voice files were deleted.
 - Sync: `WatchViewModel.applyTick` and desktop/web `applyTick` use playback-rate smoothing for small drift, seek only for large drift (>1.4 s online), fixed play/pause seek target.
 - Subtitles: additional colours (red/blue/purple text, red/green bg), opacity/text/bold in all versions; web/desktop enable browser-exposed embedded text tracks.
 - Update notices: `UpdateWorker` + WorkManager 6h periodic check, Atom feed fallback, release date in `UpdateInfo.publishedAt` shown in UI; desktop/web poll every 30 min + visibilitychange.

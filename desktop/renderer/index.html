@@ -122,6 +122,23 @@
         </div>
         <div id="typing-banner" class="typing-banner hidden"></div>
         <div id="hud" class="hud hidden"></div>
+        <div id="reaction-rail" class="reaction-rail dim">
+          <div class="emoji-rail">
+            <button class="reaction-btn" data-reaction="laugh" title="خنده">😂</button>
+            <button class="reaction-btn" data-reaction="wow" title="تعجب">😮</button>
+            <button class="reaction-btn" data-reaction="fire" title="آتش">🔥</button>
+            <button class="reaction-btn" data-reaction="bomb" title="بمب">💣</button>
+            <button class="reaction-btn" data-reaction="cry" title="گریه">😢</button>
+          </div>
+          <div class="word-rail">
+            <div class="word-chips">
+              <button class="word-chip" data-word="Wow!">Wow!</button>
+              <button class="word-chip" data-word="Wtf">Wtf</button>
+              <button class="word-chip" data-word="Oh, shit">Oh, shit</button>
+            </div>
+            <button id="rail-chat" class="rail-chat" title="چت">💬</button>
+          </div>
+        </div>
         <div id="controls-layer" class="controls-layer">
           <div class="room-top">
             <button id="btn-leave" class="icon-btn" title="خروج از اتاق">→</button>
@@ -129,7 +146,6 @@
             <span class="flex1"></span>
             <button id="people-chip" class="glass-chip" title="اعضا">👥 <span id="people-count">1/8</span></button>
             <button id="btn-share" class="icon-btn" title="اشتراک صفحه">🖥️</button>
-            <button id="btn-mic" class="icon-btn" title="میکروفون">🎤</button>
             <button id="btn-chat" class="icon-btn" title="چت">💬<span id="unread-badge" class="badge-dot hidden">0</span></button>
             <button id="btn-close-room" class="icon-btn hidden" title="بستن اتاق برای همه">⛔</button>
             <button id="btn-source" class="icon-btn" title="تغییر فیلم">🎞️</button>
@@ -167,11 +183,10 @@
       <div id="pane-chat" class="pane">
         <div id="typing-row" class="typing hidden"></div>
         <div id="messages" class="messages"></div>
-        <div class="reaction-bar"><button class="reaction-btn" data-reaction="laugh">😂</button><button class="reaction-btn" data-reaction="wow">😮</button><button class="reaction-btn" data-reaction="fire">🔥</button><button class="reaction-btn" data-reaction="bomb">💣</button><button class="reaction-btn" data-reaction="cry">😢</button></div>
         <div class="composer"><input id="chat-input" class="input" placeholder="پیامت را بنویس..." maxlength="2000"><button id="chat-send" class="btn primary">ارسال</button></div>
       </div>
       <div id="pane-people" class="pane hidden">
-        <div class="notice">گفتگوی صوتی و اشتراک صفحه در نسخه‌ی ویندوز هنوز فعال نیست؛ این نسخه فعلاً تماشای هم‌زمان، چت، زیرنویس و کتابخانه را پوشش می‌دهد.</div>
+        <div class="notice">اشتراک صفحه در نسخه‌ی ویندوز هنوز فعال نیست؛ این نسخه فعلاً تماشای هم‌زمان، چت، زیرنویس و کتابخانه را پوشش می‌دهد.</div>
         <div id="people-list" class="people-list"></div>
       </div>
     </aside>
@@ -255,7 +270,6 @@
 
 <script src="../node_modules/hls.js/dist/hls.min.js"></script>
 <script src="ai.js"></script>
-<script src="voice.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

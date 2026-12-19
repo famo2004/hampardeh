@@ -225,7 +225,6 @@ fun HomeScreen(
                 // Capability badges (one row, short labels)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     CapabilityChip(stringResource(R.string.home_feature_people))
-                    CapabilityChip(stringResource(R.string.home_feature_voice))
                     CapabilityChip(stringResource(R.string.home_cap_sub))
                 }
 

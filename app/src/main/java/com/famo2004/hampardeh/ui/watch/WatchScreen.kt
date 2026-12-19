@@ -1,13 +1,11 @@
 package com.famo2004.hampardeh.ui.watch
 
-import android.Manifest
 import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
 import android.graphics.SurfaceTexture
 import android.media.AudioManager
 import android.media.projection.MediaProjectionManager
@@ -41,6 +39,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -92,8 +91,6 @@ import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Pause
@@ -178,7 +175,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -211,7 +207,7 @@ private data class GestureHud(
 
 // Overlay lane line model for live comments.
 private data class LaneLine(val id: Long, val sender: String, val text: String)
-private data class ReactionFloat(val id: Long, val emoji: String, val sender: String)
+private data class ReactionFloat(val id: Long, val emoji: String, val text: String, val sender: String)
 
 @Composable
 fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit) {
@@ -360,10 +356,6 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
         }
     }
 
-    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) vm.setMicOn(true)
-        else Toast.makeText(context, R.string.voice_mic_denied, Toast.LENGTH_LONG).show()
-    }
     val projectionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
         if (result.resultCode == Activity.RESULT_OK && data != null) {
@@ -372,17 +364,6 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
         }
     }
 
-    val startMic: () -> Unit = {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            vm.setMicOn(true)
-        } else {
-            micPermission.launch(Manifest.permission.RECORD_AUDIO)
-        }
-    }
-    val toggleMic: () -> Unit = {
-        val micOn = ui.participants.firstOrNull { it.isMe }?.micOn == true
-        if (micOn) vm.setMicOn(false) else startMic()
-    }
     val startScreenShare: () -> Unit = {
         if (ui.screenShare != null) {
             toast(context.getString(R.string.share_screen_busy))
@@ -446,8 +427,9 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
         if (fresh.isNotEmpty()) {
             reactionSeenId = fresh.last().id
             fresh.forEach { r ->
-                val emoji = emojiByKey[r.emojiKey] ?: return@forEach
-                reactionFloats = (reactionFloats + ReactionFloat(r.id, emoji, r.senderName)).takeLast(10)
+                val emoji = emojiByKey[r.emojiKey] ?: ""
+                if (emoji.isEmpty() && r.text.isEmpty()) return@forEach
+                reactionFloats = (reactionFloats + ReactionFloat(r.id, emoji, r.text, r.senderName)).takeLast(10)
             }
         }
     }
@@ -768,12 +750,11 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
                 moreExpanded = moreExpanded,
                 onMoreExpandedChange = { moreExpanded = it },
                 onBack = onMinimize,
-                onOpenVoice = onMinimize,
+                onOpenPeople = onMinimize,
                 onCopyCode = copyCode,
                 onCopyText = copyText,
                 onPickSource = pickSource,
                 onJumpTime = { showTimeDialog = true },
-                onToggleMic = toggleMic,
                 onOpenSubtitles = { showSubtitleDialog = true },
                 onShareScreen = startScreenShare,
                 onStopShare = stopScreenShare,
@@ -805,23 +786,34 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
             }
         }
 
-        // 5b. Message + emoji rail: vertical above-right in landscape, horizontal in portrait.
-        if (!inPip && ui.hasSource && activeShare == null && !splitPortraitChat && !composerOpen) {
+        // 5b. Reaction shortcuts: visible only while the controls/timeline are shown (one tap on film).
+        // Right side: quick word chips above the chat icon. Opposite side: low-opacity emojis.
+        if (!inPip && ui.hasSource && activeShare == null && !splitPortraitChat && !composerOpen && controlsVisible) {
             if (isLandscape) {
-                EmojiChatRail(
+                WordChatRail(
                     vertical = true,
                     unread = ui.unreadCount,
                     onOpenChat = openComposer,
-                    onEmoji = { key -> vm.sendReaction(key) },
+                    onWord = { text -> vm.sendTextReaction(text) },
                     modifier = Modifier.align(AbsoluteAlignment.CenterRight).padding(end = 8.dp)
                 )
+                EmojiRail(
+                    vertical = true,
+                    onEmoji = { key -> vm.sendReaction(key) },
+                    modifier = Modifier.align(AbsoluteAlignment.CenterLeft).padding(start = 4.dp)
+                )
             } else {
-                EmojiChatRail(
+                WordChatRail(
                     vertical = false,
                     unread = ui.unreadCount,
                     onOpenChat = openComposer,
+                    onWord = { text -> vm.sendTextReaction(text) },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = portraitRailBottom)
+                )
+                EmojiRail(
+                    vertical = false,
                     onEmoji = { key -> vm.sendReaction(key) },
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = portraitRailBottom)
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = portraitRailBottom)
                 )
             }
         }
@@ -1024,28 +1016,32 @@ private fun FadeVisibility(
 }
 
 @Composable
-private fun EmojiChatRail(
+private fun WordChatRail(
     vertical: Boolean,
     unread: Int,
     onOpenChat: () -> Unit,
-    onEmoji: (String) -> Unit,
+    onWord: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val emojiButtons: @Composable () -> Unit = {
-        WMT_REACTIONS.forEach { (key, emoji) ->
+    val wordButtons: @Composable () -> Unit = {
+        WMT_QUICK_TEXTS.forEach { word ->
             Box(
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button) { onEmoji(key) }
-                    .testTag("reaction_$key"),
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.Black.copy(alpha = 0.16f))
+                    .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button) { onWord(word) }
+                    .testTag("reaction_word_${word.hashCode()}")
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .alpha(0.42f),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = emoji,
-                    fontSize = 20.sp,
+                    text = word,
                     color = Color.White,
-                    modifier = Modifier.alpha(0.30f)
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
                 )
             }
         }
@@ -1089,19 +1085,61 @@ private fun EmojiChatRail(
         Column(
             modifier = modifier,
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            wordButtons()
+            chatButton()
+        }
+    } else {
+        Column(
+            modifier = modifier,
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                wordButtons()
+            }
+            chatButton()
+        }
+    }
+}
+
+@Composable
+private fun EmojiRail(
+    vertical: Boolean,
+    onEmoji: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val buttons: @Composable () -> Unit = {
+        WMT_REACTIONS.forEach { (key, emoji) ->
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) { onEmoji(key) }
+                    .testTag("reaction_$key")
+                    .alpha(0.24f),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = emoji, fontSize = 19.sp, color = Color.White)
+            }
+        }
+    }
+    if (vertical) {
+        Column(
+            modifier = modifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
-            emojiButtons()
-            chatButton()
+            buttons()
         }
     } else {
         Row(
             modifier = modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(1.dp)
+            horizontalArrangement = Arrangement.spacedBy(0.dp)
         ) {
-            emojiButtons()
-            chatButton()
+            buttons()
         }
     }
 }
@@ -1313,14 +1351,31 @@ private fun ReactionFloatItem(r: ReactionFloat, onExpired: (Long) -> Unit) {
             slideOutVertically(animationSpec = tween(800), targetOffsetY = { -it * 2 }) +
             scaleOut(tween(800), targetScale = 1.25f)
     ) {
-        Text(
-            text = r.emoji,
-            fontSize = 34.sp,
-            color = Color.White,
-            style = TextStyle(
-                shadow = Shadow(color = Color.Black, blurRadius = 8f, offset = Offset(0f, 2f))
+        if (r.emoji.isNotEmpty()) {
+            Text(
+                text = r.emoji,
+                fontSize = 34.sp,
+                color = Color.White,
+                style = TextStyle(
+                    shadow = Shadow(color = Color.Black, blurRadius = 8f, offset = Offset(0f, 2f))
+                )
             )
-        )
+        } else {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color.Black.copy(alpha = 0.42f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f))
+            ) {
+                Text(
+                    text = r.text,
+                    color = Color.White,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    style = TextStyle(shadow = Shadow(color = Color.Black, blurRadius = 6f, offset = Offset(0f, 2f)))
+                )
+            }
+        }
     }
 }
 
@@ -1563,12 +1618,11 @@ private fun TopOverlay(
     moreExpanded: Boolean,
     onMoreExpandedChange: (Boolean) -> Unit,
     onBack: () -> Unit,
-    onOpenVoice: () -> Unit,
+    onOpenPeople: () -> Unit,
     onCopyCode: () -> Unit,
     onCopyText: (String) -> Unit,
     onPickSource: () -> Unit,
     onJumpTime: () -> Unit,
-    onToggleMic: () -> Unit,
     onOpenSubtitles: () -> Unit,
     onShareScreen: () -> Unit,
     onStopShare: () -> Unit,
@@ -1637,7 +1691,7 @@ private fun TopOverlay(
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
                     .background(Color.White.copy(alpha = 0.14f))
-                    .clickable(onClick = onOpenVoice)
+                    .clickable(onClick = onOpenPeople)
                     .testTag(TestTags.OPEN_VOICE)
                     .padding(horizontal = 8.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -1649,15 +1703,6 @@ private fun TopOverlay(
                     color = Color.White,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold
-                )
-            }
-            val myMicOn = ui.participants.firstOrNull { it.isMe }?.micOn == true
-            IconButton(onClick = onToggleMic, modifier = Modifier.size(40.dp).testTag(TestTags.MIC_QUICK)) {
-                Icon(
-                    imageVector = if (myMicOn) Icons.Rounded.Mic else Icons.Rounded.MicOff,
-                    contentDescription = stringResource(if (myMicOn) R.string.voice_mic_off else R.string.voice_mic_on),
-                    tint = if (myMicOn) Color(0xFFFCA5A5) else Color.White,
-                    modifier = Modifier.size(21.dp)
                 )
             }
             Box {
@@ -1699,11 +1744,11 @@ private fun TopOverlay(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.drawer_voice_people)) },
-                        leadingIcon = { Icon(Icons.Rounded.Mic, contentDescription = null) },
+                        text = { Text(stringResource(R.string.watch_people_label)) },
+                        leadingIcon = { Icon(Icons.Rounded.People, contentDescription = null) },
                         onClick = {
                             onMoreExpandedChange(false)
-                            onOpenVoice()
+                            onOpenPeople()
                         }
                     )
                     if (vm.isHost) {
@@ -1979,630 +2024,6 @@ private fun GestureHudView(hud: GestureHud, modifier: Modifier = Modifier) {
                 }
             }
         }
-    }
-}
-
-// ------------------------------------------------------------------------------------------------ drawer
-
-@Composable
-private fun DrawerPanel(
-    ui: WatchUiState,
-    vm: WatchViewModel,
-    tab: Int,
-    onTabChange: (Int) -> Unit,
-    onClose: () -> Unit,
-    onSendChat: (String) -> Unit,
-    onTyping: () -> Unit,
-    onStopTyping: () -> Unit,
-    onToggleMic: () -> Unit,
-    onStartShare: () -> Unit,
-    onStopShare: () -> Unit,
-    onAllowGuest: (String) -> Unit,
-    onRejectGuest: (String) -> Unit,
-    onKickPeer: (String) -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp),
-        shadowElevation = 18.dp
-    ) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 0.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.drawer_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = stringResource(R.string.drawer_subtitle, RoomCodes.pretty(vm.config.roomCode).ifBlank { stringResource(R.string.app_name) }, ui.participants.size),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                IconButton(onClick = onClose, modifier = Modifier.testTag(TestTags.CLOSE_DRAWER)) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.drawer_close))
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                DrawerTab(
-                    selected = tab == 0,
-                    icon = Icons.Rounded.ChatBubbleOutline,
-                    text = stringResource(R.string.drawer_chat),
-                    badge = ui.unreadCount,
-                    onClick = { onTabChange(0) },
-                    tag = TestTags.DRAWER_CHAT_TAB,
-                    modifier = Modifier.weight(1f)
-                )
-                DrawerTab(
-                    selected = tab == 1,
-                    icon = Icons.Rounded.Mic,
-                    text = stringResource(R.string.drawer_voice_people),
-                    badge = 0,
-                    onClick = { onTabChange(1) },
-                    tag = TestTags.DRAWER_VOICE_TAB,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            if (tab == 0) {
-                ChatPanel(ui, onSendChat, onTyping, onStopTyping, Modifier.weight(1f))
-            } else {
-                VoicePanel(ui, onToggleMic, onStartShare, onStopShare, onAllowGuest, onRejectGuest, onKickPeer, vm.isHost, Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun DrawerTab(
-    selected: Boolean,
-    icon: ImageVector,
-    text: String,
-    badge: Int,
-    onClick: () -> Unit,
-    tag: String,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(14.dp)
-    val bg = if (selected) {
-        brandGradient()
-    } else {
-        Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant))
-    }
-    val fg = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        modifier = modifier
-            .height(36.dp)
-            .clip(shape)
-            .background(bg)
-            .clickable(role = Role.Tab, onClick = onClick)
-            .testTag(tag)
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = text,
-            color = fg,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (badge > 0) {
-            Spacer(Modifier.width(4.dp))
-            Box(
-                modifier = Modifier.size(18.dp).clip(CircleShape).background(Color(0xFFEF4444)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = if (badge > 9) "9+" else badge.toString(),
-                    color = Color.White,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChatPanel(
-    ui: WatchUiState,
-    onSendChat: (String) -> Unit,
-    onTyping: () -> Unit,
-    onStopTyping: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var draft by remember { mutableStateOf("") }
-    var keyboardVisible by remember { mutableStateOf(true) }
-    val cfgLocale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
-    var isPersian by remember { mutableStateOf(cfgLocale == "fa") }
-    val listState = rememberLazyListState()
-    LaunchedEffect(ui.messages.size) {
-        if (ui.messages.isNotEmpty()) {
-            listState.animateScrollToItem(ui.messages.size - 1)
-        }
-    }
-    LaunchedEffect(draft) {
-        if (draft.isNotEmpty()) {
-            onTyping()
-            delay(2500)
-            onStopTyping()
-        } else {
-            onStopTyping()
-        }
-    }
-    val sendDraft: () -> Unit = {
-        val text = draft.trim()
-        if (text.isNotEmpty()) {
-            draft = ""
-            onSendChat(text)
-        }
-    }
-    Column(modifier.fillMaxWidth()) {
-        if (ui.typingNames.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.drawer_typing, ui.typingNames.joinToString(", ")),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-            )
-        }
-        if (ui.messages.isEmpty()) {
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(24.dp)
-                ) {
-                    IconBadge(Icons.Rounded.ChatBubbleOutline, MaterialTheme.colorScheme.primary, size = 52.dp)
-                    Text(
-                        text = stringResource(R.string.watch_chat_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        } else {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(items = ui.messages, key = { it.id }) { msg ->
-                    ChatBubble(msg)
-                }
-            }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable { keyboardVisible = !keyboardVisible }
-            ) {
-                Text(
-                    text = draft.ifBlank { stringResource(R.string.watch_chat_hint) },
-                    color = if (draft.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-                )
-            }
-            Spacer(Modifier.width(6.dp))
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (draft.isNotBlank()) brandGradient()
-                        else Brush.linearGradient(listOf(Color(0xFF9AA3C7), Color(0xFF9AA3C7)))
-                    )
-                    .clickable(enabled = draft.isNotBlank(), role = Role.Button, onClick = sendDraft),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.Send,
-                    contentDescription = stringResource(R.string.watch_send),
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-        if (keyboardVisible) {
-            ChatKeyboard(
-                persian = isPersian,
-                onLangToggle = { isPersian = !isPersian },
-                onKey = { ch -> if (draft.length < 2000) draft += ch },
-                onBackspace = { if (draft.isNotEmpty()) draft = draft.dropLast(1) },
-                onSend = sendDraft,
-                onHide = { keyboardVisible = false }
-            )
-        }
-    }
-}
-
-@Composable
-private fun ChatKeyboard(
-    persian: Boolean,
-    onLangToggle: () -> Unit,
-    onKey: (String) -> Unit,
-    onBackspace: () -> Unit,
-    onSend: () -> Unit,
-    onHide: () -> Unit
-) {
-    val faRows = listOf(
-        listOf("ض","ص","ث","ق","ف","غ","ع","ه"),
-        listOf("خ","ح","ج","چ","ش","س","ی","ب"),
-        listOf("ل","ا","ت","ن","م","ک","گ","و"),
-        listOf("ژ","ظ","ط","ز","ر","ذ","د","پ")
-    )
-    val enRows = listOf(
-        listOf("q","w","e","r","t","y","u","i"),
-        listOf("a","s","d","f","g","h","j","k"),
-        listOf("z","x","c","v","b","n","m","p"),
-        listOf("1","2","3","4","5","6","7","8")
-    )
-    val rows = if (persian) faRows else enRows
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 5.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            rows.forEach { row ->
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    row.forEach { ch ->
-                        Surface(
-                            shape = RoundedCornerShape(7.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(32.dp)
-                                .clickable { onKey(ch) }
-                        ) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = ch,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                KeyChip(if (persian) "EN" else "فا", Modifier.weight(1f), onLangToggle)
-                KeyChip("،", Modifier.weight(0.7f)) { onKey("،") }
-                KeyChip("؟", Modifier.weight(0.7f)) { onKey("؟") }
-                KeyChip("⎵", Modifier.weight(2.2f)) { onKey(" ") }
-                KeyChip("⌫", Modifier.weight(1f), onBackspace)
-                KeyChip("ارسال", Modifier.weight(1.4f), onSend)
-                KeyChip("⌨", Modifier.weight(0.8f), onHide)
-            }
-        }
-    }
-}
-
-@Composable
-private fun KeyChip(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(7.dp),
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-        modifier = modifier.height(32.dp).clickable(role = Role.Button, onClick = onClick)
-    ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
-        }
-    }
-}
-
-@Composable
-private fun ChatBubble(msg: ChatMessage) {
-    val bubbleColor = if (msg.mine) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant
-    }
-    val textColor = if (msg.mine) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val time = remember(msg.timeMs) {
-        java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(msg.timeMs))
-    }
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = if (msg.mine) Alignment.End else Alignment.Start
-    ) {
-        if (!msg.mine) {
-            Text(
-                text = msg.senderName,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.secondary,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = 6.dp, bottom = 2.dp)
-            )
-        }
-        Surface(color = bubbleColor, shape = RoundedCornerShape(16.dp), modifier = Modifier.widthIn(max = 240.dp)) {
-            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                Text(text = msg.text, color = textColor, style = MaterialTheme.typography.bodySmall)
-                Text(
-                    text = "\u202A$time\u202C",
-                    color = textColor.copy(alpha = 0.65f),
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.align(Alignment.End)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun VoicePanel(
-    ui: WatchUiState,
-    onToggleMic: () -> Unit,
-    onStartShare: () -> Unit,
-    onStopShare: () -> Unit,
-    onAllowGuest: (String) -> Unit,
-    onRejectGuest: (String) -> Unit,
-    onKickPeer: (String) -> Unit,
-    isHost: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val micOn = ui.participants.firstOrNull { it.isMe }?.micOn == true
-    val iAmHost = isHost
-    Column(
-        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // Pending join requests stay here until the host accepts or rejects them.
-        if (ui.pendingGuests.isNotEmpty()) {
-            Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(R.string.join_requests_title, ui.pendingGuests.size),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    ui.pendingGuests.forEach { g ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = g.name,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TextButton(onClick = { onAllowGuest(g.id) }) { Text(stringResource(R.string.join_allow)) }
-                            TextButton(onClick = { onRejectGuest(g.id) }) { Text(stringResource(R.string.join_reject)) }
-                        }
-                    }
-                }
-            }
-        }
-        // Microphone card
-        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(82.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (micOn) Brush.linearGradient(listOf(Color(0xFFEF4444), Color(0xFFB91C1C)))
-                            else brandGradient()
-                        )
-                        .clickable(role = Role.Button, onClick = onToggleMic)
-                        .testTag(TestTags.MIC_TOGGLE),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (micOn) Icons.Rounded.Mic else Icons.Rounded.MicOff,
-                        contentDescription = stringResource(if (micOn) R.string.voice_mic_off else R.string.voice_mic_on),
-                        tint = Color.White,
-                        modifier = Modifier.size(36.dp)
-                    )
-                }
-                Text(
-                    text = stringResource(if (micOn) R.string.voice_mic_off else R.string.voice_mic_on),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = stringResource(R.string.voice_mic_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = stringResource(R.string.voice_note),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-
-        // Screen share card
-        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconBadge(Icons.Rounded.ScreenShare, MaterialTheme.colorScheme.secondary, size = 40.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.share_screen),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        val stateText = when {
-                            ui.screenShare != null -> stringResource(R.string.share_screen_active_by, ui.screenShare.senderName)
-                            ui.iAmSharingScreen -> stringResource(R.string.share_screen_on)
-                            else -> stringResource(R.string.share_screen_desc)
-                        }
-                        Text(
-                            text = stateText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                if (ui.iAmSharingScreen) {
-                    GradientButton(
-                        text = stringResource(R.string.share_screen_stop),
-                        onClick = onStopShare,
-                        icon = Icons.Rounded.StopScreenShare,
-                        modifier = Modifier.fillMaxWidth(),
-                        height = 46.dp,
-                        brush = Brush.linearGradient(listOf(Color(0xFFEF4444), Color(0xFFB91C1C)))
-                    )
-                } else {
-                    GradientButton(
-                        text = stringResource(R.string.share_screen),
-                        onClick = onStartShare,
-                        icon = Icons.Rounded.ScreenShare,
-                        enabled = ui.screenShare == null,
-                        modifier = Modifier.fillMaxWidth(),
-                        height = 46.dp
-                    )
-                    if (ui.screenShare != null) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(R.string.share_screen_busy),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-
-        // People list
-        Text(
-            text = stringResource(R.string.voice_people_title, ui.participants.size, 8),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ui.participants.forEach { p ->
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (p.isMe) brandGradient()
-                                    else Brush.linearGradient(listOf(Color(0xFF0891B2), Color(0xFF4F46E5)))
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = p.name.trim().take(1).uppercase().ifEmpty { "?" },
-                                color = Color.White,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = p.name,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                if (p.isMe) {
-                                    Spacer(Modifier.width(6.dp))
-                                    MiniTag(stringResource(R.string.voice_badge_you), MaterialTheme.colorScheme.primary)
-                                }
-                                if (p.isMaster) {
-                                    Spacer(Modifier.width(4.dp))
-                                    MiniTag(stringResource(R.string.voice_badge_host), MaterialTheme.colorScheme.tertiary)
-                                }
-                            }
-                            Text(
-                                text = stringResource(if (p.micOn) R.string.voice_badge_mic else R.string.voice_badge_muted),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        if (iAmHost && !p.isMe) {
-                            IconButton(onClick = { onKickPeer(p.id) }, modifier = Modifier.size(32.dp)) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.kick_member),
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                        Icon(
-                            imageVector = if (p.micOn) Icons.Rounded.Mic else Icons.Rounded.MicOff,
-                            contentDescription = null,
-                            tint = if (p.micOn) Color(0xFF22C55E) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MiniTag(text: String, color: Color) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(color.copy(alpha = 0.16f))
-            .padding(horizontal = 6.dp, vertical = 2.dp)
-    ) {
-        Text(text = text, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
 

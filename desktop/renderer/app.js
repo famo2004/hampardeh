@@ -53,9 +53,6 @@
     subColor: localStorage.getItem('wmt_sub_color') || '#ffffff',
     subBold: localStorage.getItem('wmt_sub_bold') === '1',
     homeTab: 'watch',
-    micLocal: false,
-    voiceSeq: 0,
-    voice: null,
     approved: false,
     joinHostId: '',
     joinRejected: false,
@@ -293,42 +290,10 @@
     if (!obj.name) obj.name = state.name || 'کاربر';
     wmt.room.send(obj);
   }
-  function ensureVoice() {
-    if (!state.voice) {
-      state.voice = new WMTVoice.VoiceClient({
-        onFrame: (b64) => { if (state.micLocal) send({ t: 'voice_frame', seq: state.voiceSeq++, data: b64 }); },
-        onError: (msg) => { toast('خطای میکروفون: ' + msg); setMic(false); }
-      });
-    }
-    return state.voice;
-  }
-  async function setMic(on) {
-    if (on === state.micLocal) return;
-    if (on) {
-      pauseForTalk();
-      state.micLocal = true;
-      const v = ensureVoice();
-      v.setMuted(true);
-      const ok = await v.start();
-      if (!ok) { state.micLocal = false; updateMicButton(); return; }
-      sendPresence();
-      toast('میکروفون روشن شد؛ فیلم برای همه متوقف شد');
-    } else {
-      state.micLocal = false;
-      try { state.voice?.setMuted(false); state.voice?.stop(); } catch (_) {}
-      send({ t: 'voice_stop' });
-      sendPresence();
-    }
-    updateMicButton();
-  }
-  function updateMicButton() {
-    const b = $('btn-mic');
-    if (b) { b.textContent = state.micLocal ? '🎙️' : '🎤'; b.classList.toggle('on', state.micLocal); }
-  }
   function buildHello() {
-    return { t: 'hello', from: state.clientId, name: state.name || 'کاربر', role: state.isHost ? 'host' : 'guest', mic: state.micLocal, typing: state.typingLocal, pending: !state.approved, noapproval: false };
+    return { t: 'hello', from: state.clientId, name: state.name || 'کاربر', role: state.isHost ? 'host' : 'guest', typing: state.typingLocal, pending: !state.approved, noapproval: false };
   }
-  function sendPresence() { send({ t: 'presence', mic: state.micLocal, typing: state.typingLocal }); }
+  function sendPresence() { send({ t: 'presence', typing: state.typingLocal }); }
   function masterId() {
     if (state.isHost) return state.clientId;
     if (state.hostId) return state.hostId;
@@ -360,12 +325,13 @@
     if (state.peers.delete(id)) { renderPeople(); renderTyping(); updateStatusUi(); }
   }
   const REACTION_EMOJI = { laugh: '😂', wow: '😮', fire: '🔥', bomb: '💣', cry: '😢' };
-  function showReaction(emoji) {
+  const QUICK_TEXTS = ['Wow!', 'Wtf', 'Oh, shit'];
+  function showReaction(value, isText) {
     const layer = document.getElementById('reaction-layer');
-    if (!layer || !emoji) return;
+    if (!layer || !value) return;
     const el = document.createElement('span');
-    el.className = 'floating-reaction';
-    el.textContent = emoji;
+    el.className = 'floating-reaction' + (isText ? ' text' : '');
+    el.textContent = value;
     layer.appendChild(el);
     setTimeout(() => el.remove(), 2900);
   }
@@ -373,6 +339,11 @@
     if (!REACTION_EMOJI[key]) return;
     send({ t: 'reaction', emoji: key });
     showReaction(REACTION_EMOJI[key]);
+  }
+  function sendTextReaction(text) {
+    if (!QUICK_TEXTS.includes(text)) return;
+    send({ t: 'reaction', text });
+    showReaction(text, true);
   }
   function sendChat(raw) {
     const text = String(raw || '').trim();
@@ -480,7 +451,7 @@
       renderPending();
       return;
     }
-    state.peers.set(id, { id, name: g.name || 'کاربر', lastSeen: Date.now(), micOn: false, typing: false, typingUntil: 0 });
+    state.peers.set(id, { id, name: g.name || 'کاربر', lastSeen: Date.now(), typing: false, typingUntil: 0 });
     send({ t: 'join_ok', to: id, name: state.name || 'کاربر', role: 'host' });
     sendStateTo(id);
     renderPending();
@@ -535,7 +506,7 @@
       state.hostId = from;
       if (!state.approved) {
         state.approved = true; state.joinRejected = false;
-        if (!state.peers.has(from)) state.peers.set(from, { id: from, name: msgName || 'میزبان', lastSeen: Date.now(), micOn: false, typing: false, typingUntil: 0 });
+        if (!state.peers.has(from)) state.peers.set(from, { id: from, name: msgName || 'میزبان', lastSeen: Date.now(), typing: false, typingUntil: 0 });
         send(buildHello());
         updateWaitingUi(); renderPeople(); updateStatusUi();
       }
@@ -562,7 +533,7 @@
       }
       const roleHost = msg.role === 'host';
       if (roleHost) state.hostId = from;
-      peer = { id: from, name: msgName || 'کاربر', lastSeen: now, micOn: false, typing: false, typingUntil: 0, role: roleHost ? 'host' : 'guest' };
+      peer = { id: from, name: msgName || 'کاربر', lastSeen: now, typing: false, typingUntil: 0, role: roleHost ? 'host' : 'guest' };
       state.peers.set(from, peer);
       if (state.isHost) {
         if (msg.noapproval) send({ t: 'join_ok', to: from, name: state.name || 'کاربر', role: 'host' });
@@ -578,10 +549,6 @@
         send({ t: 'join_ok', to: from, name: state.name || 'کاربر', role: 'host' });
         sendStateTo(from);
       }
-    }
-    if (typeof msg.mic === 'boolean') {
-      if (msg.mic && !peer.micOn) { peer.micOn = true; peerTalkStarted(); } else if (!msg.mic) { peer.micOn = false; }
-      renderPeople();
     }
     if (typeof msg.typing === 'boolean') {
       peer.typing = msg.typing;
@@ -601,7 +568,13 @@
         }
         break;
       }
-      case 'reaction': showReaction(REACTION_EMOJI[String(msg.emoji || '')]); break;
+      case 'reaction': {
+        const emoji = REACTION_EMOJI[String(msg.emoji || '')];
+        const text = String(msg.text || '');
+        if (emoji) showReaction(emoji);
+        else if (QUICK_TEXTS.includes(text)) showReaction(text, true);
+        break;
+      }
       case 'sync': applyRemoteSync(Number(msg.pos) || 0, !!msg.playing, !!msg.seek); break;
       case 'tick': if (!isMaster()) applyTick(Number(msg.pos) || 0, !!msg.playing); break;
       case 'source': if (msg.source) applySource(msg.source); break;
@@ -618,8 +591,6 @@
       case 'jpeg_cfg': showRemoteShare(from); break;
       case 'jpeg_frame': showRemoteShare(from, String(msg.data || '')); break;
       case 'jpeg_stop': hideRemoteShare(from); break;
-      case 'voice_frame': if (state.voice) state.voice.onRemoteFrame(from, String(msg.data || '')); break;
-      case 'voice_stop': if (state.voice) state.voice.onRemoteStop(from); break;
       case 'bye': removePeer(from); break;
       default: break;
     }
@@ -700,10 +671,6 @@
     $('btn-close-room').classList.toggle('hidden', !isHost);
     stopShare();
     hideRemoteShare();
-    state.micLocal = false;
-    try { state.voice?.stop(); } catch (_) {}
-    ensureVoice().ensurePlayback();
-    updateMicButton();
     rememberRoom(code, isHost, state.bothLocal);
     updateRoomHeader();
     renderMessages();
@@ -776,9 +743,6 @@
     state.transportReady = false;
     stopShare();
     hideRemoteShare();
-    state.micLocal = false;
-    try { state.voice?.stop(); } catch (_) {}
-    updateMicButton();
     state.peers.clear();
     state.conn = 'disconnected';
     state.drawerOpen = false;
@@ -866,9 +830,14 @@
     send({ t: 'source', source: src });
   }
 
+  function syncRailVisibility() {
+    const rail = $('reaction-rail');
+    if (rail) rail.classList.toggle('dim', !state.controlsVisible || !state.loaded);
+  }
   function updateControls() {
     $('btn-play').textContent = wantsPlaying() ? '⏸' : '▶';
     $('controls-layer').classList.toggle('dim', !state.controlsVisible);
+    syncRailVisibility();
     updateTimes();
     if (wantsPlaying()) resetControlsTimer();
   }
@@ -908,6 +877,7 @@
   function showControls() {
     state.controlsVisible = true;
     $('controls-layer').classList.remove('dim');
+    syncRailVisibility();
     resetControlsTimer();
   }
   function resetControlsTimer() {
@@ -916,6 +886,7 @@
       if (state.loaded && wantsPlaying() && !state.drawerOpen && !document.querySelector('.modal:not(.hidden)')) {
         state.controlsVisible = false;
         $('controls-layer').classList.add('dim');
+        syncRailVisibility();
       }
     }, 4000);
   }
@@ -1011,6 +982,7 @@
     if (e.target.closest('button, input, .panel, .modal, .room-top, .room-bottom')) return;
     state.controlsVisible = !state.controlsVisible;
     $('controls-layer').classList.toggle('dim', !state.controlsVisible);
+    syncRailVisibility();
     if (state.controlsVisible) showControls();
   });
 
@@ -1079,8 +1051,8 @@
   function renderPeople() {
     const list = $('people-list');
     list.innerHTML = '';
-    const people = [{ id: state.clientId, name: state.name || 'تو', isMe: true, isMaster: isMaster(), micOn: false }]
-      .concat(Array.from(state.peers.values()).map(p => ({ id: p.id, name: p.name, isMe: false, isMaster: masterId() === p.id, micOn: p.micOn })));
+    const people = [{ id: state.clientId, name: state.name || 'تو', isMe: true, isMaster: isMaster() }]
+      .concat(Array.from(state.peers.values()).map(p => ({ id: p.id, name: p.name, isMe: false, isMaster: masterId() === p.id })));
     for (const p of people) {
       const row = document.createElement('div');
       row.className = 'person';
@@ -1100,7 +1072,7 @@
       }
       const sub = document.createElement('div');
       sub.className = 'person-sub';
-      sub.textContent = p.micOn ? 'میکروفن روشن' : 'میکروفن خاموش';
+      sub.textContent = 'در اتاق';
       info.appendChild(nm);
       info.appendChild(sub);
       row.appendChild(avatar);
@@ -1410,7 +1382,6 @@
   updateShareButton();
   if ($('waiting-leave')) $('waiting-leave').addEventListener('click', leaveRoom);
   if ($('pending-close')) $('pending-close').addEventListener('click', () => showModal('pending-dialog', false));
-  if ($('btn-mic')) $('btn-mic').addEventListener('click', () => setMic(!state.micLocal));
   $('btn-close-room').addEventListener('click', () => {
     if (!state.isHost) return;
     if (!confirm('اتاق برای همه بسته شود؟')) return;
@@ -1574,6 +1545,8 @@
     if (dur > 0) seekTo(Number($('seek-slider').value) / 1000 * dur);
   });
   document.querySelectorAll('.reaction-btn').forEach((btn) => btn.addEventListener('click', () => sendReaction(btn.dataset.reaction)));
+  document.querySelectorAll('.word-chip').forEach((btn) => btn.addEventListener('click', () => sendTextReaction(btn.dataset.word)));
+  if ($('rail-chat')) $('rail-chat').addEventListener('click', () => { if (state.drawerOpen && state.drawerTab === 'chat') closeDrawer(); else openDrawer('chat'); });
   $('chat-send').addEventListener('click', () => { const t = $('chat-input').value; $('chat-input').value = ''; sendChat(t); });
   $('chat-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); const t = $('chat-input').value; $('chat-input').value = ''; sendChat(t); }
