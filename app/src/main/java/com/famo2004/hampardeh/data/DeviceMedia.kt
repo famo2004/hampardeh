@@ -14,7 +14,7 @@ data class DeviceMedia(
 )
 
 /** Lists videos or audio files stored on the phone through MediaStore. */
-object DeviceMedia {
+object DeviceMediaStore {
     fun listVideos(context: Context, limit: Int = 300): List<DeviceMedia> = query(
         context = context,
         collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI,

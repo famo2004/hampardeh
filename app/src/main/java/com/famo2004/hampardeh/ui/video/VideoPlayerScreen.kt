@@ -72,6 +72,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.famo2004.hampardeh.R
 import com.famo2004.hampardeh.data.DeviceMedia
+import com.famo2004.hampardeh.data.DeviceMediaStore
 import com.famo2004.hampardeh.data.FilmLibrary
 import com.famo2004.hampardeh.data.LibraryFilm
 import com.famo2004.hampardeh.ui.theme.brandGradient
@@ -100,7 +101,7 @@ fun VideoPlayerScreen() {
     LaunchedEffect(granted) {
         if (granted) {
             loading = true
-            deviceVideos = withContext(Dispatchers.IO) { DeviceMedia.listVideos(context) }
+            deviceVideos = withContext(Dispatchers.IO) { DeviceMediaStore.listVideos(context) }
             loading = false
         }
     }
@@ -322,17 +323,18 @@ private fun LocalVideoPlayer(item: PlayItem, onBack: () -> Unit) {
         }
     }
     BackHandler { onBack() }
+    val exo = player
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     useController = false
-                    player = this@LocalVideoPlayer.player
+                    player = exo
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     setShutterBackgroundColor(android.graphics.Color.BLACK)
                 }
             },
-            update = { pv -> pv.player = player },
+            update = { pv -> pv.player = exo },
             modifier = Modifier.fillMaxSize()
         )
         Row(

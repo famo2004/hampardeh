@@ -1224,8 +1224,8 @@ private fun DeviceMediaDialog(
         if (granted) {
             loading = true
             items = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                if (isMusic) com.famo2004.hampardeh.data.DeviceMedia.listAudio(context)
-                else com.famo2004.hampardeh.data.DeviceMedia.listVideos(context)
+                if (isMusic) com.famo2004.hampardeh.data.DeviceMediaStore.listAudio(context)
+                else com.famo2004.hampardeh.data.DeviceMediaStore.listVideos(context)
             }
             loading = false
         }
