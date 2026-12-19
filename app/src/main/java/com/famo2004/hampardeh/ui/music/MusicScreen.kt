@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -198,7 +199,7 @@ fun MusicScreen(onOpenWatch: (WatchConfig) -> Unit) {
                 singleLine = true, isError = nameError, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable {
+                Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp)).clickable {
                     if (hasName()) {
                         var code = RoomCodes.generate(); var guard = 0
                         while (com.famo2004.hampardeh.data.RoomHistory.isClosed(context, code) && guard < 50) { code = RoomCodes.generate(); guard++ }
@@ -209,7 +210,7 @@ fun MusicScreen(onOpenWatch: (WatchConfig) -> Unit) {
                         Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary); Text(stringResource(R.string.music_room_create), color = Color.White, style = MaterialTheme.typography.labelMedium)
                     }
                 }
-                Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { if (hasName()) showJoin = true }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp)).clickable { if (hasName()) showJoin = true }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Rounded.GroupAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary); Text(stringResource(R.string.music_room_join), color = Color.White, style = MaterialTheme.typography.labelMedium)
                     }
@@ -289,6 +290,7 @@ fun MusicScreen(onOpenWatch: (WatchConfig) -> Unit) {
             }
         }
     }
+    Box(Modifier.fillMaxSize()) {
     current?.let { t ->
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).align(Alignment.BottomCenter),
@@ -316,6 +318,7 @@ fun MusicScreen(onOpenWatch: (WatchConfig) -> Unit) {
                 }
             }
         }
+    }
     }
     if (showJoin) {
         var code by remember { mutableStateOf("") }; var error by remember { mutableStateOf(false) }

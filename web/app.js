@@ -29,6 +29,8 @@
     unread: 0,
     drawerOpen: false,
     drawerTab: 'chat',
+    pendingMusic: false,
+    mediaKind: 'video',
     typingLocal: false,
     lastTypingSent: 0,
     lastLocalAction: 0,
@@ -739,7 +741,8 @@
       list.appendChild(row);
     }
   }
-  function enterRoom(code, isHost, bothLocal) {
+  function enterRoom(code, isHost, bothLocal, music) {
+    state.mediaKind = music ? 'music' : 'video';
     if (isClosedCode(code)) { toast('این اتاق بسته شده و کد آن دیگر معتبر نیست.'); return; }
     state.roomCode = code;
     state.isHost = isHost;
@@ -1176,6 +1179,20 @@
   }
 
   // ---------------------------------------------------------------- events
+  if ($('btn-music-create')) $('btn-music-create').addEventListener('click', () => {
+    if (!requireName()) return;
+    let code = R.generateCode();
+    while (isClosedCode(code)) code = R.generateCode();
+    enterRoom(code, true, $('music-both-local') ? $('music-both-local').checked : false, true);
+  });
+  if ($('btn-music-join')) $('btn-music-join').addEventListener('click', () => {
+    if (!requireName()) return;
+    state.pendingMusic = true;
+    $('join-code').value = '';
+    $('join-error').classList.add('hidden');
+    showModal('dialog-join', true);
+    $('join-code').focus();
+  });
   $('name-input').value = state.name;
   $('name-input').addEventListener('input', (e) => {
     state.name = e.target.value.slice(0, 24);
@@ -1193,6 +1210,7 @@
   $('btn-create').addEventListener('click', () => { if (!requireName()) return; let code = R.generateCode(); while (isClosedCode(code)) code = R.generateCode(); enterRoom(code, true, $('both-local').checked); });
   $('btn-join').addEventListener('click', () => {
     if (!requireName()) return;
+    state.pendingMusic = false;
     $('join-code').value = '';
     $('join-error').classList.add('hidden');
     showModal('dialog-join', true);
@@ -1208,7 +1226,7 @@
       return;
     }
     showModal('dialog-join', false);
-    enterRoom(code, false, $('both-local').checked);
+    enterRoom(code, false, $('both-local').checked, state.pendingMusic);
   });
   $('join-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('join-ok').click(); });
   $('home-local-file').addEventListener('change', (e) => useLocalFile(e.target.files && e.target.files[0]));

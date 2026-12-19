@@ -472,6 +472,9 @@ fun HomeScreen(
             }
         )
     }
+    if (showFriends) FriendsDialog(onDismiss = { showFriends = false })
+    if (showAlarm) AlarmDialog(onDismiss = { showAlarm = false })
+    if (showTheme) ThemeDialog(current = themeId, onPick = { onSetTheme(it) }, onDismiss = { showTheme = false })
 }
 
 @Composable
@@ -888,9 +891,6 @@ private fun JoinLanDialog(onDismiss: () -> Unit, onJoin: (WatchConfig) -> Unit) 
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.dlg_cancel)) }
         }
     )
-    if (showFriends) FriendsDialog(onDismiss = { showFriends = false })
-    if (showAlarm) AlarmDialog(onDismiss = { showAlarm = false })
-    if (showTheme) ThemeDialog(current = themeId, onPick = { onSetTheme(it) }, onDismiss = { showTheme = false })
 
 }
 

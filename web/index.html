@@ -70,6 +70,15 @@
         <p class="muted small">پیام‌ها با کد اتاق رمزگذاری می‌شوند و از میانجی عمومی broker.emqx.io رد می‌شوند. هیچ حسابی لازم نیست.</p>
       </div>
 
+      <div class="card music-room-card">
+        <div class="card-head"><span class="badge blue">🎵</span><div><h3>اتاق موزیک</h3><p>گوش دادن هم‌زمان با بقیه</p></div></div>
+        <label class="check-row"><input type="checkbox" id="music-both-local"> <span>هر دو آهنگ را داریم</span></label>
+        <div class="row-btns">
+          <button id="btn-music-create" class="btn primary big">ساختن اتاق موزیک</button>
+          <button id="btn-music-join" class="btn outline big">ورود به اتاق موزیک</button>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-head"><span class="badge cyan">🎞️</span><div><h3>فیلم مشترک روی این دستگاه</h3><p>اگر هر دو فیلم را دارید، نسخه‌ی این دستگاه را انتخاب کنید.</p></div></div>
         <div id="home-local-name" class="muted small">هنوز فایلی انتخاب نشده.</div>
@@ -167,7 +176,6 @@
             <button id="code-chip" class="glass-chip" title="کپی کد اتاق">—</button>
             <span class="flex1"></span>
             <button id="people-chip" class="glass-chip" title="اعضا">👥 <span id="people-count">1/8</span></button>
-            <button id="btn-share" class="icon-btn" title="اشتراک صفحه">🖥️</button>
             <button id="btn-chat" class="icon-btn" title="چت">💬<span id="unread-badge" class="badge-dot hidden">0</span></button>
             <button id="btn-close-room" class="icon-btn hidden" title="بستن اتاق برای همه">⛔</button>
             <button id="btn-source" class="icon-btn" title="تغییر فیلم">🎞️</button>
@@ -210,7 +218,7 @@
         <div class="composer"><input id="chat-input" class="input" placeholder="پیامت را بنویس..." maxlength="2000"><button id="chat-send" class="btn primary">ارسال</button></div>
       </div>
       <div id="pane-people" class="pane hidden">
-        <div class="notice">در نسخه‌ی وب اشتراک صفحه نیست؛ تماشای هم‌زمان، چت، زیرنویس و حالت فیلم مشترک فعال است.</div>
+        <div class="notice">تماشای هم‌زمان، چت، لیریک و حالت فیلم مشترک فعال است.</div>
         <div id="people-list" class="people-list"></div>
       </div>
     </aside>

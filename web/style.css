@@ -313,3 +313,6 @@ body { background:#070b18; color:#ffffff; }
 .logo p, .card-head p, .muted, .small, .note, .field-label, .timeline, .panel * { color:#ffffff; }
 .msg-name, .live-feed-name { color:#c9b0ff; }
 #btn-pip { display:grid; }
+
+.music-room-card { border-color:#38bdf8!important; box-shadow:0 0 22px rgba(56,189,248,.35)!important; }
+.music-room-card .btn.primary { background:linear-gradient(120deg,#0ea5e9,#2563eb,#38bdf8)!important; }

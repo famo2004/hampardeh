@@ -29,7 +29,7 @@ private fun scheme(
 ) = darkColorScheme(
     primary = primary, onPrimary = onPrimary, primaryContainer = primaryContainer, onPrimaryContainer = onPrimaryContainer,
     secondary = secondary, onSecondary = onSecondary, secondaryContainer = secondaryContainer, onSecondaryContainer = onSecondaryContainer,
-    tertiary = tertiary, onTertiary = onTertiary, tertiaryContainer = tertiary.copy(alpha = 0.25f).compositeOver(background), onTertiaryContainer = Color.White,
+    tertiary = tertiary, onTertiary = onTertiary, tertiaryContainer = background, onTertiaryContainer = Color.White,
     background = background, onBackground = Color.White, surface = surface, onSurface = Color.White,
     surfaceVariant = surfaceVariant, onSurfaceVariant = onSurfaceVariant, outline = outline, outlineVariant = outlineVariant,
     error = error, onError = Color(0xFF3A0808), errorContainer = Color(0xFF5C1616), onErrorContainer = Color(0xFFFFD9D9)
