@@ -63,7 +63,10 @@ object MediaFolders {
         val obj = kindObj(root, kind)
         val wanted = uris.toSet()
         // Remove selected URIs from every existing folder first.
-        for (name in obj.keys().toList()) {
+        val names = ArrayList<String>()
+        val keysIt = obj.keys()
+        while (keysIt.hasNext()) names.add(keysIt.next())
+        for (name in names) {
             val arr = obj.optJSONArray(name) ?: continue
             val kept = JSONArray()
             for (i in 0 until arr.length()) {
@@ -88,7 +91,10 @@ object MediaFolders {
         val root = root(context)
         val obj = kindObj(root, kind)
         val wanted = uris.toSet()
-        for (name in obj.keys().toList()) {
+        val names = ArrayList<String>()
+        val keysIt = obj.keys()
+        while (keysIt.hasNext()) names.add(keysIt.next())
+        for (name in names) {
             val arr = obj.optJSONArray(name) ?: continue
             val kept = JSONArray()
             for (i in 0 until arr.length()) {
