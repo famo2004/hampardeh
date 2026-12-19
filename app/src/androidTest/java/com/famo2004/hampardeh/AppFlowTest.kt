@@ -92,27 +92,10 @@ class AppFlowTest {
         rule.onNodeWithTag(TestTags.WATCH_SCREEN, useUnmergedTree = true).performTouchInput { click() }
         advance(500)
 
-        // Back/minimize opens the full-screen Chat Hall and leaves the mini player floating.
+        // Back arrow leaves the room and returns to the home screen (no mini player / chat hall).
         click(TestTags.WATCH_BACK)
-        waitForTag(TestTags.CHAT_HALL)
-        advance(800)
-        shot("05_chat_hall")
-        click(TestTags.HALL_BACK)
-        waitForTag(TestTags.MINI_PLAYER)
-        shot("06_mini_player")
-        click(TestTags.MINI_PLAYER)
-        waitForTag(TestTags.WATCH_SCREEN)
-        advance(600)
-        // Explicitly leave the room from the more menu.
-        click(TestTags.MORE_MENU)
-        advance(300)
-        shot("07_more_menu")
-        // Back to home via system back is disabled in full; return using minimize + Hall back is tested above.
-        // Open a fresh activity state by navigating with back stack is not possible here; stop after verify.
-        waitForTag(TestTags.WATCH_SCREEN)
-
-        // Settings + Support + language dialog + join dialog are covered on a clean home state:
-        // (activity remains in room, so these checks run through the separate test below if needed)
+        waitForTag(TestTags.HOME_CREATE_ROOM)
+        shot("05_after_leave")
     }
 
     @Test

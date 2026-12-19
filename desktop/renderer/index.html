@@ -61,7 +61,7 @@
         <div id="home-library" class="lib-list"></div>
         <button id="btn-home-add" class="btn cyan big">➕ افزودن فیلم از کامپیوتر</button>
       </div>
-      <footer class="note">نسخه‌ی ویندوز — تماشای هم‌زمان فیلم، چت و زیرنویس. گفتگوی صوتی و اشتراک صفحه در نسخه‌ی بعدی ویندوز اضافه می‌شود.</footer>
+      <footer class="note">نسخه‌ی ویندوز — تماشای هم‌زمان فیلم، چت و زیرنویس. اشتراک صفحه در نسخه‌ی بعدی ویندوز اضافه می‌شود.</footer>
     </div>
 
     <div id="tab-ai" class="tab-pane hidden">
@@ -102,6 +102,7 @@
         <video id="video" playsinline></video>
         <div id="subtitle-overlay" class="subtitle-overlay hidden"></div>
         <div id="reaction-layer" class="reaction-layer"></div>
+        <div id="live-feed" class="live-feed"></div>
         <div id="remote-share" class="remote-share hidden"><img id="remote-share-img" alt=""><div id="remote-share-label" class="remote-share-label"></div></div>
         <div id="empty-room" class="empty-room">
           <img src="../assets/icon-192.png" class="empty-logo-img" alt="">
@@ -139,6 +140,12 @@
             <button id="rail-chat" class="rail-chat" title="چت">💬</button>
           </div>
         </div>
+        <div id="mini-bar" class="mini-bar hidden">
+          <button id="mini-restore" class="mini-btn" title="بازگشت به برنامه">⤢</button>
+          <button id="mini-back10" class="mini-btn" title="۱۰ ثانیه عقب">⏪</button>
+          <button id="mini-play" class="mini-btn" title="پخش / توقف">▶</button>
+          <button id="mini-fwd10" class="mini-btn" title="۱۰ ثانیه جلو">⏩</button>
+        </div>
         <div id="controls-layer" class="controls-layer">
           <div class="room-top">
             <button id="btn-leave" class="icon-btn" title="خروج از اتاق">→</button>
@@ -168,6 +175,7 @@
               <button id="btn-fwd10" class="icon-btn big" title="۱۰ ثانیه جلو">⏩</button>
               <span class="flex1"></span>
               <button id="btn-jump" class="icon-btn" title="رفتن به زمان">⏱️</button>
+              <button id="btn-pip" class="icon-btn" title="پنجره‌ی شناور">⧉</button>
               <button id="btn-fullscreen" class="icon-btn" title="تمام‌صفحه">⛶</button>
             </div>
           </div>

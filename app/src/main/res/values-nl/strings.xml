@@ -282,4 +282,7 @@
     <string name="copy_title">Titel kopiëren</string>
     <string name="open_link">Link openen</string>
     <string name="open_link_failed">Kan de link niet openen</string>
+    <string name="orientation_lock">Lock rotation</string>
+    <string name="orientation_unlock">Unlock rotation</string>
+    <string name="room_code_closed">This room was closed by its host and its code is no longer valid.</string>
 </resources>

@@ -9,6 +9,11 @@ const { RoomConnection, normalizeCode } = require('./room');
 
 let win = null;
 let conn = null;
+let miniMode = false;
+let normalBounds = null;
+let roomActive = false;
+let roomPlaying = false;
+let blurTimer = null;
 let server = null;
 let serverPort = 0;
 let servePath = null;
@@ -41,7 +46,52 @@ function createWindow() {
       }).catch(() => callback({}));
     });
   } catch (_) {}
+  win.on('minimize', (e) => {
+    if (roomActive && !miniMode) {
+      try { e.preventDefault(); } catch (_) {}
+      enterMiniMode();
+    }
+  });
+  win.on('blur', () => {
+    if (!roomActive || !roomPlaying || miniMode) return;
+    clearTimeout(blurTimer);
+    blurTimer = setTimeout(() => {
+      try {
+        if (win && !win.isDestroyed() && !win.isFocused() && roomActive && roomPlaying && !miniMode) enterMiniMode();
+      } catch (_) {}
+    }, 700);
+  });
+  win.on('focus', () => { clearTimeout(blurTimer); });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+}
+
+function enterMiniMode() {
+  if (!win || win.isDestroyed() || miniMode) return;
+  try {
+    normalBounds = win.getBounds();
+    miniMode = true;
+    win.setMinimumSize(320, 180);
+    win.setResizable(false);
+    win.setAlwaysOnTop(true, 'floating');
+    const b = normalBounds || { x: 100, y: 100, width: 380, height: 240 };
+    const width = 380, height = 240;
+    win.setBounds({ x: b.x, y: b.y, width, height });
+    sendToRenderer('mini:changed', true);
+  } catch (_) {}
+}
+
+function exitMiniMode() {
+  if (!win || win.isDestroyed() || !miniMode) return;
+  try {
+    miniMode = false;
+    win.setAlwaysOnTop(false);
+    win.setResizable(true);
+    win.setMinimumSize(980, 620);
+    if (normalBounds) win.setBounds(normalBounds);
+    win.show();
+    win.focus();
+    sendToRenderer('mini:changed', false);
+  } catch (_) {}
 }
 
 function sendToRenderer(channel, data) {
@@ -326,6 +376,9 @@ app.on('window-all-closed', () => {
 
 ipcMain.handle('room:connect', (_e, { code, clientId }) => {
   if (conn) { conn.close(); conn = null; }
+  roomActive = true;
+  roomPlaying = false;
+  if (miniMode) exitMiniMode();
   conn = new RoomConnection(normalizeCode(code), clientId,
     (msg) => sendToRenderer('room:message', msg),
     (st) => sendToRenderer('room:status', st)
@@ -333,11 +386,21 @@ ipcMain.handle('room:connect', (_e, { code, clientId }) => {
   return true;
 });
 
-ipcMain.on('room:send', (_e, obj) => {
-  if (conn) conn.send(obj);
+ipcMain.on('room:send', (_e, payload) => {
+  if (!conn) return;
+  if (payload && payload.__wmtRetain) conn.send(payload.obj, true);
+  else conn.send(payload);
 });
 
+ipcMain.on('room:playing', (_e, playing) => { roomPlaying = !!playing; });
+
+ipcMain.on('mini:toggle', () => { if (miniMode) exitMiniMode(); else if (roomActive) enterMiniMode(); });
+
 ipcMain.on('room:disconnect', () => {
+  roomActive = false;
+  roomPlaying = false;
+  clearTimeout(blurTimer);
+  if (miniMode) exitMiniMode();
   if (conn) { conn.close(); conn = null; }
 });
 

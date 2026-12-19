@@ -93,10 +93,14 @@ class OnlineLink(
         sendRaw(json)
     }
 
-    private fun sendRaw(json: JSONObject) {
+    override fun sendRetained(json: JSONObject) {
+        sendRaw(json, retain = true)
+    }
+
+    private fun sendRaw(json: JSONObject, retain: Boolean = false) {
         if (!connected.get() || stopped) return
         val c = client ?: return
-        c.publish(cipher.encrypt(json.toString()).toByteArray(Charsets.UTF_8))
+        c.publish(cipher.encrypt(json.toString()).toByteArray(Charsets.UTF_8), retain)
     }
 
     private fun scheduleRetry() {

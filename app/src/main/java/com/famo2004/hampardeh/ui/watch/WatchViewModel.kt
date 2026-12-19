@@ -17,6 +17,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -138,6 +139,7 @@ data class WatchUiState(
     val isEnded: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
+    val videoAspect: Float = 16f / 9f,
     val messages: List<ChatMessage> = emptyList(),
     val reactions: List<ReactionUi> = emptyList(),
     val playbackError: Boolean = false,
@@ -285,6 +287,15 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
 
         override fun onTracksChanged(tracks: Tracks) {
             updateSubtitleTracks(tracks)
+        }
+
+        override fun onVideoSizeChanged(videoSize: VideoSize) {
+            val w = (videoSize.width * videoSize.pixelWidthHeightRatio).coerceAtLeast(0f)
+            val h = videoSize.height.toFloat()
+            if (w > 1f && h > 1f) {
+                val aspect = (w / h).coerceIn(0.3f, 4f)
+                if (kotlin.math.abs(aspect - _ui.value.videoAspect) > 0.01f) _ui.update { it.copy(videoAspect = aspect) }
+            }
         }
 
         override fun onCues(cueGroup: CueGroup) {
@@ -482,6 +493,7 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
             return
         }
         if (type == "room_closed") {
+            runCatching { RoomHistory.markClosed(app, config.roomCode) }
             _ui.update { it.copy(roomClosed = true) }
             return
         }
@@ -1491,7 +1503,14 @@ class WatchViewModel(private val app: Application, val config: WatchConfig) {
 
     fun closeRoomForAll() {
         if (closed || !isHost) return
-        runCatching { link?.send(JSONObject().put("t", "room_closed").put("from", clientId).put("name", myName)) }
+        runCatching { RoomHistory.markClosed(app, config.roomCode) }
+        runCatching {
+            if (config.mode == WatchMode.ONLINE_HOST) {
+                link?.sendRetained(JSONObject().put("t", "room_closed").put("from", clientId).put("name", myName))
+            } else {
+                link?.send(JSONObject().put("t", "room_closed").put("from", clientId).put("name", myName))
+            }
+        }
         _ui.update { it.copy(roomClosed = true) }
     }
 

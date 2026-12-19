@@ -282,4 +282,7 @@
     <string name="copy_title">复制标题</string>
     <string name="open_link">打开链接</string>
     <string name="open_link_failed">无法打开链接</string>
+    <string name="orientation_lock">Lock rotation</string>
+    <string name="orientation_unlock">Unlock rotation</string>
+    <string name="room_code_closed">This room was closed by its host and its code is no longer valid.</string>
 </resources>

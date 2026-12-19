@@ -14,6 +14,8 @@ sealed interface LinkEvent {
 interface RoomLink {
     fun start()
     fun send(json: JSONObject)
+    /** Publish a retained tombstone (online links only); LAN uses normal send. */
+    fun sendRetained(json: JSONObject) { send(json) }
     fun stop()
 }
 

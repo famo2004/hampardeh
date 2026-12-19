@@ -102,8 +102,8 @@
   function subscribePacket(topic) {
     return packet(0x82, concatBytes(new Uint8Array([0, 1]), mqttStr(topic), new Uint8Array([0])));
   }
-  function publishPacket(topic, payload) {
-    return packet(0x30, concatBytes(mqttStr(topic), payload));
+  function publishPacket(topic, payload, retain) {
+    return packet(retain ? 0x31 : 0x30, concatBytes(mqttStr(topic), payload));
   }
   function skipRemainingLength(data, start) {
     let i = start;
@@ -196,12 +196,12 @@
         });
       }
     }
-    async send(obj) {
+    async send(obj, retain) {
       if (!this.subscribed || !this.ws) return;
       try {
         const encText = await this.cipher.encrypt(JSON.stringify(obj));
         if (!this.ws || !this.subscribed) return;
-        this.ws.send(publishPacket(this.cipher.topic, enc.encode(encText)));
+        this.ws.send(publishPacket(this.cipher.topic, enc.encode(encText), !!retain));
       } catch (_) {}
     }
     close() {

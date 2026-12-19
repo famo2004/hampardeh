@@ -74,7 +74,7 @@
         <div class="card-head"><span class="badge cyan">🎞️</span><div><h3>فیلم مشترک روی این دستگاه</h3><p>اگر هر دو فیلم را دارید، نسخه‌ی این دستگاه را انتخاب کنید.</p></div></div>
         <div id="home-local-name" class="muted small">هنوز فایلی انتخاب نشده.</div>
         <input id="home-local-file" class="input file-input" type="file" accept="video/*">
-        <p class="muted small">در نسخه‌ی وب، اشتراک صفحه و گفتگوی صوتی در فاز اول نیست.</p>
+        <p class="muted small">در نسخه‌ی وب، اشتراک صفحه در فاز اول نیست.</p>
       </div>
       <footer class="note">نسخه‌ی وب WMT — روی آیفون و مرورگر با PWA کار می‌کند. برای نصب: «افزودن به صفحه‌ی اصلی».</footer>
     </div>
@@ -121,6 +121,7 @@
         <video id="video" playsinline></video>
         <div id="subtitle-overlay" class="subtitle-overlay hidden"></div>
         <div id="reaction-layer" class="reaction-layer"></div>
+        <div id="live-feed" class="live-feed"></div>
         <div id="remote-share" class="remote-share hidden"><img id="remote-share-img" alt=""><div id="remote-share-label" class="remote-share-label"></div></div>
         <div id="empty-room" class="empty-room">
           <img src="assets/icon-192.png" class="empty-logo-img" alt="">
@@ -187,6 +188,7 @@
               <button id="btn-fwd10" class="icon-btn big" title="۱۰ ثانیه جلو">⏩</button>
               <span class="flex1"></span>
               <button id="btn-jump" class="icon-btn" title="رفتن به زمان">⏱️</button>
+              <button id="btn-pip" class="icon-btn" title="پنجره‌ی شناور">⧉</button>
               <button id="btn-fullscreen" class="icon-btn" title="تمام‌صفحه">⛶</button>
             </div>
           </div>

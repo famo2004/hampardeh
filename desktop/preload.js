@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('wmt', {
   room: {
     connect: (code, clientId) => ipcRenderer.invoke('room:connect', { code, clientId }),
     send: (obj) => ipcRenderer.send('room:send', obj),
+    sendRetained: (obj) => ipcRenderer.send('room:send', { __wmtRetain: true, obj }),
     disconnect: () => ipcRenderer.send('room:disconnect'),
     onMessage: (cb) => ipcRenderer.on('room:message', (_e, msg) => cb(msg)),
     onStatus: (cb) => ipcRenderer.on('room:status', (_e, st) => cb(st))
@@ -21,6 +22,11 @@ contextBridge.exposeInMainWorld('wmt', {
   notify: (title, body) => ipcRenderer.send('app:notify', { title, body }),
   openTelegram: (text) => ipcRenderer.invoke('app:openTelegram', text),
   copyText: (text) => ipcRenderer.invoke('app:copy', text),
+  setPlaying: (playing) => ipcRenderer.send('room:playing', !!playing),
+  mini: {
+    toggle: () => ipcRenderer.send('mini:toggle'),
+    onChanged: (cb) => ipcRenderer.on('mini:changed', (_e, on) => cb(on))
+  },
   openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),
   checkUpdate: () => ipcRenderer.invoke('app:checkUpdate'),
   downloadUpdate: (url) => ipcRenderer.invoke('app:downloadUpdate', url),

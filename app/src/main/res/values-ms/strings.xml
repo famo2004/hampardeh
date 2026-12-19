@@ -282,4 +282,7 @@
     <string name="copy_title">Salin tajuk</string>
     <string name="open_link">Buka pautan</string>
     <string name="open_link_failed">Tidak dapat membuka pautan</string>
+    <string name="orientation_lock">Lock rotation</string>
+    <string name="orientation_unlock">Unlock rotation</string>
+    <string name="room_code_closed">This room was closed by its host and its code is no longer valid.</string>
 </resources>

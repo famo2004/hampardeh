@@ -236,3 +236,48 @@ a.btn { text-decoration: none; }
   .word-rail { top: auto; bottom: 86px; right: 10px; transform: none; }
   .word-chips { flex-direction: row; }
 }
+
+/* Unified live feed at top-centre, opposite the subtitles: sender + message/emoji, very transparent bg. */
+.live-feed { position: absolute; top: 54px; left: 50%; transform: translateX(-50%); width: min(82%, 760px); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; z-index: 7; direction: rtl; }
+.live-feed-item { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 5px 12px; border-radius: 16px; background: rgba(0,0,0,.17); color: #fff; font-size: 14px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.8); animation: liveFeedIn .22s ease; white-space: pre-wrap; word-break: break-word; }
+.live-feed-item.reaction { font-size: 18px; }
+.live-feed-name { color: #c9b0ff; font-weight: 800; flex: 0 0 auto; }
+.live-feed-item.out { animation: liveFeedOut 1.3s ease forwards; }
+@keyframes liveFeedIn { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes liveFeedOut { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-38px) scale(1.06); } }
+
+/* Compatible subtitles: lower conventional position + proportional line spacing for large sizes. */
+.subtitle-overlay { bottom: 44px !important; line-height: 1.35 !important; }
+
+/* Compact floating chat panel (like Android) that does not shrink or block the film. */
+.room-wrap { position: relative; }
+.film-area { width: 100%; height: 100%; }
+.panel { position: absolute; right: 12px; bottom: 12px; top: auto; flex: none; width: min(300px, 82vw); height: auto; max-height: min(55vh, 420px); overflow: hidden; background: rgba(10,14,28,.74); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.14); border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.45); direction: rtl; display: flex; flex-direction: column; z-index: 40; opacity: 0; pointer-events: none; transform: translateX(calc(100% + 24px)); transition: transform .2s ease, opacity .2s ease; }
+.panel.open { width: min(300px, 82vw); transform: none; opacity: 1; pointer-events: auto; }
+.panel, .panel * { color: #f4f6ff; }
+.panel-head { padding: 6px 10px 2px; }
+.panel-head h3 { font-size: 13px; }
+.panel .icon-btn { width: 32px; height: 32px; font-size: 14px; border-radius: 10px; }
+.tabs { padding: 4px 8px; gap: 4px; }
+.tab { height: 32px; border-radius: 10px; font-size: 12px; }
+.messages { padding: 6px 8px; gap: 5px; }
+.msg { max-width: 88%; }
+.msg-name { font-size: 10px; margin-bottom: 1px; padding-inline-start: 2px; color: #d9c7ff; }
+.panel .bubble { padding: 6px 10px; border-radius: 12px; font-size: 12.5px; line-height: 1.55; background: rgba(27,34,56,.85); color: #fff; }
+.panel .msg.mine .bubble { background: rgba(43,59,184,.9); color: #fff; }
+.msg-time { font-size: 9px; }
+.composer { padding: 5px 8px; gap: 6px; border-top: 1px solid rgba(255,255,255,.08); }
+.composer .input { min-height: 36px; height: 36px; font-size: 13px; border-radius: 12px; padding: 0 10px; background: rgba(7,11,24,.75); color: #fff; }
+.composer .btn { min-height: 36px; height: 36px; font-size: 12px; padding: 0 10px; border-radius: 10px; }
+.panel .notice { margin: 6px 8px; padding: 8px; font-size: 11px; color: #fff; }
+.panel .people-list { padding: 4px 8px 8px; gap: 5px; }
+.panel .person { padding: 6px 8px; border-radius: 12px; }
+.panel .avatar { width: 30px; height: 30px; font-size: 12px; }
+.panel .person-name { font-size: 12px; }
+.panel .person-sub { color: #d7dcf5; font-size: 10px; }
+.panel .muted.small { color: #f4f6ff; }
+@media (orientation: portrait) {
+  .panel { right: 8px; left: 8px; bottom: 8px; width: auto; max-height: 52vh; transform: translateY(calc(100% + 24px)); }
+  .panel.open { width: auto; transform: none; }
+  .live-feed { top: 46px; width: 90%; }
+}

@@ -80,8 +80,8 @@ function subscribePacket(topic) {
   return packet(0x82, Buffer.concat([Buffer.from([0, 1]), mqttStr(topic), Buffer.from([0])]));
 }
 
-function publishPacket(topic, payload) {
-  return packet(0x30, Buffer.concat([mqttStr(topic), payload]));
+function publishPacket(topic, payload, retain) {
+  return packet(retain ? 0x31 : 0x30, Buffer.concat([mqttStr(topic), payload]));
 }
 
 function skipRemainingLength(data, start) {
@@ -173,10 +173,10 @@ class RoomConnection {
     }
   }
 
-  send(obj) {
+  send(obj, retain) {
     if (!this.subscribed || !this.ws) return;
     try {
-      this.ws.send(publishPacket(this.cipher.topic, Buffer.from(this.cipher.encrypt(JSON.stringify(obj)), 'utf8')), { binary: true });
+      this.ws.send(publishPacket(this.cipher.topic, Buffer.from(this.cipher.encrypt(JSON.stringify(obj)), 'utf8'), !!retain), { binary: true });
     } catch (_) {}
   }
 

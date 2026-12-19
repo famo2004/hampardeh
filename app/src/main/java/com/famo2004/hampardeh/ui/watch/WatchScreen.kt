@@ -9,7 +9,10 @@ import android.content.pm.ActivityInfo
 import android.graphics.SurfaceTexture
 import android.media.AudioManager
 import android.media.projection.MediaProjectionManager
+import android.app.PendingIntent
 import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.graphics.drawable.Icon as AndroidIcon
 import android.os.Build
 import android.util.Rational
 import android.net.Uri
@@ -91,6 +94,8 @@ import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Pause
@@ -98,7 +103,6 @@ import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay10
-import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.ScreenShare
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.StopScreenShare
@@ -117,6 +121,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -205,31 +210,69 @@ private data class GestureHud(
     val positive: Boolean = true
 )
 
-// Overlay lane line model for live comments.
-private data class LaneLine(val id: Long, val sender: String, val text: String)
-private data class ReactionFloat(val id: Long, val emoji: String, val text: String, val sender: String)
+// Unified floating feed item (chat message, quick text or emoji reaction) at the top of the film.
+private data class LiveFeedItem(
+    val key: String,
+    val sender: String,
+    val text: String,
+    val emoji: String,
+    val isReaction: Boolean
+)
 
+private fun pipPendingIntent(context: Context, requestCode: Int, action: String): PendingIntent {
+    val intent = Intent(context, com.famo2004.hampardeh.MainActivity::class.java).apply {
+        this.action = action
+        addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    }
+    return PendingIntent.getActivity(
+        context, requestCode, intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+}
+
+private fun buildPipParams(context: Context, playing: Boolean): PictureInPictureParams {
+    val builder = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9))
+    if (Build.VERSION.SDK_INT >= 31) builder.setAutoEnterEnabled(true)
+    val toggle = RemoteAction(
+        AndroidIcon.createWithResource(context, if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play),
+        if (playing) "Pause" else "Play",
+        if (playing) "Pause" else "Play",
+        pipPendingIntent(context, 2, com.famo2004.hampardeh.MainActivity.ACTION_PIP_TOGGLE)
+    )
+    val back = RemoteAction(
+        AndroidIcon.createWithResource(context, android.R.drawable.ic_media_rew),
+        "Back 10s", "Back 10s",
+        pipPendingIntent(context, 1, com.famo2004.hampardeh.MainActivity.ACTION_PIP_BACK)
+    )
+    val fwd = RemoteAction(
+        AndroidIcon.createWithResource(context, android.R.drawable.ic_media_ff),
+        "Forward 10s", "Forward 10s",
+        pipPendingIntent(context, 3, com.famo2004.hampardeh.MainActivity.ACTION_PIP_FORWARD)
+    )
+    builder.setActions(listOf(back, toggle, fwd))
+    return builder.build()
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit) {
+fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
     val activity = remember(view) { view.context.findActivity() }
     val ui by vm.ui.collectAsStateWithLifecycle()
     var inPip by remember { mutableStateOf(false) }
+    val playingForPip = androidx.compose.runtime.rememberUpdatedState(ui.isPlaying)
     DisposableEffect(activity) {
         val mainAct = activity as? com.famo2004.hampardeh.MainActivity
         if (mainAct != null) {
             mainAct.onPipChanged = { inPip = it }
+            mainAct.onPipTogglePlay = { vm.togglePlay() }
+            mainAct.onPipSkip = { delta -> vm.skipBy(delta) }
             mainAct.onUserLeave = {
                 runCatching {
-                    if (Build.VERSION.SDK_INT >= 31) {
-                        val params = PictureInPictureParams.Builder()
-                            .setAspectRatio(Rational(16, 9))
-                            .setAutoEnterEnabled(true)
-                            .build()
-                        mainAct.setPictureInPictureParams(params)
-                    }
-                    mainAct.enterPictureInPictureMode()
+                    val params = buildPipParams(context, playingForPip.value)
+                    mainAct.setPictureInPictureParams(params)
+                    mainAct.enterPictureInPictureMode(params)
                 }.isSuccess
             }
         }
@@ -237,8 +280,14 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
             if (mainAct != null) {
                 mainAct.onUserLeave = null
                 mainAct.onPipChanged = null
+                mainAct.onPipTogglePlay = null
+                mainAct.onPipSkip = null
             }
         }
+    }
+    LaunchedEffect(ui.isPlaying, ui.hasSource, activity) {
+        val mainAct = activity as? com.famo2004.hampardeh.MainActivity ?: return@LaunchedEffect
+        if (ui.hasSource) runCatching { mainAct.setPictureInPictureParams(buildPipParams(context, ui.isPlaying)) }
     }
     if (!vm.isHost && !ui.approved) {
         BackHandler { onLeave() }
@@ -254,17 +303,16 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
     var controlsVisible by remember { mutableStateOf(!ui.hasSource) }
     var composerOpen by remember { mutableStateOf(false) }
     var composerFocused by remember { mutableStateOf(false) }
+    var showPeople by remember { mutableStateOf(false) }
+    var orientationLocked by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var lastLocalSendAt by remember { mutableStateOf(0L) }
-    var laneLines by remember { mutableStateOf(listOf<LaneLine>()) }
+    var feed by remember { mutableStateOf(listOf<LiveFeedItem>()) }
     var laneSeenId by remember { mutableStateOf(ui.messages.lastOrNull()?.id ?: 0L) }
-    var reactionFloats by remember { mutableStateOf(listOf<ReactionFloat>()) }
     var reactionSeenId by remember { mutableStateOf(ui.reactions.lastOrNull()?.id ?: 0L) }
-    val laneScope = rememberCoroutineScope()
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val composerFocus = remember { FocusRequester() }
-    val maxLaneLines = if (isLandscape) 3 else 4
     val emojiByKey = remember { WMT_REACTIONS.toMap() }
     var showUrlDialog by remember { mutableStateOf(false) }
     var showTimeDialog by remember { mutableStateOf(false) }
@@ -399,29 +447,28 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
         }
     }
 
-    val rotateScreen: () -> Unit = {
+    val toggleOrientationLock: () -> Unit = {
         val act = activity
         if (act != null) {
-            val landscape = act.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            act.requestedOrientation = if (landscape) {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            if (orientationLocked) {
+                act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                orientationLocked = false
             } else {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
+                orientationLocked = true
             }
         }
     }
-    // New messages shoot up into the live lane and stay in the Hall history.
+    // New messages and reactions join one floating feed at the top centre of the film.
     LaunchedEffect(ui.messages.map { it.id }) {
         val fresh = ui.messages.filter { it.id > laneSeenId }
         if (fresh.isNotEmpty()) {
             laneSeenId = fresh.last().id
             fresh.forEach { msg ->
-                val line = LaneLine(msg.id, msg.senderName, msg.text)
-                laneLines = (laneLines + line).takeLast(10)
+                feed = (feed + LiveFeedItem("m${msg.id}", msg.senderName, msg.text, "", false)).takeLast(16)
             }
         }
     }
-    // Live emoji reactions float on the opposite side of the film and fade away.
     LaunchedEffect(ui.reactions.map { it.id }) {
         val fresh = ui.reactions.filter { it.id > reactionSeenId }
         if (fresh.isNotEmpty()) {
@@ -429,7 +476,7 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
             fresh.forEach { r ->
                 val emoji = emojiByKey[r.emojiKey] ?: ""
                 if (emoji.isEmpty() && r.text.isEmpty()) return@forEach
-                reactionFloats = (reactionFloats + ReactionFloat(r.id, emoji, r.text, r.senderName)).takeLast(10)
+                feed = (feed + LiveFeedItem("r${r.id}", r.senderName, r.text, emoji, true)).takeLast(16)
             }
         }
     }
@@ -439,7 +486,7 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
         } else if (controlsVisible) {
             controlsVisible = false
         } else {
-            onMinimize()
+            onLeave()
         }
     }
     LaunchedEffect(ui.roomClosed) {
@@ -478,9 +525,11 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
         if (ui.pendingGuests.isNotEmpty()) pendingDismissed = false
     }
     DisposableEffect(Unit) {
+        runCatching { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR }
         onDispose {
             val act = activity ?: return@onDispose
             runCatching {
+                act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 val lp = act.window.attributes
                 lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                 act.window.attributes = lp
@@ -540,7 +589,7 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
                 .fillMaxSize()
                 .then(if (splitPortraitChat) Modifier.imePadding() else Modifier)
         ) {
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .then(
                         if (splitPortraitChat) Modifier.fillMaxWidth().weight(0.44f)
@@ -548,6 +597,9 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
                     )
                     .testTag(TestTags.WATCH_SCREEN)
             ) {
+        val vidAspect = ui.videoAspect.takeIf { it > 0.1f }?.coerceIn(0.3f, 4f) ?: (16f / 9f)
+        val boxAspect = if (maxHeight.value > 0f) maxWidth.value / maxHeight.value else vidAspect
+        val sideBar = if (boxAspect > vidAspect) ((maxWidth - maxHeight * vidAspect) / 2f).coerceAtLeast(0.dp) else 0.dp
         // 1. Main content
         when {
             activeShare != null && ui.jpegShare != null -> Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
@@ -667,12 +719,19 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
                 android.graphics.Color.green(baseBg),
                 android.graphics.Color.blue(baseBg)
             )
+            val subLineHeight = (ui.subtitleSizeSp * 1.35f).sp
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp)
-                    .padding(bottom = 86.dp),
+                    .padding(
+                        bottom = when {
+                            splitPortraitChat -> 16.dp
+                            controlsVisible -> 112.dp
+                            else -> 44.dp
+                        }
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
@@ -683,59 +742,30 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
                         text = ui.cueText,
                         color = Color(ui.subtitleTextArgb),
                         fontSize = ui.subtitleSizeSp.sp,
+                        lineHeight = subLineHeight,
                         fontWeight = if (ui.subtitleBold) FontWeight.Bold else FontWeight.Normal,
                         textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = ui.subtitleSizeSp.sp, lineHeight = subLineHeight),
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                     )
                 }
             }
         }
 
-        // 3c. Live overlay lane (no backgrounds, lower third): holds 5 s then drifts away like smoke.
-        if (!inPip && activeShare == null && laneLines.isNotEmpty()) {
-            Column(
+        // 3c. Live feed at the top centre (opposite the subtitles): sender + message/emoji, very transparent bg.
+        if (!inPip && activeShare == null && feed.isNotEmpty()) {
+            LiveFeedLane(
+                items = feed,
+                onExpired = { key -> feed = feed.filterNot { it.key == key } },
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth(0.86f)
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
                     .padding(
-                        start = 18.dp,
-                        end = 18.dp,
-                        bottom = when {
-                            splitPortraitChat -> 8.dp
-                            controlsVisible -> 148.dp
-                            else -> 22.dp
-                        }
-                    ),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                laneLines.takeLast(if (splitPortraitChat) 2 else maxLaneLines).forEach { line ->
-                    LaneMessageLine(
-                        line = line,
-                        onExpired = { id -> laneLines = laneLines.filterNot { it.id == id } }
+                        top = if (controlsVisible && !splitPortraitChat) 58.dp else 12.dp,
+                        start = 24.dp,
+                        end = 24.dp
                     )
-                }
-            }
-        }
-
-        // 3d. Floating emoji reactions on the opposite side (right), fade after ~2-3 s.
-        if (!inPip && activeShare == null && reactionFloats.isNotEmpty()) {
-            val reactionModifier = if (isLandscape) {
-                Modifier.align(AbsoluteAlignment.CenterRight).padding(end = 62.dp, top = 46.dp)
-            } else {
-                Modifier.align(Alignment.BottomEnd).padding(
-                    end = 14.dp,
-                    bottom = when {
-                        splitPortraitChat -> 8.dp
-                        controlsVisible -> 138.dp
-                        else -> 74.dp
-                    }
-                )
-            }
-            ReactionLane(
-                reactions = reactionFloats,
-                onExpired = { id -> reactionFloats = reactionFloats.filterNot { it.id == id } },
-                modifier = reactionModifier
+                    .fillMaxWidth(0.82f)
             )
         }
 
@@ -749,8 +779,8 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
                 vm = vm,
                 moreExpanded = moreExpanded,
                 onMoreExpandedChange = { moreExpanded = it },
-                onBack = onMinimize,
-                onOpenPeople = onMinimize,
+                onBack = onLeave,
+                onOpenPeople = { showPeople = true },
                 onCopyCode = copyCode,
                 onCopyText = copyText,
                 onPickSource = pickSource,
@@ -780,7 +810,8 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
                         onSeek = vm::seekToPosition,
                         onSkip = vm::skipBy,
                         onJumpTime = { showTimeDialog = true },
-                        onRotate = rotateScreen
+                        orientationLocked = orientationLocked,
+                        onToggleOrientationLock = toggleOrientationLock
                     )
                 }
             }
@@ -790,17 +821,19 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
         // Right side: quick word chips above the chat icon. Opposite side: low-opacity emojis.
         if (!inPip && ui.hasSource && activeShare == null && !splitPortraitChat && !composerOpen && controlsVisible) {
             if (isLandscape) {
+                val emojiPad = if (sideBar >= 32.dp) ((sideBar - 32.dp) / 2f).coerceAtLeast(0.dp) else 2.dp
+                val wordPad = if (sideBar >= 62.dp) ((sideBar - 62.dp) / 2f).coerceAtLeast(0.dp) else 2.dp
                 WordChatRail(
                     vertical = true,
                     unread = ui.unreadCount,
                     onOpenChat = openComposer,
                     onWord = { text -> vm.sendTextReaction(text) },
-                    modifier = Modifier.align(AbsoluteAlignment.CenterRight).padding(end = 8.dp)
+                    modifier = Modifier.align(AbsoluteAlignment.CenterRight).padding(end = wordPad)
                 )
                 EmojiRail(
                     vertical = true,
                     onEmoji = { key -> vm.sendReaction(key) },
-                    modifier = Modifier.align(AbsoluteAlignment.CenterLeft).padding(start = 4.dp)
+                    modifier = Modifier.align(AbsoluteAlignment.CenterLeft).padding(start = emojiPad)
                 )
             } else {
                 WordChatRail(
@@ -996,6 +1029,11 @@ fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit)
             onReject = vm::rejectGuest,
             onClose = { pendingDismissed = true }
         )
+    }
+    if (showPeople) {
+        ModalBottomSheet(onDismissRequest = { showPeople = false }) {
+            MembersSheetContent(ui = ui, vm = vm, onClose = { showPeople = false })
+        }
     }
 }
 
@@ -1277,104 +1315,71 @@ private fun ChatSplitPanel(
 }
 
 @Composable
-private fun LaneMessageLine(line: LaneLine, onExpired: (Long) -> Unit) {
-    var visible by remember(line.id) { mutableStateOf(false) }
-    LaunchedEffect(line.id) {
-        visible = true
-        delay(3600)
-        visible = false
-        delay(1400)
-        onExpired(line.id)
-    }
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(tween(180)) + slideInVertically(animationSpec = tween(200), initialOffsetY = { it / 2 }),
-        exit = fadeOut(tween(1300)) +
-            slideOutVertically(animationSpec = tween(1400), targetOffsetY = { -it * 3 }) +
-            scaleOut(tween(1400), targetScale = 1.08f)
-    ) {
-        val color = laneSenderColor(line.sender)
-        Text(
-            text = buildAnnotatedString {
-                withStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold)) { append(line.sender.take(12)) }
-                append("  ")
-                append(line.text)
-            },
-            color = Color.White,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            style = TextStyle(
-                shadow = Shadow(color = Color.Black, blurRadius = 6f, offset = Offset(0f, 1f)),
-                color = Color.White,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp
-            )
-        )
-    }
-}
-
-@Composable
-private fun ReactionLane(
-    reactions: List<ReactionFloat>,
-    onExpired: (Long) -> Unit,
+private fun LiveFeedLane(
+    items: List<LiveFeedItem>,
+    onExpired: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        reactions.takeLast(6).forEach { r ->
-            ReactionFloatItem(r, onExpired)
+        items.takeLast(4).forEach { item ->
+            LiveFeedLine(item, onExpired)
         }
     }
 }
 
 @Composable
-private fun ReactionFloatItem(r: ReactionFloat, onExpired: (Long) -> Unit) {
-    var visible by remember(r.id) { mutableStateOf(false) }
-    LaunchedEffect(r.id) {
+private fun LiveFeedLine(item: LiveFeedItem, onExpired: (String) -> Unit) {
+    var visible by remember(item.key) { mutableStateOf(false) }
+    LaunchedEffect(item.key) {
         visible = true
-        delay(2200)
-        visible = false
-        delay(800)
-        onExpired(r.id)
+        if (item.isReaction) {
+            delay(2200)
+            visible = false
+            delay(800)
+        } else {
+            delay(3600)
+            visible = false
+            delay(1400)
+        }
+        onExpired(item.key)
     }
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(160)) +
-            slideInVertically(animationSpec = tween(220), initialOffsetY = { it }) +
-            scaleIn(tween(220), initialScale = 0.6f),
-        exit = fadeOut(tween(750)) +
-            slideOutVertically(animationSpec = tween(800), targetOffsetY = { -it * 2 }) +
-            scaleOut(tween(800), targetScale = 1.25f)
+        enter = fadeIn(tween(180)) +
+            slideInVertically(animationSpec = tween(220), initialOffsetY = { it / 2 }) +
+            scaleIn(tween(220), initialScale = 0.9f),
+        exit = fadeOut(tween(1300)) +
+            slideOutVertically(animationSpec = tween(1400), targetOffsetY = { -it * 3 }) +
+            scaleOut(tween(1400), targetScale = 1.08f)
     ) {
-        if (r.emoji.isNotEmpty()) {
+        val nameColor = laneSenderColor(item.sender)
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = Color.Black.copy(alpha = 0.16f)
+        ) {
             Text(
-                text = r.emoji,
-                fontSize = 34.sp,
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(color = nameColor, fontWeight = FontWeight.Bold)) { append(item.sender.take(12)) }
+                    append("  ")
+                    if (item.emoji.isNotEmpty()) append(item.emoji) else append(item.text)
+                },
                 color = Color.White,
+                fontSize = if (item.emoji.isNotEmpty()) 18.sp else 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
                 style = TextStyle(
-                    shadow = Shadow(color = Color.Black, blurRadius = 8f, offset = Offset(0f, 2f))
-                )
-            )
-        } else {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color.Black.copy(alpha = 0.42f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f))
-            ) {
-                Text(
-                    text = r.text,
+                    shadow = Shadow(color = Color.Black, blurRadius = 6f, offset = Offset(0f, 1f)),
                     color = Color.White,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    style = TextStyle(shadow = Shadow(color = Color.Black, blurRadius = 6f, offset = Offset(0f, 2f)))
-                )
-            }
+                    fontWeight = FontWeight.SemiBold
+                ),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+            )
         }
     }
 }
@@ -1863,7 +1868,8 @@ private fun BottomControls(
     onSeek: (Long) -> Unit,
     onSkip: (Long) -> Unit,
     onJumpTime: () -> Unit,
-    onRotate: () -> Unit
+    orientationLocked: Boolean,
+    onToggleOrientationLock: () -> Unit
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     val duration = ui.durationMs.coerceAtLeast(0L)
@@ -1947,8 +1953,13 @@ private fun BottomControls(
                 IconButton(onClick = onJumpTime, modifier = Modifier.size(40.dp).testTag(TestTags.OPEN_TIME_JUMP)) {
                     Icon(Icons.Rounded.Timer, contentDescription = stringResource(R.string.time_jump_title), tint = Color.White, modifier = Modifier.size(20.dp))
                 }
-                IconButton(onClick = onRotate, modifier = Modifier.size(40.dp).testTag(TestTags.TOGGLE_ORIENTATION)) {
-                    Icon(Icons.Rounded.ScreenRotation, contentDescription = stringResource(R.string.rotate_screen), tint = Color.White, modifier = Modifier.size(20.dp))
+                IconButton(onClick = onToggleOrientationLock, modifier = Modifier.size(40.dp).testTag(TestTags.TOGGLE_ORIENTATION)) {
+                    Icon(
+                        imageVector = if (orientationLocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+                        contentDescription = stringResource(if (orientationLocked) R.string.orientation_unlock else R.string.orientation_lock),
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }

@@ -326,7 +326,10 @@ fun HomeScreen(
                         onClick = {
                             if (hasName()) {
                                 if (mode == 0) {
-                                    openWatch(WatchConfig(mode = WatchMode.ONLINE_HOST, roomCode = RoomCodes.generate(), displayName = name.trim(), bothLocal = bothLocal))
+                                    var code = RoomCodes.generate()
+                                    var guard = 0
+                                    while (RoomHistory.isClosed(context, code) && guard < 50) { code = RoomCodes.generate(); guard++ }
+                                    openWatch(WatchConfig(mode = WatchMode.ONLINE_HOST, roomCode = code, displayName = name.trim(), bothLocal = bothLocal))
                                 } else {
                                     openWatch(WatchConfig(mode = WatchMode.LAN_HOST, displayName = name.trim()))
                                 }
@@ -391,7 +394,11 @@ fun HomeScreen(
                         recent.take(3).forEach { r ->
                             RecentRoomRow(
                                 room = r,
-                                onRejoin = { if (hasName()) openWatch(r.toConfig(name.trim())) },
+                                onRejoin = {
+                                    if ((r.mode == WatchMode.ONLINE_HOST.name || r.mode == WatchMode.ONLINE_GUEST.name) && RoomHistory.isClosed(context, r.code)) {
+                                        Toast.makeText(context, R.string.room_code_closed, Toast.LENGTH_LONG).show()
+                                    } else if (hasName()) openWatch(r.toConfig(name.trim()))
+                                },
                                 onDelete = {
                                     RoomHistory.remove(context, r)
                                     recent = RoomHistory.load(context)
@@ -434,7 +441,9 @@ fun HomeScreen(
             onDismiss = { showJoinOnline = false },
             onJoin = { code ->
                 showJoinOnline = false
-                if (hasName()) {
+                if (RoomHistory.isClosed(context, code)) {
+                    Toast.makeText(context, R.string.room_code_closed, Toast.LENGTH_LONG).show()
+                } else if (hasName()) {
                     openWatch(WatchConfig(mode = WatchMode.ONLINE_GUEST, roomCode = code, displayName = name.trim(), bothLocal = joinBothLocal))
                 }
             }

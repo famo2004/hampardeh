@@ -270,11 +270,11 @@
 
   // ---------------------------------------------------------------- protocol
   function me() { return { id: state.clientId, name: state.name || 'کاربر' }; }
-  function send(obj) {
-    if (!state.conn || !state.transportReady) return;
+  function send(obj, retain) {
+    if (!state.conn || !state.transportReady) return null;
     if (!obj.from) obj.from = state.clientId;
     if (!obj.name) obj.name = state.name || 'کاربر';
-    state.conn.send(obj);
+    return state.conn.send(obj, !!retain);
   }
   function buildHello() {
     return { t: 'hello', from: state.clientId, name: state.name || 'کاربر', role: state.isHost ? 'host' : 'guest', typing: state.typingLocal, pending: false, noapproval: true };
@@ -323,24 +323,38 @@
   }
   const REACTION_EMOJI = { laugh: '😂', wow: '😮', fire: '🔥', bomb: '💣', cry: '😢' };
   const QUICK_TEXTS = ['Wow!', 'Wtf', 'Oh, shit'];
-  function showReaction(value, isText) {
-    const layer = document.getElementById('reaction-layer');
+  function showLiveItem(sender, value, isReaction) {
+    const layer = document.getElementById('live-feed');
     if (!layer || !value) return;
-    const el = document.createElement('span');
-    el.className = 'floating-reaction' + (isText ? ' text' : '');
-    el.textContent = value;
+    const el = document.createElement('div');
+    el.className = 'live-feed-item' + (isReaction ? ' reaction' : '');
+    const nm = document.createElement('span');
+    nm.className = 'live-feed-name';
+    nm.textContent = String(sender || 'کاربر').slice(0, 12);
+    const tx = document.createElement('span');
+    tx.className = 'live-feed-text';
+    tx.textContent = value;
+    el.appendChild(nm); el.appendChild(tx);
     layer.appendChild(el);
-    setTimeout(() => el.remove(), 2900);
+    while (layer.children.length > 4) layer.firstChild.remove();
+    const hold = isReaction ? 2300 : 3700;
+    setTimeout(() => {
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 1300);
+    }, hold);
+  }
+  function showReaction(value, isText, sender) {
+    showLiveItem(sender || 'کاربر', value, true);
   }
   function sendReaction(key) {
     if (!REACTION_EMOJI[key]) return;
     send({ t: 'reaction', emoji: key });
-    showReaction(REACTION_EMOJI[key]);
+    showReaction(REACTION_EMOJI[key], false, state.name || 'تو');
   }
   function sendTextReaction(text) {
     if (!QUICK_TEXTS.includes(text)) return;
     send({ t: 'reaction', text });
-    showReaction(text, true);
+    showReaction(text, true, state.name || 'تو');
   }
   function sendChat(raw) {
     const text = String(raw || '').trim();
@@ -349,6 +363,7 @@
     if (state.typingLocal) state.typingLocal = false;
     send({ t: 'chat', text: cut });
     addMessage(cut, true, state.name || 'من');
+    showLiveItem(state.name || 'تو', cut, false);
     sendPresence();
   }
   function notifyTyping() {
@@ -489,6 +504,7 @@
     const type = msg.t || '';
     if (type === 'room_full') { showModal('room-full', true); return; }
     if (type === 'room_closed') {
+      markClosedCode(state.roomCode);
       toast('میزبان اتاق را بست.');
       leaveRoom();
       return;
@@ -556,6 +572,7 @@
         const text = String(msg.text || '').trim().slice(0, 2000);
         if (text) {
           addMessage(text, false, peer.name);
+          showLiveItem(peer.name, text, false);
           notifyChat(peer.name, text);
         }
         break;
@@ -563,8 +580,8 @@
       case 'reaction': {
         const emoji = REACTION_EMOJI[String(msg.emoji || '')];
         const text = String(msg.text || '');
-        if (emoji) showReaction(emoji);
-        else if (QUICK_TEXTS.includes(text)) showReaction(text, true);
+        if (emoji) showReaction(emoji, false, peer.name);
+        else if (QUICK_TEXTS.includes(text)) showReaction(text, true, peer.name);
         break;
       }
       case 'sync': applyRemoteSync(Number(msg.pos) || 0, !!msg.playing, !!msg.seek); break;
@@ -624,6 +641,31 @@
   }
 
   // ---------------------------------------------------------------- room entry / exit
+  function codeNorm(code) {
+    if (typeof R !== 'undefined' && R.normalizeCode) return R.normalizeCode(code);
+    if (typeof normalizeCode === 'function') return normalizeCode(code);
+    return String(code || '').toUpperCase();
+  }
+  function loadClosedCodes() {
+    try { return JSON.parse(localStorage.getItem('wmt_closed_rooms') || '[]'); } catch (_) { return []; }
+  }
+  function isClosedCode(code) {
+    const n = codeNorm(code);
+    return !!n && loadClosedCodes().includes(n);
+  }
+  function markClosedCode(code) {
+    const n = codeNorm(code);
+    if (!n) return;
+    try {
+      const list = loadClosedCodes();
+      if (!list.includes(n)) {
+        list.push(n);
+        localStorage.setItem('wmt_closed_rooms', JSON.stringify(list.slice(-200)));
+      }
+      const rest = loadRecent().filter(r => codeNorm(r.code) !== n);
+      localStorage.setItem('wmt_recent_rooms', JSON.stringify(rest));
+    } catch (_) {}
+  }
   function rememberRoom(code, isHost, bothLocal) {
     try {
       let list = loadRecent().filter(r => !(r.code === code && !!r.isHost === !!isHost && !!r.bothLocal === !!bothLocal));
@@ -640,7 +682,7 @@
     const card = $('recent-card');
     const list = $('recent-list');
     if (!card || !list) return;
-    const rooms = loadRecent();
+    const rooms = loadRecent().filter(r => !isClosedCode(r.code));
     card.classList.toggle('hidden', rooms.length === 0);
     list.innerHTML = '';
     for (const r of rooms.slice(0, 5)) {
@@ -679,6 +721,7 @@
     }
   }
   function enterRoom(code, isHost, bothLocal) {
+    if (isClosedCode(code)) { toast('این اتاق بسته شده و کد آن دیگر معتبر نیست.'); return; }
     state.roomCode = code;
     state.isHost = isHost;
     state.bothLocal = !!bothLocal;
@@ -832,6 +875,21 @@
   function syncRailVisibility() {
     const rail = $('reaction-rail');
     if (rail) rail.classList.toggle('dim', !state.controlsVisible || !state.loaded);
+    layoutReactionRail();
+  }
+  function layoutReactionRail() {
+    const stage = $('stage');
+    if (!stage) return;
+    const er = document.querySelector('.emoji-rail');
+    const wr = document.querySelector('.word-rail');
+    if (!er || !wr) return;
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (w <= h) { er.style.left = ''; wr.style.right = ''; return; }
+    const aspect = (video.videoWidth && video.videoHeight) ? (video.videoWidth / video.videoHeight) : (16 / 9);
+    const boxAspect = h > 0 ? (w / h) : aspect;
+    const sideBar = boxAspect > aspect ? Math.max(0, (w - h * aspect) / 2) : 0;
+    er.style.left = (sideBar >= 34 ? Math.max(2, (sideBar - 32) / 2) : 4) + 'px';
+    wr.style.right = (sideBar >= 64 ? Math.max(2, (sideBar - 64) / 2) : 4) + 'px';
   }
   function updateControls() {
     $('btn-play').textContent = wantsPlaying() ? '⏸' : '▶';
@@ -893,7 +951,6 @@
     if (!state.loaded) return;
     if (!state.controlsVisible) showControls(); else resetControlsTimer();
   });
-  $('stage').addEventListener('touchstart', () => { if (state.loaded && !state.controlsVisible) showControls(); }, { passive: true });
   $('stage').addEventListener('dblclick', (e) => {
     if (!state.loaded) return;
     if (e.target.closest('button, input, .panel, .modal, .room-top, .room-bottom')) return;
@@ -1114,7 +1171,7 @@
     }
     return true;
   }
-  $('btn-create').addEventListener('click', () => { if (requireName()) enterRoom(R.generateCode(), true, $('both-local').checked); });
+  $('btn-create').addEventListener('click', () => { if (!requireName()) return; let code = R.generateCode(); while (isClosedCode(code)) code = R.generateCode(); enterRoom(code, true, $('both-local').checked); });
   $('btn-join').addEventListener('click', () => {
     if (!requireName()) return;
     $('join-code').value = '';
@@ -1126,6 +1183,11 @@
   $('join-ok').addEventListener('click', () => {
     const code = R.normalizeCode($('join-code').value);
     if (code.length !== 8) { $('join-error').classList.remove('hidden'); return; }
+    if (isClosedCode(code)) {
+      const err = $('join-error');
+      if (err) { err.textContent = 'این اتاق توسط میزبان بسته شده و کد آن دیگر معتبر نیست.'; err.classList.remove('hidden'); }
+      return;
+    }
     showModal('dialog-join', false);
     enterRoom(code, false, $('both-local').checked);
   });
@@ -1170,6 +1232,8 @@
       const track = stream.getVideoTracks()[0];
       if (track) track.addEventListener('ended', stopShare);
       updateShareButton();
+  window.addEventListener('resize', () => { layoutReactionRail(); });
+  video.addEventListener('loadedmetadata', layoutReactionRail);
       toast('اشتراک صفحه شروع شد');
     } catch (e) {
       toast('اشتراک صفحه شروع نشد');
@@ -1219,9 +1283,10 @@
   $('btn-close-room').addEventListener('click', () => {
     if (!state.isHost) return;
     if (!confirm('اتاق برای همه بسته شود؟')) return;
-    try { send({ t: 'room_closed' }); } catch (_) {}
+    markClosedCode(state.roomCode);
+    try { send({ t: 'room_closed' }, true); } catch (_) {}
     toast('اتاق برای همه بسته شد.');
-    leaveRoom();
+    setTimeout(leaveRoom, 220);
   });
   $('btn-chat').addEventListener('click', () => { if (state.drawerOpen && state.drawerTab === 'chat') closeDrawer(); else openDrawer('chat'); });
   $('people-chip').addEventListener('click', () => { if (state.drawerOpen && state.drawerTab === 'people') closeDrawer(); else openDrawer('people'); });
@@ -1295,6 +1360,18 @@
     seekTo(ms);
   });
   $('jump-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('jump-ok').click(); });
+  function togglePip() {
+    if (!state.loaded) return;
+    if (document.pictureInPictureElement) { document.exitPictureInPicture().catch(() => {}); return; }
+    if (!video.requestPictureInPicture) { toast('پنجره‌ی شناور در این مرورگر پشتیبانی نمی‌شود'); return; }
+    video.requestPictureInPicture().catch(() => toast('پنجره‌ی شناور باز نشد'));
+  }
+  if ($('btn-pip')) $('btn-pip').addEventListener('click', togglePip);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state.loaded && wantsPlaying() && video.requestPictureInPicture && !document.pictureInPictureElement) {
+      video.requestPictureInPicture().catch(() => {});
+    }
+  });
   $('btn-fullscreen').addEventListener('click', () => {
     if (!document.fullscreenElement) {
       const el = document.getElementById('screen-room');

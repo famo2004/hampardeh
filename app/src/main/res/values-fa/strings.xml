@@ -292,4 +292,7 @@
     <string name="copy_title">کپی عنوان</string>
     <string name="open_link">باز کردن لینک</string>
     <string name="open_link_failed">باز کردن لینک ممکن نشد</string>
+    <string name="orientation_lock">قفل چرخش صفحه</string>
+    <string name="orientation_unlock">باز کردن قفل چرخش</string>
+    <string name="room_code_closed">این اتاق توسط میزبان بسته شده و کد آن دیگر معتبر نیست.</string>
 </resources>

@@ -1,17 +1,20 @@
 package com.famo2004.hampardeh
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.activity.SystemBarStyle
 import com.famo2004.hampardeh.ui.AppRoot
 
 class MainActivity : ComponentActivity() {
     var onUserLeave: (() -> Boolean)? = null
     var onPipChanged: ((Boolean) -> Unit)? = null
+    var onPipTogglePlay: (() -> Unit)? = null
+    var onPipSkip: ((Long) -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -20,7 +23,25 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
+        handlePipIntent(intent)
         setContent { AppRoot() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handlePipIntent(intent)
+    }
+
+    private fun handlePipIntent(intent: Intent?) {
+        val i = intent ?: return
+        when (i.action) {
+            ACTION_PIP_TOGGLE -> { onPipTogglePlay?.invoke() }
+            ACTION_PIP_BACK -> { onPipSkip?.invoke(-10_000L) }
+            ACTION_PIP_FORWARD -> { onPipSkip?.invoke(10_000L) }
+            else -> return
+        }
+        i.action = null
     }
 
     override fun onUserLeaveHint() {
@@ -31,5 +52,11 @@ class MainActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         onPipChanged?.invoke(isInPictureInPictureMode)
+    }
+
+    companion object {
+        const val ACTION_PIP_TOGGLE = "com.famo2004.hampardeh.PIP_TOGGLE"
+        const val ACTION_PIP_BACK = "com.famo2004.hampardeh.PIP_BACK"
+        const val ACTION_PIP_FORWARD = "com.famo2004.hampardeh.PIP_FORWARD"
     }
 }

@@ -69,10 +69,10 @@ class MqttWsClient(
         }
     }
 
-    fun publish(payload: ByteArray): Boolean {
+    fun publish(payload: ByteArray, retain: Boolean = false): Boolean {
         val socket = ws ?: return false
         if (!subscribed || stopped) return false
-        return socket.send(publishPacket(payload).toByteString())
+        return socket.send(publishPacket(payload, retain).toByteString())
     }
 
     fun ping() {
@@ -164,8 +164,8 @@ class MqttWsClient(
         return packet(0x82, body)
     }
 
-    private fun publishPacket(payload: ByteArray): ByteArray {
+    private fun publishPacket(payload: ByteArray, retain: Boolean = false): ByteArray {
         val body = mqttString(topic) + payload
-        return packet(0x30, body)
+        return packet(if (retain) 0x31 else 0x30, body)
     }
 }
