@@ -329,7 +329,7 @@ private fun LocalVideoPlayer(item: PlayItem, onBack: () -> Unit) {
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     useController = false
-                    player = exo
+                    this.player = exo
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     setShutterBackgroundColor(android.graphics.Color.BLACK)
                 }
