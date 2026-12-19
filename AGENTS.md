@@ -139,3 +139,6 @@
 - New `kick` protocol message: host removes a member in Android (`kickPeer` in VoicePanel/Drawer), Web and Desktop (`kickPeer` button in People list); target guest shows kicked message and leaves. Host adds id to blocked set.
 - Web/Desktop room bar has copy room link (`https://famo2004.github.io/wmt/?room=CODE`) and share buttons; web parses `?room=` and opens Join dialog prefilled.
 - README/release notes note: use the same app version on all devices for best compatibility.
+
+## UI/UX revision (same version 1.0.0, 2026-12-19)
+- See `AUDIT.md` and `DECISIONS.md`. Implemented: full-bleed stage, live overlay chat lane + thin composer, Back -> draggable MiniPlayer + full-screen ChatHall, system IME (`adjustNothing`), portrait lock removed, compact Home with mode selector + Settings dialog (language/update/support/about), compact Film picker rows with poster, long-press selection + haptics, Copy title and Open link (TMDB search), README/release notes updated.
