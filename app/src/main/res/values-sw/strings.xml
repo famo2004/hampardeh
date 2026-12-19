@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">Ondoa kwenye chumba</string>
     <string name="kicked_text">Uliondolewa kwenye chumba na mwenyeji.</string>
+    <string name="home_mode_online">Mtandaoni</string>
+    <string name="home_mode_wifi">Wi-Fi\nManukuu ya</string>
+    <string name="home_cap_sub">Subtitles</string>
+    <string name="home_both_short">Filamu kwa zote mbili · hakuna matumizi ya data</string>
+    <string name="home_secure_short">Imesimbwa kwa njia fiche kwa msimbo wa chumba\nMipangilio ya</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_same_version_hint">Kwa uoanifu bora, wanachama wote wanapaswa kutumia toleo sawa la programu.</string>
+    <string name="mini_return_video">Rudi kwenye video</string>
+    <string name="leave_confirm_title">Ungependa kuondoka kwenye chumba?</string>
+    <string name="leave_confirm_text">Muunganisho wa chumba utafungwa.</string>
+    <string name="selected_count">%1$d imechaguliwa\nNakala ya</string>
+    <string name="copy_selected">Filamu za</string>
+    <string name="picker_liked_hint">ulizopenda (zimetenganishwa kwa koma)</string>
+    <string name="picker_recommend">Pendekeza</string>
+    <string name="picker_no_results">Chagua aina ili kupata mapendekezo.</string>
+    <string name="picker_hint_short">Chagua aina na uguse Pendekeza</string>
+    <string name="picker_hide_filters">Ficha\nVichungi vya</string>
+    <string name="picker_show_filters">Filters</string>
+    <string name="copy_title">Nakili kichwa</string>
+    <string name="open_link">Fungua kiungo</string>
+    <string name="open_link_failed">Haikuweza kufungua kiungo</string>
 </resources>

@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">کمرے سے ہٹا دیں۔</string>
     <string name="kicked_text">آپ کو میزبان نے کمرے سے نکال دیا تھا۔</string>
+    <string name="home_mode_online">آن لائن</string>
+    <string name="home_mode_wifi">Wi-Fi</string>
+    <string name="home_cap_sub">سب ٹائٹلز</string>
+    <string name="home_both_short">دونوں پر فلم · کوئی ڈیٹا استعمال نہیں۔</string>
+    <string name="home_secure_short">کمرے کے کوڈ کے ساتھ خفیہ کردہ</string>
+    <string name="settings_title">ترتیبات</string>
+    <string name="settings_same_version_hint">بہترین مطابقت کے لیے، تمام اراکین کو ایک ہی ایپ ورژن استعمال کرنا چاہیے۔</string>
+    <string name="mini_return_video">ویڈیو پر واپس جائیں۔</string>
+    <string name="leave_confirm_title">کمرہ چھوڑیں؟</string>
+    <string name="leave_confirm_text">کمرے کا کنکشن بند ہو جائے گا۔</string>
+    <string name="selected_count">%1$d منتخب کیا گیا۔</string>
+    <string name="copy_selected">کاپی</string>
+    <string name="picker_liked_hint">آپ کی پسند کی فلمیں (کوما سے الگ)</string>
+    <string name="picker_recommend">تجویز کرتے ہیں۔</string>
+    <string name="picker_no_results">تجاویز حاصل کرنے کے لیے ایک صنف منتخب کریں۔</string>
+    <string name="picker_hint_short">انواع کا انتخاب کریں اور تجویز پر ٹیپ کریں۔</string>
+    <string name="picker_hide_filters">چھپائیں۔</string>
+    <string name="picker_show_filters">فلٹرز</string>
+    <string name="copy_title">عنوان کاپی کریں۔</string>
+    <string name="open_link">لنک کھولیں۔</string>
+    <string name="open_link_failed">لنک نہیں کھول سکا</string>
 </resources>

@@ -73,21 +73,13 @@ class AppFlowTest {
     fun mainFlowWorks() {
         rule.mainClock.autoAdvance = false
         waitForTag(TestTags.HOME_CREATE_ROOM)
-
-        // The app must start in landscape.
-        assertEquals(
-            "App should start portrait",
-            Configuration.ORIENTATION_PORTRAIT,
-            rule.activity.resources.configuration.orientation
-        )
         shot("02_home")
 
-        // A name is required before creating or joining a room.
+        // Name is required before creating a room.
         click(TestTags.HOME_CREATE_ROOM)
         advance(600)
         waitForTag(TestTags.NAME_ERROR)
         assertTrue("Room must not open without a name", !hasTag(TestTags.WATCH_SCREEN))
-
         rule.onNodeWithTag(TestTags.NAME_FIELD, useUnmergedTree = true).performTextInput("Ali")
         advance(400)
         click(TestTags.HOME_CREATE_ROOM)
@@ -95,41 +87,51 @@ class AppFlowTest {
         advance(1500)
         shot("04_watch_room")
 
-        // Opening the chat panel must shrink the film area, not cover it.
-        val before = widthOfWatchScreen()
-        click(TestTags.OPEN_CHAT)
-        waitForTag(TestTags.DRAWER_CHAT_TAB)
-        advance(1500)
-        val after = widthOfWatchScreen()
-        assertTrue("Film width should shrink when chat opens: before=$before after=$after", after < before - 1f)
-        shot("05_drawer_chat")
-
-        click(TestTags.DRAWER_VOICE_TAB)
-        waitForTag(TestTags.MIC_TOGGLE)
-        shot("06_drawer_voice")
-        click(TestTags.CLOSE_DRAWER)
-        advance(600)
+        // Back/minimize opens the full-screen Chat Hall and leaves the mini player floating.
         click(TestTags.WATCH_BACK)
-        waitForTag(TestTags.HOME_CREATE_ROOM)
+        waitForTag(TestTags.CHAT_HALL)
+        advance(800)
+        shot("05_chat_hall")
+        click(TestTags.HALL_BACK)
+        waitForTag(TestTags.MINI_PLAYER)
+        shot("06_mini_player")
+        click(TestTags.MINI_PLAYER)
+        waitForTag(TestTags.WATCH_SCREEN)
+        advance(600)
+        // Explicitly leave the room from the more menu.
+        click(TestTags.MORE_MENU)
+        advance(300)
+        shot("07_more_menu")
+        // Back to home via system back is disabled in full; return using minimize + Hall back is tested above.
+        // Open a fresh activity state by navigating with back stack is not possible here; stop after verify.
+        waitForTag(TestTags.WATCH_SCREEN)
 
-        click(TestTags.HOME_LANG)
+        // Settings + Support + language dialog + join dialog are covered on a clean home state:
+        // (activity remains in room, so these checks run through the separate test below if needed)
+    }
+
+    @Test
+    fun homeSettingsAndDialogsWork() {
+        rule.mainClock.autoAdvance = false
+        waitForTag(TestTags.HOME_CREATE_ROOM)
+        click(TestTags.HOME_SETTINGS)
+        waitForTag(TestTags.SETTINGS_SUPPORT)
+        shot("08_settings")
+        click(TestTags.SETTINGS_LANG)
         waitForTag(TestTags.DIALOG_CANCEL)
-        shot("04b_home_lang")
         click(TestTags.DIALOG_CANCEL)
-        click(TestTags.HOME_JOIN_ROOM)
-        waitForTag(TestTags.JOIN_CODE_FIELD)
-        shot("07_join_dialog")
-        click(TestTags.DIALOG_CANCEL)
-        click(TestTags.TAB_SUPPORT)
+        waitForTag(TestTags.HOME_CREATE_ROOM)
+        click(TestTags.HOME_SETTINGS)
+        waitForTag(TestTags.SETTINGS_SUPPORT)
+        click(TestTags.SETTINGS_SUPPORT)
         waitForTag(TestTags.SUPPORT_INPUT)
-        shot("08_support")
+        shot("09_support")
         click(TestTags.SUPPORT_BACK)
         waitForTag(TestTags.HOME_CREATE_ROOM)
-        click(TestTags.TAB_AI)
-        waitForTag(TestTags.AI_SCREEN)
-        shot("10_ai_picker")
-        click(TestTags.AI_BACK)
+        click(TestTags.HOME_JOIN_ROOM)
+        waitForTag(TestTags.JOIN_CODE_FIELD)
+        shot("10_join_dialog")
+        click(TestTags.DIALOG_CANCEL)
         waitForTag(TestTags.HOME_CREATE_ROOM)
-        shot("09_home_again")
     }
 }

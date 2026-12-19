@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s Мб</string>
     <string name="kick_member">Видалити з кімнати</string>
     <string name="kicked_text">Вас видалив із кімнати господар.</string>
+    <string name="home_mode_online">Онлайн</string>
+    <string name="home_mode_wifi">Wi-Fi</string>
+    <string name="home_cap_sub">Субтитри</string>
+    <string name="home_both_short">Плівка на обох · без використання даних</string>
+    <string name="home_secure_short">Зашифровано кодом кімнати\nНалаштування</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_same_version_hint">Для найкращої сумісності всі учасники мають використовувати одну версію програми.</string>
+    <string name="mini_return_video">Повернутися до відео</string>
+    <string name="leave_confirm_title">Вийти з кімнати?</string>
+    <string name="leave_confirm_text">З’єднання з кімнатою буде закрито.</string>
+    <string name="selected_count">Вибрано %1$d</string>
+    <string name="copy_selected">Копія</string>
+    <string name="picker_liked_hint">Фільми, які вам сподобалися (через кому)</string>
+    <string name="picker_recommend">Рекомендую</string>
+    <string name="picker_no_results">Виберіть жанр, щоб отримати пропозиції.</string>
+    <string name="picker_hint_short">Виберіть жанри та натисніть «Рекомендувати».</string>
+    <string name="picker_hide_filters">Сховати</string>
+    <string name="picker_show_filters">Фільтри</string>
+    <string name="copy_title">Копіювати назву</string>
+    <string name="open_link">Відкрити посилання</string>
+    <string name="open_link_failed">Не вдалося відкрити посилання</string>
 </resources>

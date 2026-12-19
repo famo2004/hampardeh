@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s மெ.பை</string>
     <string name="kick_member">அறையிலிருந்து அகற்று</string>
     <string name="kicked_text">ஹோஸ்ட்டால் நீங்கள் அறையிலிருந்து அகற்றப்பட்டீர்கள்.</string>
+    <string name="home_mode_online">ஆன்லைன்</string>
+    <string name="home_mode_wifi">வைஃபை</string>
+    <string name="home_cap_sub">வசன வரிகள்</string>
+    <string name="home_both_short">பிலிம் இரண்டிலும் · தரவு உபயோகம் இல்லை</string>
+    <string name="home_secure_short">அறைக் குறியீட்டுடன் குறியாக்கம் செய்யப்பட்டது</string>
+    <string name="settings_title">அமைப்புகள்</string>
+    <string name="settings_same_version_hint">சிறந்த இணக்கத்தன்மைக்கு, அனைத்து உறுப்பினர்களும் ஒரே பயன்பாட்டு பதிப்பைப் பயன்படுத்த வேண்டும்.</string>
+    <string name="mini_return_video">வீடியோவுக்குத் திரும்பு</string>
+    <string name="leave_confirm_title">அறையை விட்டு வெளியேறவா?</string>
+    <string name="leave_confirm_text">அறை இணைப்பு மூடப்படும்.</string>
+    <string name="selected_count">%1$d தேர்ந்தெடுக்கப்பட்டது</string>
+    <string name="copy_selected">நகல்</string>
+    <string name="picker_liked_hint">நீங்கள் விரும்பிய படங்கள் (கமாவால் பிரிக்கப்பட்டது)</string>
+    <string name="picker_recommend">பரிந்துரைக்கிறோம்</string>
+    <string name="picker_no_results">பரிந்துரைகளைப் பெற ஒரு வகையைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="picker_hint_short">வகைகளைத் தேர்ந்தெடுத்து, பரிந்துரை என்பதைத் தட்டவும்</string>
+    <string name="picker_hide_filters">மறை</string>
+    <string name="picker_show_filters">வடிப்பான்கள்</string>
+    <string name="copy_title">தலைப்பு நகல்</string>
+    <string name="open_link">இணைப்பைத் திற</string>
+    <string name="open_link_failed">இணைப்பை திறக்க முடியவில்லை</string>
 </resources>

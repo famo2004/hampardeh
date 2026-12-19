@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">له کوټې څخه لرې کړئ</string>
     <string name="kicked_text">تاسو د کوربه لخوا د خونې څخه لیرې شوي.</string>
+    <string name="home_mode_online">آنلاین</string>
+    <string name="home_mode_wifi">وای فای</string>
+    <string name="home_cap_sub">فرعي سرلیکونه\nپه دواړو کې</string>
+    <string name="home_both_short">فلم · هیڅ معلومات نه کارول کیږي</string>
+    <string name="home_secure_short">د خونې کوډ سره کوډ شوی</string>
+    <string name="settings_title">ترتیبات</string>
+    <string name="settings_same_version_hint">د غوره مطابقت لپاره، ټول غړي باید د ورته اپلیکیشن نسخه وکاروي.</string>
+    <string name="mini_return_video">ویډیو ته بیرته راشئ</string>
+    <string name="leave_confirm_title">کوټه پریږده؟</string>
+    <string name="leave_confirm_text">د خونې پیوستون به وتړل شي.</string>
+    <string name="selected_count">%1$d غوره شوی</string>
+    <string name="copy_selected">کاپي</string>
+    <string name="picker_liked_hint">هغه فلمونه چې تاسو یې خوښوي (د کوما جلا شوي)</string>
+    <string name="picker_recommend">وړاندیز کوي</string>
+    <string name="picker_no_results">د وړاندیزونو ترلاسه کولو لپاره ژانر غوره کړئ.</string>
+    <string name="picker_hint_short">ژانرونه غوره کړئ او وړاندیز وکړئ ټایپ کړئ</string>
+    <string name="picker_hide_filters">پټول</string>
+    <string name="picker_show_filters">فلټرونه</string>
+    <string name="copy_title">کاپي سرلیک</string>
+    <string name="open_link">لینک خلاص کړئ</string>
+    <string name="open_link_failed">لینک خلاص نشو</string>
 </resources>

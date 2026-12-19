@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">Ji odeyê derxînin</string>
     <string name="kicked_text">Hûn ji hêla mêvandar ve ji odeyê hatin derxistin.</string>
+    <string name="home_mode_online">liserxetê</string>
+    <string name="home_mode_wifi">Wi-Fi</string>
+    <string name="home_cap_sub">Binnivîs</string>
+    <string name="home_both_short">Fîlm li ser her duyan · daneya nayê bikar anîn</string>
+    <string name="home_secure_short">Bi koda odeyê ve hatî şîfre kirin</string>
+    <string name="settings_title">Mîhengên</string>
+    <string name="settings_same_version_hint">Ji bo lihevhatina çêtirîn, divê hemî endam heman guhertoya sepanê bikar bînin.</string>
+    <string name="mini_return_video">Vegere vîdyoyê</string>
+    <string name="leave_confirm_title">Ji odeyê derkeve?</string>
+    <string name="leave_confirm_text">Têkiliya odeyê dê biqede.</string>
+    <string name="selected_count">%1$d hat hilbijartin</string>
+    <string name="copy_selected">Kopî</string>
+    <string name="picker_liked_hint">Fîlmên ku te ecibandin (bi navbirî)</string>
+    <string name="picker_recommend">Pêşniyar bikin</string>
+    <string name="picker_no_results">Ji bo wergirtina pêşniyaran celebek hilbijêrin.</string>
+    <string name="picker_hint_short">Cureyan hilbijêrin û Pêşniyar bikirtînin</string>
+    <string name="picker_hide_filters">Veşêre\nParzûnên</string>
+    <string name="picker_show_filters">Filters</string>
+    <string name="copy_title">Sernavê kopî bikin</string>
+    <string name="open_link">Girêdana veke</string>
+    <string name="open_link_failed">Nekarî lînkê veke</string>
 </resources>

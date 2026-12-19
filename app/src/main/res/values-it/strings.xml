@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">Togliere dalla stanza</string>
     <string name="kicked_text">Sei stato rimosso dalla stanza dall\'host.</string>
+    <string name="home_mode_online">in linea</string>
+    <string name="home_mode_wifi">Wi-Fi\nSottotitoli</string>
+    <string name="home_cap_sub">Subtitles</string>
+    <string name="home_both_short">Film su entrambi · nessun utilizzo di dati</string>
+    <string name="home_secure_short">Crittografato con il codice della camera</string>
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_same_version_hint">Per una migliore compatibilità, tutti i membri devono utilizzare la stessa versione dell\'app.</string>
+    <string name="mini_return_video">Ritorna al video</string>
+    <string name="leave_confirm_title">Lasciare la stanza?</string>
+    <string name="leave_confirm_text">La connessione della sala verrà chiusa.</string>
+    <string name="selected_count">%1$d selezionato</string>
+    <string name="copy_selected">Copia</string>
+    <string name="picker_liked_hint">Film che ti sono piaciuti (separati da virgole)</string>
+    <string name="picker_recommend">Consigliato</string>
+    <string name="picker_no_results">Scegli un genere per ricevere suggerimenti.</string>
+    <string name="picker_hint_short">Scegli i generi e tocca Consiglia</string>
+    <string name="picker_hide_filters">Nascondi\nFiltri</string>
+    <string name="picker_show_filters">Filters</string>
+    <string name="copy_title">Copia titolo</string>
+    <string name="open_link">Apri collegamento</string>
+    <string name="open_link_failed">Impossibile aprire il collegamento</string>
 </resources>

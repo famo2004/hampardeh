@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s ميجابايت</string>
     <string name="kick_member">أخرج من الغرفة</string>
     <string name="kicked_text">لقد تمت إزالتك من الغرفة بواسطة المضيف.</string>
+    <string name="home_mode_online">على الانترنت</string>
+    <string name="home_mode_wifi">واي فاي\nترجمات</string>
+    <string name="home_cap_sub">Subtitles</string>
+    <string name="home_both_short">فيلم على حد سواء · عدم استخدام البيانات</string>
+    <string name="home_secure_short">مشفرة برمز الغرفة\nإعدادات</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_same_version_hint">للحصول على أفضل توافق، يجب على جميع الأعضاء استخدام نفس إصدار التطبيق.</string>
+    <string name="mini_return_video">العودة إلى الفيديو</string>
+    <string name="leave_confirm_title">مغادرة الغرفة؟</string>
+    <string name="leave_confirm_text">سيتم إغلاق اتصال الغرفة.</string>
+    <string name="selected_count">تم تحديد %1$d\nنسخة</string>
+    <string name="copy_selected">Copy</string>
+    <string name="picker_liked_hint">الأفلام التي أعجبتك (مفصولة بفواصل)\nيوصي</string>
+    <string name="picker_recommend">Recommend</string>
+    <string name="picker_no_results">اختر النوع للحصول على اقتراحات.</string>
+    <string name="picker_hint_short">اختر الأنواع واضغط على توصية\nإخفاء</string>
+    <string name="picker_hide_filters">مرشحات</string>
+    <string name="picker_show_filters">Filters</string>
+    <string name="copy_title">نسخ العنوان</string>
+    <string name="open_link">فتح الرابط</string>
+    <string name="open_link_failed">تعذر فتح الرابط</string>
 </resources>

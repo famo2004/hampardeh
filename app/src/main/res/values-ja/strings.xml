@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">部屋から削除</string>
     <string name="kicked_text">あなたはホストによってルームから削除されました。</string>
+    <string name="home_mode_online">Online</string>
+    <string name="home_mode_wifi">Wi-Fi</string>
+    <string name="home_cap_sub">字幕</string>
+    <string name="home_both_short">両方フィルム・データ使用なし</string>
+    <string name="home_secure_short">ルームコードで暗号化</string>
+    <string name="settings_title">の設定</string>
+    <string name="settings_same_version_hint">互換性を最大限に高めるには、すべてのメンバーが同じバージョンのアプリを使用する必要があります。</string>
+    <string name="mini_return_video">ビデオに戻る</string>
+    <string name="leave_confirm_title">部屋を出ますか?</string>
+    <string name="leave_confirm_text">ルーム接続が閉じられます。</string>
+    <string name="selected_count">%1$d が選択されました</string>
+    <string name="copy_selected">コピー</string>
+    <string name="picker_liked_hint">気に入った映画 (カンマ区切り)</string>
+    <string name="picker_recommend">Recommend</string>
+    <string name="picker_no_results">ジャンルを選択して提案を取得します。</string>
+    <string name="picker_hint_short">ジャンルを選択して「おすすめ」をタップします</string>
+    <string name="picker_hide_filters">隠す</string>
+    <string name="picker_show_filters">フィルター</string>
+    <string name="copy_title">タイトルをコピー</string>
+    <string name="open_link">リンクを開く</string>
+    <string name="open_link_failed">リンクを開けませんでした</string>
 </resources>

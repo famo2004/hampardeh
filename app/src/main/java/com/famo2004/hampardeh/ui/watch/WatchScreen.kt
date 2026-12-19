@@ -67,6 +67,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -123,10 +124,12 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -137,7 +140,16 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -178,6 +190,7 @@ import com.famo2004.hampardeh.ui.theme.brandGradient
 import com.famo2004.hampardeh.util.formatTimeMs
 import com.famo2004.hampardeh.util.parseTimestampToMs
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private enum class GestureKind { Volume, Brightness, Seek }
@@ -189,23 +202,14 @@ private data class GestureHud(
     val positive: Boolean = true
 )
 
+// Overlay lane line model for live comments.
+private data class LaneLine(val id: Long, val sender: String, val text: String)
+
 @Composable
-fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
+fun WatchScreen(vm: WatchViewModel, onLeave: () -> Unit, onMinimize: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
     val activity = remember(view) { view.context.findActivity() }
-    val app = remember(context) { context.applicationContext as Application }
-    val vmResult = remember(config) { runCatching { WatchViewModel(app, config) } }
-    val vm = vmResult.getOrNull()
-    if (vm == null) {
-        android.util.Log.e("WMT", "Watch init failed", vmResult.exceptionOrNull())
-        WatchInitError(onLeave, vmResult.exceptionOrNull()?.message)
-        return
-    }
-    android.util.Log.i("WMT", "WatchScreen composed")
-    DisposableEffect(vm) {
-        onDispose { vm.close() }
-    }
     val ui by vm.ui.collectAsStateWithLifecycle()
     var inPip by remember { mutableStateOf(false) }
     DisposableEffect(activity) {
@@ -241,9 +245,16 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
     val mode = vm.config.mode
     val onlineMode = mode == WatchMode.ONLINE_HOST || mode == WatchMode.ONLINE_GUEST
 
-    var drawerOpen by remember { mutableStateOf(false) }
-    var drawerTab by remember { mutableStateOf(0) }
-    var controlsVisible by remember { mutableStateOf(true) }
+    var controlsVisible by remember { mutableStateOf(false) }
+    var composerFocused by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf("") }
+    var lastLocalSendAt by remember { mutableStateOf(0L) }
+    var laneLines by remember { mutableStateOf(listOf<LaneLine>()) }
+    var laneSeenId by remember { mutableStateOf(ui.messages.lastOrNull()?.id ?: 0L) }
+    val laneScope = rememberCoroutineScope()
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val maxLaneLines = if (androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) 3 else 4
     var showUrlDialog by remember { mutableStateOf(false) }
     var showTimeDialog by remember { mutableStateOf(false) }
     var showSubtitleDialog by remember { mutableStateOf(false) }
@@ -258,10 +269,7 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
     var hud by remember { mutableStateOf<GestureHud?>(null) }
     var brightnessValue by remember { mutableFloatStateOf(-1f) }
     LaunchedEffect(inPip) {
-        if (inPip) {
-            drawerOpen = false
-            controlsVisible = false
-        }
+        if (inPip) controlsVisible = false
     }
 
     fun toast(text: String) {
@@ -326,17 +334,6 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
         }
     }
     val stopScreenShare: () -> Unit = { ScreenShareService.stop(context) }
-    val openChat: () -> Unit = {
-        drawerTab = 0
-        drawerOpen = true
-        controlsVisible = true
-        vm.clearUnread()
-    }
-    val openVoice: () -> Unit = {
-        drawerTab = 1
-        drawerOpen = true
-        controlsVisible = true
-    }
     val pickSource: () -> Unit = { showSourceDialog = true }
     val copyCode: () -> Unit = {
         clipboard.setText(AnnotatedString(RoomCodes.pretty(vm.config.roomCode)))
@@ -371,8 +368,31 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
             }
         }
     }
+    // New messages shoot up into the live lane and stay in the Hall history.
+    LaunchedEffect(ui.messages.map { it.id }) {
+        val fresh = ui.messages.filter { it.id > laneSeenId }
+        if (fresh.isNotEmpty()) {
+            laneSeenId = fresh.last().id
+            fresh.forEach { msg ->
+                val line = LaneLine(msg.id, msg.senderName, msg.text)
+                laneLines = (laneLines + line).takeLast(10)
+                laneScope.launch {
+                    delay(3500)
+                    laneLines = laneLines.filterNot { it.id == line.id }
+                }
+            }
+        }
+    }
     BackHandler(enabled = !inPip) {
-        if (drawerOpen) drawerOpen = false else onLeave()
+        if (composerFocused) {
+            keyboardController?.hide()
+            focusManager.clearFocus()
+            composerFocused = false
+        } else if (controlsVisible) {
+            controlsVisible = false
+        } else {
+            onMinimize()
+        }
     }
     LaunchedEffect(ui.roomClosed) {
         if (ui.roomClosed) {
@@ -388,9 +408,9 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
             onLeave()
         }
     }
-    LaunchedEffect(ui.isPlaying, controlsVisible, drawerOpen, ui.screenShare != null) {
-        if (ui.isPlaying && controlsVisible && !drawerOpen && ui.screenShare == null) {
-            delay(4200)
+    LaunchedEffect(ui.isPlaying, controlsVisible, composerFocused, draft, ui.screenShare != null) {
+        if (controlsVisible && !composerFocused && draft.isBlank() && ui.screenShare == null) {
+            delay(4000)
             controlsVisible = false
         }
     }
@@ -460,18 +480,10 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-        val fullW = maxWidth
-        val sideDrawerW = if (fullW < 600.dp) fullW * 0.72f else minOf(360.dp, fullW * 0.40f)
-        val contentW by animateDpAsState(
-            targetValue = if (drawerOpen) fullW - sideDrawerW else fullW,
-            label = "filmWidth"
-        )
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
         Box(
             Modifier
-                .width(contentW)
-                .fillMaxHeight()
-                .align(AbsoluteAlignment.TopLeft)
+                .fillMaxSize()
                 .testTag(TestTags.WATCH_SCREEN)
         ) {
         // 1. Main content
@@ -620,8 +632,45 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
         }
 
         // 4. Top overlay
+        // 3c. Live overlay lane (no backgrounds, lower third, touch-transparent)
+        if (!inPip && activeShare == null && laneLines.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth(0.86f)
+                    .padding(start = 18.dp, end = 18.dp, bottom = if (controlsVisible) 148.dp else 22.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                laneLines.takeLast(maxLaneLines).forEach { line ->
+                    val color = laneSenderColor(line.sender)
+                    LaunchedEffect(line.id) {
+                        // handled by expiry coroutine; kept stable per id
+                    }
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold)) { append(line.sender.take(12)) }
+                            append("  ")
+                            append(line.text)
+                        },
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        style = TextStyle(
+                            shadow = Shadow(color = Color.Black, blurRadius = 6f, offset = Offset(0f, 1f)),
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        )
+                    )
+                }
+            }
+        }
+
+        // 4. Top overlay (revealed by tap, auto-hides after 4s)
         AnimatedVisibility(
-            visible = !inPip && (controlsVisible || !ui.isPlaying || drawerOpen || activeShare != null),
+            visible = !inPip && (controlsVisible || activeShare != null),
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.TopCenter)
@@ -631,9 +680,9 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                 vm = vm,
                 moreExpanded = moreExpanded,
                 onMoreExpandedChange = { moreExpanded = it },
-                onBack = { onLeave() },
-                onOpenChat = openChat,
-                onOpenVoice = openVoice,
+                onBack = onMinimize,
+                onOpenChat = onMinimize,
+                onOpenVoice = onMinimize,
                 onCopyCode = copyCode,
                 onCopyText = copyText,
                 onPickSource = pickSource,
@@ -648,21 +697,95 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
             )
         }
 
-        // 5. Bottom playback controls
+        // 5. Bottom playback controls + thin translucent composer
         AnimatedVisibility(
-            visible = !inPip && (controlsVisible || !ui.isPlaying || drawerOpen) && ui.hasSource && activeShare == null,
+            visible = !inPip && (controlsVisible || composerFocused || draft.isNotEmpty()),
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            BottomControls(
-                ui = ui,
-                onToggle = vm::togglePlay,
-                onSeek = vm::seekToPosition,
-                onSkip = vm::skipBy,
-                onJumpTime = { showTimeDialog = true },
-                onRotate = rotateScreen
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth().imePadding(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color.Black.copy(alpha = 0.48f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+                    modifier = Modifier.fillMaxWidth(0.82f).padding(bottom = 6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BasicTextField(
+                            value = draft,
+                            onValueChange = {
+                                if (it.length <= 500) {
+                                    draft = it
+                                    if (it.isNotEmpty()) vm.notifyTyping() else vm.stopTyping()
+                                }
+                            },
+                            singleLine = false,
+                            maxLines = 3,
+                            textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                            keyboardActions = KeyboardActions(onSend = {
+                                val text = draft.trim()
+                                val now = SystemClock.elapsedRealtime()
+                                if (text.isNotEmpty() && now - lastLocalSendAt > 450) {
+                                    lastLocalSendAt = now
+                                    vm.sendChat(text.take(500))
+                                    draft = ""
+                                    vm.stopTyping()
+                                }
+                            }),
+                            modifier = Modifier
+                                .weight(1f)
+                                .onFocusChanged { composerFocused = it.isFocused }
+                        ) { inner ->
+                            if (draft.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.watch_chat_hint),
+                                    color = Color.White.copy(alpha = 0.65f),
+                                    fontSize = 14.sp
+                                )
+                            }
+                            inner()
+                        }
+                        IconButton(
+                            onClick = {
+                                val text = draft.trim()
+                                val now = SystemClock.elapsedRealtime()
+                                if (text.isNotEmpty() && now - lastLocalSendAt > 450) {
+                                    lastLocalSendAt = now
+                                    vm.sendChat(text.take(500))
+                                    draft = ""
+                                    vm.stopTyping()
+                                }
+                            },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Send,
+                                contentDescription = stringResource(R.string.watch_send),
+                                tint = if (draft.isNotBlank()) Color(0xFF93C5FD) else Color.White.copy(alpha = 0.35f),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+                if (ui.hasSource && activeShare == null) {
+                    BottomControls(
+                        ui = ui,
+                        onToggle = vm::togglePlay,
+                        onSeek = vm::seekToPosition,
+                        onSkip = vm::skipBy,
+                        onJumpTime = { showTimeDialog = true },
+                        onRotate = rotateScreen
+                    )
+                }
+            }
         }
 
         // 6. Gesture HUD
@@ -703,37 +826,6 @@ fun WatchScreen(config: WatchConfig, onLeave: () -> Unit) {
                     )
                 }
             }
-        }
-
-        // 7. Right-side side panel that shrinks the film instead of covering it
-        AnimatedVisibility(
-            visible = drawerOpen && !inPip,
-            enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
-            exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut(),
-            modifier = Modifier
-                .align(AbsoluteAlignment.TopRight)
-                .width(sideDrawerW)
-                .fillMaxHeight()
-        ) {
-            DrawerPanel(
-                ui = ui,
-                vm = vm,
-                tab = drawerTab,
-                onTabChange = { tab ->
-                    drawerTab = tab
-                    if (tab == 0) vm.clearUnread()
-                },
-                onClose = { drawerOpen = false },
-                onSendChat = vm::sendChat,
-                onTyping = vm::notifyTyping,
-                onStopTyping = vm::stopTyping,
-                onToggleMic = toggleMic,
-                onStartShare = startScreenShare,
-                onStopShare = stopScreenShare,
-                onAllowGuest = vm::approveGuest,
-                onRejectGuest = vm::rejectGuest,
-                onKickPeer = vm::kickPeer
-            )
         }
 
         // 8. Room-full dialog
@@ -2873,6 +2965,15 @@ private fun UploadDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_cancel)) }
         }
     )
+}
+
+private fun laneSenderColor(name: String): Color {
+    val palette = listOf(
+        Color(0xFF93C5FD), Color(0xFFFCA5A5), Color(0xFF86EFAC), Color(0xFFFDE68A),
+        Color(0xFFC4B5FD), Color(0xFF67E8F9), Color(0xFFF9A8D4), Color(0xFFFDBA74)
+    )
+    val h = name.fold(0) { acc, c -> (acc * 31 + c.code) and 0x7fffffff }
+    return palette[h % palette.size]
 }
 
 private fun formatSize(context: Context, bytes: Long): String =

@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">הסר מהחדר</string>
     <string name="kicked_text">הוסרת מהחדר על ידי המארח.</string>
+    <string name="home_mode_online">באינטרנט</string>
+    <string name="home_mode_wifi">Wi-Fi</string>
+    <string name="home_cap_sub">כתוביות</string>
+    <string name="home_both_short">סרט בשניהם · אין שימוש בנתונים</string>
+    <string name="home_secure_short">מוצפן עם קוד החדר\nהגדרות</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_same_version_hint">לתאימות מיטבית, כל החברים צריכים להשתמש באותה גרסת אפליקציה.</string>
+    <string name="mini_return_video">חזור לסרטון</string>
+    <string name="leave_confirm_title">לצאת מהחדר?</string>
+    <string name="leave_confirm_text">החיבור לחדר ייסגר.</string>
+    <string name="selected_count">%1$d נבחר</string>
+    <string name="copy_selected">עותק</string>
+    <string name="picker_liked_hint">סרטים שאהבת (מופרדים בפסיק)</string>
+    <string name="picker_recommend">ממליץ</string>
+    <string name="picker_no_results">בחר ז\'אנר כדי לקבל הצעות.</string>
+    <string name="picker_hint_short">בחר ז\'אנרים והקש על המלצה</string>
+    <string name="picker_hide_filters">הסתר\nמסנני</string>
+    <string name="picker_show_filters">Filters</string>
+    <string name="copy_title">העתק את הכותרת</string>
+    <string name="open_link">פתח קישור</string>
+    <string name="open_link_failed">לא הצליח לפתוח את הקישור</string>
 </resources>

@@ -271,4 +271,25 @@
     <string name="size_mb">%1$s مگابایت</string>
     <string name="kick_member">حذف از اتاق</string>
     <string name="kicked_text">میزبان شما را از اتاق حذف کرد.</string>
+    <string name="home_mode_online">آنلاین</string>
+    <string name="home_mode_wifi">وای‌فای</string>
+    <string name="home_cap_sub">زیرنویس</string>
+    <string name="home_both_short">فیلم روی هر دو · بدون مصرف دیتا</string>
+    <string name="home_secure_short">رمزگذاری‌شده با کد اتاق</string>
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_same_version_hint">برای بهترین هم‌خوانی، همه‌ی اعضا از یک نسخه‌ی برنامه استفاده کنند.</string>
+    <string name="mini_return_video">بازگشت به ویدیو</string>
+    <string name="leave_confirm_title">از اتاق خارج می‌شوی؟</string>
+    <string name="leave_confirm_text">اتصال اتاق قطع می‌شود.</string>
+    <string name="selected_count">%1$d انتخاب شده</string>
+    <string name="copy_selected">کپی</string>
+    <string name="picker_liked_hint">فیلم‌های پسندیده (با ویرگول)</string>
+    <string name="picker_recommend">پیشنهاد بده</string>
+    <string name="picker_no_results">یک ژانر انتخاب کن تا پیشنهاد بدهیم.</string>
+    <string name="picker_hint_short">ژانر را انتخاب کن و پیشنهاد بده را بزن</string>
+    <string name="picker_hide_filters">بستن</string>
+    <string name="picker_show_filters">فیلترها</string>
+    <string name="copy_title">کپی عنوان</string>
+    <string name="open_link">باز کردن لینک</string>
+    <string name="open_link_failed">باز کردن لینک ممکن نشد</string>
 </resources>

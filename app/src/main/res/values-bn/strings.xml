@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s এমবি</string>
     <string name="kick_member">রুম থেকে সরান</string>
     <string name="kicked_text">হোস্ট আপনাকে রুম থেকে সরিয়ে দিয়েছে।</string>
+    <string name="home_mode_online">অনলাইন</string>
+    <string name="home_mode_wifi">ওয়াই-ফাই</string>
+    <string name="home_cap_sub">সাবটাইটেল\nউভয় ক্ষেত্রে</string>
+    <string name="home_both_short">ফিল্ম · কোন ডেটা ব্যবহার করা হয় না</string>
+    <string name="home_secure_short">রুম কোড সহ এনক্রিপ্ট করা</string>
+    <string name="settings_title">সেটিংস</string>
+    <string name="settings_same_version_hint">সেরা সামঞ্জস্যের জন্য, সমস্ত সদস্যদের একই অ্যাপ সংস্করণ ব্যবহার করা উচিত।</string>
+    <string name="mini_return_video">ভিডিওতে ফিরে যান</string>
+    <string name="leave_confirm_title">রুম ছেড়ে যাবেন?</string>
+    <string name="leave_confirm_text">রুমের সংযোগ বন্ধ হয়ে যাবে।</string>
+    <string name="selected_count">%1$d নির্বাচন করা হয়েছে৷</string>
+    <string name="copy_selected">কপি</string>
+    <string name="picker_liked_hint">আপনার পছন্দের ছায়াছবি (কমা আলাদা)</string>
+    <string name="picker_recommend">সুপারিশ</string>
+    <string name="picker_no_results">পরামর্শ পেতে একটি জেনার বেছে নিন।</string>
+    <string name="picker_hint_short">ধরনগুলি বেছে নিন এবং প্রস্তাবিত আলতো চাপুন৷</string>
+    <string name="picker_hide_filters">লুকান</string>
+    <string name="picker_show_filters">ফিল্টার</string>
+    <string name="copy_title">শিরোনাম কপি করুন</string>
+    <string name="open_link">লিঙ্ক খুলুন</string>
+    <string name="open_link_failed">লিঙ্কটি খুলতে পারেনি৷</string>
 </resources>

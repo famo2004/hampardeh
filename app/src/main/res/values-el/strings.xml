@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">Αφαίρεση από το δωμάτιο</string>
     <string name="kicked_text">Απομακρυνθήκατε από το δωμάτιο από τον οικοδεσπότη.</string>
+    <string name="home_mode_online">Online</string>
+    <string name="home_mode_wifi">Wi-Fi</string>
+    <string name="home_cap_sub">Υπότιτλοι</string>
+    <string name="home_both_short">Φιλμ και στα δύο · χωρίς χρήση δεδομένων</string>
+    <string name="home_secure_short">Κρυπτογραφημένο με τον κωδικό δωματίου\nΡυθμίσεις</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_same_version_hint">Για καλύτερη συμβατότητα, όλα τα μέλη θα πρέπει να χρησιμοποιούν την ίδια έκδοση εφαρμογής.</string>
+    <string name="mini_return_video">Επιστροφή στο βίντεο</string>
+    <string name="leave_confirm_title">Αφήστε το δωμάτιο;</string>
+    <string name="leave_confirm_text">Η σύνδεση του δωματίου θα κλείσει.</string>
+    <string name="selected_count">Επιλέχθηκε %1$d</string>
+    <string name="copy_selected">Αντίγραφο</string>
+    <string name="picker_liked_hint">Ταινίες που σας άρεσαν (χωρίζονται με κόμμα)</string>
+    <string name="picker_recommend">Προτείνετε</string>
+    <string name="picker_no_results">Επιλέξτε ένα είδος για να λάβετε προτάσεις.</string>
+    <string name="picker_hint_short">Επιλέξτε είδη και πατήστε Προτείνετε</string>
+    <string name="picker_hide_filters">Απόκρυψη</string>
+    <string name="picker_show_filters">Φίλτρα</string>
+    <string name="copy_title">Αντιγραφή τίτλου</string>
+    <string name="open_link">Άνοιγμα συνδέσμου</string>
+    <string name="open_link_failed">Δεν ήταν δυνατό το άνοιγμα του συνδέσμου</string>
 </resources>

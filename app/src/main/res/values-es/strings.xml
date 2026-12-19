@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">Quitar de la habitación</string>
     <string name="kicked_text">El anfitrión lo sacó de la habitación.</string>
+    <string name="home_mode_online">en línea</string>
+    <string name="home_mode_wifi">Wifi</string>
+    <string name="home_cap_sub">Subtítulos</string>
+    <string name="home_both_short">Película en ambos · sin uso de datos</string>
+    <string name="home_secure_short">Encriptado con el código de la habitación\nConfiguración de</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_same_version_hint">Para una mejor compatibilidad, todos los miembros deben usar la misma versión de la aplicación.</string>
+    <string name="mini_return_video">Volver al vídeo</string>
+    <string name="leave_confirm_title">¿Salir de la habitación?</string>
+    <string name="leave_confirm_text">La conexión de la sala se cerrará.</string>
+    <string name="selected_count">%1$d seleccionado\nCopia</string>
+    <string name="copy_selected">Copy</string>
+    <string name="picker_liked_hint">Películas que te gustaron (separadas por comas)</string>
+    <string name="picker_recommend">Recomendar</string>
+    <string name="picker_no_results">Elija un género para recibir sugerencias.</string>
+    <string name="picker_hint_short">Elija géneros y toque Recomendar</string>
+    <string name="picker_hide_filters">Ocultar\nFiltros</string>
+    <string name="picker_show_filters">Filters</string>
+    <string name="copy_title">Copiar título</string>
+    <string name="open_link">Abrir enlace</string>
+    <string name="open_link_failed">No se pudo abrir el enlace</string>
 </resources>

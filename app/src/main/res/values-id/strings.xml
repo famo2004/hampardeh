@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">Keluarkan dari ruangan</string>
     <string name="kicked_text">Anda dikeluarkan dari ruangan oleh tuan rumah.</string>
+    <string name="home_mode_online">Daring\nWi-Fi</string>
+    <string name="home_mode_wifi">Subtitle</string>
+    <string name="home_cap_sub">Subtitles</string>
+    <string name="home_both_short">Film pada keduanya · tidak ada penggunaan data</string>
+    <string name="home_secure_short">Dienkripsi dengan kode kamar\nPengaturan</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_same_version_hint">Untuk kompatibilitas terbaik, semua anggota harus menggunakan versi aplikasi yang sama.</string>
+    <string name="mini_return_video">Kembali ke video</string>
+    <string name="leave_confirm_title">Keluar ruangan?</string>
+    <string name="leave_confirm_text">Koneksi ruangan akan ditutup.</string>
+    <string name="selected_count">%1$d dipilih\nSalinan</string>
+    <string name="copy_selected">Copy</string>
+    <string name="picker_liked_hint">Film yang Anda suka (dipisahkan koma)</string>
+    <string name="picker_recommend">Merekomendasikan</string>
+    <string name="picker_no_results">Pilih genre untuk mendapatkan saran.</string>
+    <string name="picker_hint_short">Pilih genre dan ketuk Rekomendasikan</string>
+    <string name="picker_hide_filters">Sembunyikan\nFilter</string>
+    <string name="picker_show_filters">Filters</string>
+    <string name="copy_title">Salin judul</string>
+    <string name="open_link">Buka tautan</string>
+    <string name="open_link_failed">Tidak dapat membuka tautan</string>
 </resources>

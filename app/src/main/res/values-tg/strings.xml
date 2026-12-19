@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s МБ</string>
     <string name="kick_member">Аз ҳуҷра хориҷ кунед</string>
     <string name="kicked_text">Шуморо соҳибхона аз утоқ хориҷ карданд.</string>
+    <string name="home_mode_online">онлайн</string>
+    <string name="home_mode_wifi">Wi-Fi</string>
+    <string name="home_cap_sub">Субтитрҳо</string>
+    <string name="home_both_short">Филм дар ҳарду · Бе истифодаи маълумот</string>
+    <string name="home_secure_short">Бо рамзи ҳуҷра рамзгузорӣ шудааст\nТанзимоти</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_same_version_hint">Барои беҳтарин мутобиқат, ҳамаи аъзоён бояд як версияи барномаро истифода баранд.</string>
+    <string name="mini_return_video">Бозгашт ба видео</string>
+    <string name="leave_confirm_title">Ҳуҷраро тарк мекунед?</string>
+    <string name="leave_confirm_text">Пайвасти ҳуҷра баста мешавад.</string>
+    <string name="selected_count">%1$d интихоб шуд</string>
+    <string name="copy_selected">Нусхаи</string>
+    <string name="picker_liked_hint">Филмҳое, ки ба шумо маъқул буданд (вергул ҷудо карда шудааст)</string>
+    <string name="picker_recommend">Тавсия медиҳанд</string>
+    <string name="picker_no_results">Барои гирифтани пешниҳодҳо жанрро интихоб кунед.</string>
+    <string name="picker_hint_short">Жанрҳоро интихоб кунед ва Тавсия карданро клик кунед</string>
+    <string name="picker_hide_filters">Пинҳон кардан\nФилтрҳои</string>
+    <string name="picker_show_filters">Filters</string>
+    <string name="copy_title">Сарлавҳаи нусхабардорӣ</string>
+    <string name="open_link">Истиноди кушоед</string>
+    <string name="open_link_failed">Пайвандро кушода натавонист</string>
 </resources>

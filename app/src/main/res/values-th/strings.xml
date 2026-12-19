@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s เมกะไบต์</string>
     <string name="kick_member">นำออกจากห้อง</string>
     <string name="kicked_text">คุณถูกลบออกจากห้องโดยโฮสต์</string>
+    <string name="home_mode_online">ออนไลน์</string>
+    <string name="home_mode_wifi">Wi-Fi</string>
+    <string name="home_cap_sub">คำบรรยาย</string>
+    <string name="home_both_short">ติดฟิล์มทั้งคู่ · ไม่มีการใช้ข้อมูล</string>
+    <string name="home_secure_short">เข้ารหัสด้วยรหัสห้อง\nการตั้งค่า</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_same_version_hint">เพื่อความเข้ากันได้ดีที่สุด สมาชิกทุกคนควรใช้แอปเวอร์ชันเดียวกัน</string>
+    <string name="mini_return_video">กลับไปที่วิดีโอ</string>
+    <string name="leave_confirm_title">ออกจากห้อง?</string>
+    <string name="leave_confirm_text">การเชื่อมต่อห้องจะปิดลง</string>
+    <string name="selected_count">%1$d แล้ว</string>
+    <string name="copy_selected">สำเนา</string>
+    <string name="picker_liked_hint">ภาพยนตร์ที่คุณชอบ (คั่นด้วยเครื่องหมายจุลภาค)\nแนะนำ</string>
+    <string name="picker_recommend">Recommend</string>
+    <string name="picker_no_results">เลือกประเภทเพื่อรับคำแนะนำ</string>
+    <string name="picker_hint_short">เลือกประเภทแล้วแตะแนะนำ</string>
+    <string name="picker_hide_filters">ซ่อน\nฟิลเตอร์</string>
+    <string name="picker_show_filters">Filters</string>
+    <string name="copy_title">คัดลอกชื่อ</string>
+    <string name="open_link">เปิดลิงค์</string>
+    <string name="open_link_failed">ไม่สามารถเปิดลิงค์ได้</string>
 </resources>

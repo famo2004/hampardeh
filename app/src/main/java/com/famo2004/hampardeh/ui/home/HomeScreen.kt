@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -32,11 +33,14 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.Wifi
@@ -86,7 +90,6 @@ import com.famo2004.hampardeh.ui.components.IconBadge
 import com.famo2004.hampardeh.ui.components.SoftCard
 import com.famo2004.hampardeh.ui.theme.BrandBlue
 import com.famo2004.hampardeh.ui.theme.BrandCyan
-import com.famo2004.hampardeh.ui.theme.brandGradient
 import com.famo2004.hampardeh.ui.watch.WatchConfig
 import com.famo2004.hampardeh.ui.watch.WatchMode
 import com.famo2004.hampardeh.update.UpdateChecker
@@ -101,7 +104,8 @@ fun HomeScreen(
     lang: String,
     onSetLang: (String) -> Unit,
     onToggleLang: () -> Unit,
-    onOpenWatch: (WatchConfig) -> Unit
+    onOpenWatch: (WatchConfig) -> Unit,
+    onOpenSupport: () -> Unit
 ) {
     val context = LocalContext.current
     val prefs = remember(context) {
@@ -109,53 +113,54 @@ fun HomeScreen(
     }
     var name by remember { mutableStateOf(prefs.getString("display_name", "") ?: "") }
     var nameError by remember { mutableStateOf(false) }
+    var editingName by remember { mutableStateOf(name.isBlank()) }
+    var mode by remember { mutableStateOf(0) } // 0 = online, 1 = Wi-Fi
+    var bothLocal by remember { mutableStateOf(false) }
     var showJoinOnline by remember { mutableStateOf(false) }
     var joinBothLocal by remember { mutableStateOf(false) }
     var showJoinLan by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     var showLangDialog by remember { mutableStateOf(false) }
     var recent by remember { mutableStateOf(RoomHistory.load(context)) }
     val currentVersion = remember(context) { UpdateChecker.currentVersion(context) }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
-    var showUpdateDialog by remember { mutableStateOf(false) }
     var checkingUpdate by remember { mutableStateOf(false) }
-    val updateScope = rememberCoroutineScope()
+    var updateMessage by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     val updateAvailable = updateInfo != null && UpdateChecker.isNewer(updateInfo!!.androidVersion, currentVersion)
-    val handleUpdateInfo: (UpdateInfo?, Boolean) -> Unit = { info, manual ->
-        if (info == null) {
-            if (manual) Toast.makeText(context, R.string.update_check_failed, Toast.LENGTH_SHORT).show()
-        } else {
-            val newer = UpdateChecker.isNewer(info.androidVersion, currentVersion)
-            if (newer) {
+    LaunchedEffect(Unit) {
+        val info = withContext(Dispatchers.IO) { runCatching { UpdateChecker.fetch() }.getOrNull() }
+        if (info != null) {
+            if (UpdateChecker.isNewer(info.androidVersion, currentVersion)) {
                 updateInfo = info
                 runCatching { UpdateChecker.notifyIfNeeded(context, info) }
-                val dismissed = prefs.getString("update_dialog_dismissed", "")
-                if (dismissed != info.androidTag || manual) showUpdateDialog = true
-            } else if (manual) {
-                Toast.makeText(context, R.string.update_up_to_date, Toast.LENGTH_SHORT).show()
             }
         }
     }
-    LaunchedEffect(Unit) {
-        val info = withContext(Dispatchers.IO) { runCatching { UpdateChecker.fetch() }.getOrNull() }
-        handleUpdateInfo(info, false)
-    }
-    val checkForUpdates: () -> Unit = {
+    val checkUpdates: () -> Unit = {
         if (!checkingUpdate) {
             checkingUpdate = true
-            updateScope.launch {
+            updateMessage = null
+            scope.launch {
                 val info = withContext(Dispatchers.IO) { runCatching { UpdateChecker.fetch() }.getOrNull() }
                 checkingUpdate = false
-                handleUpdateInfo(info, true)
+                if (info == null) {
+                    updateMessage = context.getString(R.string.update_check_failed)
+                } else if (UpdateChecker.isNewer(info.androidVersion, currentVersion)) {
+                    updateInfo = info
+                    updateMessage = context.getString(R.string.update_available_text, info.androidVersion)
+                } else {
+                    updateMessage = context.getString(R.string.update_up_to_date)
+                }
             }
         }
     }
     val hasName: () -> Boolean = {
         if (name.trim().isEmpty()) {
             nameError = true
+            editingName = true
             false
-        } else {
-            true
-        }
+        } else true
     }
     val openWatch: (WatchConfig) -> Unit = { cfg ->
         val clean = cfg.copy(displayName = name.trim())
@@ -165,17 +170,15 @@ fun HomeScreen(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.background,
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.07f),
-                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f)
-                    )
+        modifier = Modifier.fillMaxSize().background(
+            Brush.verticalGradient(
+                listOf(
+                    MaterialTheme.colorScheme.background,
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.06f),
+                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.09f)
                 )
             )
+        )
     ) {
         Scaffold(containerColor = Color.Transparent) { padding ->
             Column(
@@ -183,19 +186,17 @@ fun HomeScreen(
                     .fillMaxSize()
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Header
+                // Compact header with settings + update dot
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Image(
                         painter = painterResource(R.drawable.wmt_logo),
                         contentDescription = null,
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.app_name),
@@ -211,126 +212,26 @@ fun HomeScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable { showLangDialog = true }.testTag(TestTags.HOME_LANG)
-                    ) {
-                        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = AppLanguages.byCode(lang).nativeName,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1
-                            )
+                    Box {
+                        IconButton(onClick = { showSettings = true }, modifier = Modifier.testTag(TestTags.HOME_SETTINGS)) {
+                            Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.open_settings), tint = MaterialTheme.colorScheme.primary)
+                        }
+                        if (updateAvailable) {
+                            Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp).size(9.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.error))
                         }
                     }
                 }
 
-                // Hero banner
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(brandGradient())
-                        .padding(20.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = stringResource(R.string.home_hero_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = stringResource(R.string.home_tagline),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.9f)
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            HeroChip(stringResource(R.string.home_feature_people))
-                            HeroChip(stringResource(R.string.home_feature_voice))
-                            HeroChip(stringResource(R.string.home_feature_offline))
-                        }
-                    }
-                    Image(
-                        painter = painterResource(R.drawable.wmt_logo),
-                        contentDescription = null,
-                        alpha = 0.18f,
-                        modifier = Modifier.align(Alignment.CenterEnd).size(120.dp)
-                    )
+                // Capability badges (one row, short labels)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    CapabilityChip(stringResource(R.string.home_feature_people))
+                    CapabilityChip(stringResource(R.string.home_feature_voice))
+                    CapabilityChip(stringResource(R.string.home_cap_sub))
                 }
 
-                // Update card
-                if (updateAvailable) {
-                    val info = updateInfo!!
-                    SoftCard {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconBadge(Icons.Rounded.SystemUpdate, MaterialTheme.colorScheme.primary, size = 40.dp)
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.update_available_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = stringResource(R.string.update_available_text, info.androidVersion) +
-                                        if (!info.publishedAt.isNullOrBlank()) "  ·  📅 " + info.publishedAt else "",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        GradientButton(
-                            text = stringResource(R.string.update_download_apk),
-                            onClick = { UpdateChecker.downloadApk(context, info) },
-                            icon = Icons.Rounded.SystemUpdate,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            val winUrl = info.windowsUrl
-                            if (!winUrl.isNullOrBlank()) {
-                                OutlinedButton(
-                                    onClick = { UpdateChecker.openUrl(context, winUrl) },
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.weight(1f).heightIn(min = 46.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.update_download_windows),
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2,
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
-                                }
-                            }
-                            OutlinedButton(
-                                onClick = { UpdateChecker.openUrl(context, info.webUrl) },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.weight(1f).heightIn(min = 46.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.update_download_web),
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Name card
-                SoftCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconBadge(Icons.Rounded.Person, BrandBlue, size = 42.dp)
-                        Spacer(Modifier.width(12.dp))
+                // Compact name (editable chip; input only when empty or editing)
+                if (editingName) {
+                    Column {
                         OutlinedTextField(
                             value = name,
                             onValueChange = {
@@ -344,39 +245,154 @@ fun HomeScreen(
                             singleLine = true,
                             isError = nameError,
                             shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.weight(1f).testTag(TestTags.NAME_FIELD)
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            modifier = Modifier.fillMaxWidth().testTag(TestTags.NAME_FIELD)
+                        )
+                        if (nameError) {
+                            Text(
+                                text = stringResource(R.string.home_name_required),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.testTag(TestTags.NAME_ERROR)
+                            )
+                        }
+                        if (name.isNotBlank()) {
+                            TextButton(onClick = { editingName = false }, modifier = Modifier.align(Alignment.End)) {
+                                Text(stringResource(R.string.watch_ok))
+                            }
+                        }
+                    }
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.clickable { editingName = true }.padding(0.dp)
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Person, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.home_name_label), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                        }
+                    }
+                }
+
+                // Single mode selector + one primary / one secondary CTA (above the fold)
+                SoftCard {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        ModeTab(
+                            text = stringResource(R.string.home_mode_online),
+                            icon = Icons.Rounded.Videocam,
+                            selected = mode == 0,
+                            onClick = { mode = 0 },
+                            modifier = Modifier.weight(1f).testTag(TestTags.HOME_MODE_ONLINE)
+                        )
+                        ModeTab(
+                            text = stringResource(R.string.home_mode_wifi),
+                            icon = Icons.Rounded.Wifi,
+                            selected = mode == 1,
+                            onClick = { mode = 1 },
+                            modifier = Modifier.weight(1f).testTag(TestTags.HOME_MODE_WIFI)
                         )
                     }
-                    if (nameError) {
-                        Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(10.dp))
+                    if (mode == 0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .clickable { bothLocal = !bothLocal }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier.size(18.dp).clip(RoundedCornerShape(5.dp))
+                                    .background(if (bothLocal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                                    .padding(3.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (bothLocal) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.home_both_short),
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    GradientButton(
+                        text = stringResource(if (mode == 0) R.string.home_create_room else R.string.home_host_offline),
+                        onClick = {
+                            if (hasName()) {
+                                if (mode == 0) {
+                                    openWatch(WatchConfig(mode = WatchMode.ONLINE_HOST, roomCode = RoomCodes.generate(), displayName = name.trim(), bothLocal = bothLocal))
+                                } else {
+                                    openWatch(WatchConfig(mode = WatchMode.LAN_HOST, displayName = name.trim()))
+                                }
+                            }
+                        },
+                        icon = if (mode == 0) Icons.Rounded.Add else Icons.Rounded.Movie,
+                        brush = if (mode == 0) Brush.linearGradient(listOf(BrandBlue, MaterialTheme.colorScheme.secondary)) else Brush.linearGradient(listOf(BrandCyan, BrandBlue)),
+                        height = 50.dp,
+                        modifier = Modifier.fillMaxWidth().testTag(TestTags.HOME_CREATE_ROOM)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            if (hasName()) {
+                                if (mode == 0) {
+                                    joinBothLocal = bothLocal
+                                    showJoinOnline = true
+                                } else {
+                                    showJoinLan = true
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp).testTag(TestTags.HOME_JOIN_ROOM)
+                    ) {
                         Text(
-                            text = stringResource(R.string.home_name_required),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(start = 54.dp).testTag(TestTags.NAME_ERROR)
+                            text = stringResource(if (mode == 0) R.string.home_join_room else R.string.home_join_host),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(13.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.home_secure_short),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
-                // Recent rooms
                 if (recent.isNotEmpty()) {
                     SoftCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconBadge(Icons.Rounded.History, MaterialTheme.colorScheme.secondary, size = 38.dp)
-                            Spacer(Modifier.width(10.dp))
+                            IconBadge(Icons.Rounded.History, MaterialTheme.colorScheme.secondary, size = 30.dp, corner = 10.dp)
+                            Spacer(Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.recent_rooms_title),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                         }
-                        Spacer(Modifier.height(8.dp))
-                        recent.take(4).forEach { r ->
+                        Spacer(Modifier.height(4.dp))
+                        recent.take(3).forEach { r ->
                             RecentRoomRow(
                                 room = r,
-                                onRejoin = {
-                                    if (hasName()) openWatch(r.toConfig(name.trim()))
-                                },
+                                onRejoin = { if (hasName()) openWatch(r.toConfig(name.trim())) },
                                 onDelete = {
                                     RoomHistory.remove(context, r)
                                     recent = RoomHistory.load(context)
@@ -385,190 +401,7 @@ fun HomeScreen(
                         }
                     }
                 }
-
-                // Online card
-                SoftCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconBadge(Icons.Rounded.Videocam, BrandBlue)
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.home_online_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = stringResource(R.string.home_online_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    GradientButton(
-                        text = stringResource(R.string.home_create_room),
-                        onClick = {
-                            if (hasName()) {
-                                openWatch(
-                                    WatchConfig(
-                                        mode = WatchMode.ONLINE_HOST,
-                                        roomCode = RoomCodes.generate(),
-                                        displayName = name.trim()
-                                    )
-                                )
-                            }
-                        },
-                        icon = Icons.Rounded.Add,
-                        modifier = Modifier.fillMaxWidth().testTag(TestTags.HOME_CREATE_ROOM)
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedButton(
-                        onClick = { if (hasName()) { joinBothLocal = false; showJoinOnline = true } },
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag(TestTags.HOME_JOIN_ROOM)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.home_join_room),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2
-                        )
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = stringResource(R.string.home_online_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                // Both have the file (mode 1) card
-                SoftCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconBadge(Icons.Rounded.Movie, MaterialTheme.colorScheme.secondary)
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.home_both_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = stringResource(R.string.home_both_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    GradientButton(
-                        text = stringResource(R.string.home_both_create),
-                        onClick = {
-                            if (hasName()) {
-                                openWatch(
-                                    WatchConfig(
-                                        mode = WatchMode.ONLINE_HOST,
-                                        roomCode = RoomCodes.generate(),
-                                        displayName = name.trim(),
-                                        bothLocal = true
-                                    )
-                                )
-                            }
-                        },
-                        icon = Icons.Rounded.Add,
-                        brush = Brush.linearGradient(listOf(BrandCyan, BrandBlue)),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedButton(
-                        onClick = { if (hasName()) { joinBothLocal = true; showJoinOnline = true } },
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.2.dp, BrandCyan.copy(alpha = 0.7f)),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.home_both_join),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2
-                        )
-                    }
-                }
-
-                // Offline card
-                SoftCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconBadge(Icons.Rounded.Wifi, BrandCyan)
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.home_offline_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = stringResource(R.string.home_offline_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    GradientButton(
-                        text = stringResource(R.string.home_host_offline),
-                        onClick = {
-                            if (hasName()) {
-                                openWatch(WatchConfig(mode = WatchMode.LAN_HOST, displayName = name.trim()))
-                            }
-                        },
-                        icon = Icons.Rounded.Movie,
-                        brush = Brush.linearGradient(listOf(BrandCyan, BrandBlue)),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedButton(
-                        onClick = { if (hasName()) showJoinLan = true },
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.2.dp, BrandCyan.copy(alpha = 0.7f)),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.home_join_host),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2
-                        )
-                    }
-                }
-
-                OutlinedButton(
-                    onClick = checkForUpdates,
-                    enabled = !checkingUpdate,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp).testTag(TestTags.HOME_CHECK_UPDATE)
-                ) {
-                    if (checkingUpdate) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(8.dp))
-                    } else {
-                        Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Text(
-                        text = stringResource(R.string.update_check),
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 2,
-                        textAlign = TextAlign.Center
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(4.dp))
             }
         }
     }
@@ -577,10 +410,24 @@ fun HomeScreen(
         LanguageDialog(
             current = lang,
             onDismiss = { showLangDialog = false },
-            onPick = { code ->
-                showLangDialog = false
-                onSetLang(code)
-            }
+            onPick = { code -> showLangDialog = false; onSetLang(code) }
+        )
+    }
+    if (showSettings) {
+        SettingsDialog(
+            lang = lang,
+            currentVersion = currentVersion,
+            updateAvailable = updateAvailable,
+            updateInfo = updateInfo,
+            checkingUpdate = checkingUpdate,
+            updateMessage = updateMessage,
+            onCheckUpdate = checkUpdates,
+            onOpenLanguage = { showSettings = false; showLangDialog = true },
+            onOpenSupport = { showSettings = false; onOpenSupport() },
+            onDownloadApk = { updateInfo?.let { UpdateChecker.downloadApk(context, it) } },
+            onOpenWin = { updateInfo?.windowsUrl?.let { UpdateChecker.openUrl(context, it) } },
+            onOpenWeb = { UpdateChecker.openUrl(context, updateInfo?.webUrl ?: UpdateChecker.WEB_URL) },
+            onDismiss = { showSettings = false }
         )
     }
     if (showJoinOnline) {
@@ -589,14 +436,7 @@ fun HomeScreen(
             onJoin = { code ->
                 showJoinOnline = false
                 if (hasName()) {
-                    openWatch(
-                        WatchConfig(
-                            mode = WatchMode.ONLINE_GUEST,
-                            roomCode = code,
-                            displayName = name.trim(),
-                            bothLocal = joinBothLocal
-                        )
-                    )
+                    openWatch(WatchConfig(mode = WatchMode.ONLINE_GUEST, roomCode = code, displayName = name.trim(), bothLocal = joinBothLocal))
                 }
             }
         )
@@ -606,70 +446,129 @@ fun HomeScreen(
             onDismiss = { showJoinLan = false },
             onJoin = { cfg ->
                 showJoinLan = false
-                if (hasName()) {
-                    openWatch(cfg.copy(displayName = name.trim()))
-                }
+                if (hasName()) openWatch(cfg.copy(displayName = name.trim()))
             }
         )
     }
-    if (showUpdateDialog && updateInfo != null) {
-        val info = updateInfo!!
-        val dismissUpdate: () -> Unit = {
-            showUpdateDialog = false
-            prefs.edit().putString("update_dialog_dismissed", info.androidTag).apply()
+}
+
+@Composable
+private fun CapabilityChip(text: String) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    ) {
+        Text(text = text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun ModeTab(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.clip(RoundedCornerShape(14.dp)).clickable(role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(5.dp))
+            Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        AlertDialog(
-            onDismissRequest = dismissUpdate,
-            shape = MaterialTheme.shapes.large,
-            title = { Text(stringResource(R.string.update_available_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    }
+}
+
+@Composable
+private fun SettingsDialog(
+    lang: String,
+    currentVersion: String,
+    updateAvailable: Boolean,
+    updateInfo: UpdateInfo?,
+    checkingUpdate: Boolean,
+    updateMessage: String?,
+    onCheckUpdate: () -> Unit,
+    onOpenLanguage: () -> Unit,
+    onOpenSupport: () -> Unit,
+    onDownloadApk: () -> Unit,
+    onOpenWin: () -> Unit,
+    onOpenWeb: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.large,
+        title = { Text(stringResource(R.string.settings_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedButton(onClick = onOpenLanguage, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().testTag(TestTags.SETTINGS_LANG)) {
+                    Icon(Icons.Rounded.Language, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.language_title) + " · " + AppLanguages.byCode(lang).nativeName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                OutlinedButton(
+                    onClick = onCheckUpdate,
+                    enabled = !checkingUpdate,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().testTag(TestTags.SETTINGS_UPDATE)
+                ) {
+                    if (checkingUpdate) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.update_check), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (updateMessage != null) {
+                    Text(updateMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (updateAvailable && updateInfo != null) {
+                    val info = updateInfo
                     Text(
                         text = stringResource(R.string.update_available_text, info.androidVersion) +
-                            if (!info.publishedAt.isNullOrBlank()) "  ·  📅 " + info.publishedAt else ""
+                            if (!info.publishedAt.isNullOrBlank()) "  ·  📅 " + info.publishedAt else "",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
                     )
+                    GradientButton(text = stringResource(R.string.update_download_apk), onClick = onDownloadApk, icon = Icons.Rounded.SystemUpdate, modifier = Modifier.fillMaxWidth(), height = 44.dp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        val winUrl = info.windowsUrl
-                        if (!winUrl.isNullOrBlank()) {
-                            OutlinedButton(
-                                onClick = { UpdateChecker.openUrl(context, winUrl) },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.weight(1f).heightIn(min = 44.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.update_download_windows),
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    style = MaterialTheme.typography.labelMedium
-                                )
+                        if (!info.windowsUrl.isNullOrBlank()) {
+                            OutlinedButton(onClick = onOpenWin, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.update_download_windows), style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = TextAlign.Center)
                             }
                         }
-                        OutlinedButton(
-                            onClick = { UpdateChecker.openUrl(context, info.webUrl) },
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.weight(1f).heightIn(min = 44.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.update_download_web),
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                style = MaterialTheme.typography.labelMedium
-                            )
+                        OutlinedButton(onClick = onOpenWeb, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.update_download_web), style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = TextAlign.Center)
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    dismissUpdate()
-                    UpdateChecker.downloadApk(context, info)
-                }) { Text(stringResource(R.string.update_download_apk)) }
-            },
-            dismissButton = {
-                TextButton(onClick = dismissUpdate) { Text(stringResource(R.string.update_later)) }
+                OutlinedButton(onClick = onOpenSupport, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().testTag(TestTags.SETTINGS_SUPPORT)) {
+                    Icon(Icons.Rounded.SupportAgent, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.home_support_title), maxLines = 1)
+                }
+                HorizontalDivider()
+                Text(
+                    text = stringResource(R.string.app_name) + " · " + currentVersion + " — " + stringResource(R.string.home_watch_together),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = stringResource(R.string.settings_same_version_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-        )
-    }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_ok)) } }
+    )
 }
 
 @Composable

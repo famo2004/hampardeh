@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s एमबी</string>
     <string name="kick_member">कमरे से निकालें</string>
     <string name="kicked_text">आपको मेज़बान द्वारा कमरे से बाहर निकाल दिया गया।</string>
+    <string name="home_mode_online">ऑनलाइन</string>
+    <string name="home_mode_wifi">वाई-फाई</string>
+    <string name="home_cap_sub">उपशीर्षक\nदोनों पर</string>
+    <string name="home_both_short">फिल्म · कोई डेटा उपयोग नहीं</string>
+    <string name="home_secure_short">रूम कोड के साथ एन्क्रिप्ट किया गया</string>
+    <string name="settings_title">सेटिंग्स</string>
+    <string name="settings_same_version_hint">सर्वोत्तम अनुकूलता के लिए, सभी सदस्यों को एक ही ऐप संस्करण का उपयोग करना चाहिए।</string>
+    <string name="mini_return_video">वीडियो पर लौटें</string>
+    <string name="leave_confirm_title">कमरा छोड़ें?</string>
+    <string name="leave_confirm_text">कमरे का कनेक्शन बंद हो जाएगा।</string>
+    <string name="selected_count">%1$d चयनित</string>
+    <string name="copy_selected">प्रतिलिपि</string>
+    <string name="picker_liked_hint">फ़िल्में जो आपको पसंद आईं (अल्पविराम से अलग)</string>
+    <string name="picker_recommend">अनुशंसा</string>
+    <string name="picker_no_results">सुझाव प्राप्त करने के लिए एक शैली चुनें।</string>
+    <string name="picker_hint_short">शैलियाँ चुनें और अनुशंसा पर टैप करें</string>
+    <string name="picker_hide_filters">छिपाएँ</string>
+    <string name="picker_show_filters">फ़िल्टर</string>
+    <string name="copy_title">शीर्षक कॉपी करें</string>
+    <string name="open_link">लिंक खोलें</string>
+    <string name="open_link_failed">लिंक नहीं खुल सका</string>
 </resources>

@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">Odadan çıkar</string>
     <string name="kicked_text">Ev sahibi tarafından odadan çıkarıldınız.</string>
+    <string name="home_mode_online">Çevrimiçi</string>
+    <string name="home_mode_wifi">Wi-Fi</string>
+    <string name="home_cap_sub">Altyazılar</string>
+    <string name="home_both_short">Her ikisinde de film · veri kullanımı yok</string>
+    <string name="home_secure_short">Oda koduyla şifrelenmiştir</string>
+    <string name="settings_title">Ayarları</string>
+    <string name="settings_same_version_hint">En iyi uyumluluk için tüm üyelerin aynı uygulama sürümünü kullanması gerekir.</string>
+    <string name="mini_return_video">Videoya dön</string>
+    <string name="leave_confirm_title">Odadan çıkılsın mı?</string>
+    <string name="leave_confirm_text">Oda bağlantısı kapatılacak.</string>
+    <string name="selected_count">%1$d seçildi</string>
+    <string name="copy_selected">Kopyala</string>
+    <string name="picker_liked_hint">Beğendiğiniz filmler (virgülle ayrılmış)</string>
+    <string name="picker_recommend">Tavsiye ederim</string>
+    <string name="picker_no_results">Öneri almak için bir tür seçin.</string>
+    <string name="picker_hint_short">Türleri seçin ve Tavsiye Et\'e dokunun</string>
+    <string name="picker_hide_filters">Gizle</string>
+    <string name="picker_show_filters">Filtreler</string>
+    <string name="copy_title">Başlığı kopyala</string>
+    <string name="open_link">Bağlantıyı aç</string>
+    <string name="open_link_failed">Bağlantı açılamadı</string>
 </resources>

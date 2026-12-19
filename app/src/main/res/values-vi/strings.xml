@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">Xóa khỏi phòng</string>
     <string name="kicked_text">Bạn đã bị chủ nhà đưa ra khỏi phòng.</string>
+    <string name="home_mode_online">trực tuyến\nWi-Fi</string>
+    <string name="home_mode_wifi">Phụ đề</string>
+    <string name="home_cap_sub">Subtitles</string>
+    <string name="home_both_short">Phim trên cả hai · không sử dụng dữ liệu</string>
+    <string name="home_secure_short">Được mã hóa bằng mã phòng\nCài đặt</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_same_version_hint">Để có khả năng tương thích tốt nhất, tất cả thành viên nên sử dụng cùng một phiên bản ứng dụng.</string>
+    <string name="mini_return_video">Quay lại video</string>
+    <string name="leave_confirm_title">Rời khỏi phòng?</string>
+    <string name="leave_confirm_text">Kết nối phòng sẽ đóng.</string>
+    <string name="selected_count">%1$d\nSao chép</string>
+    <string name="copy_selected">Copy</string>
+    <string name="picker_liked_hint">Phim bạn thích (cách nhau bằng dấu phẩy)</string>
+    <string name="picker_recommend">Đề xuất</string>
+    <string name="picker_no_results">Chọn thể loại để nhận gợi ý.</string>
+    <string name="picker_hint_short">Chọn thể loại và nhấn Đề xuất</string>
+    <string name="picker_hide_filters">Ẩn\nBộ lọc</string>
+    <string name="picker_show_filters">Filters</string>
+    <string name="copy_title">Sao chép tiêu đề</string>
+    <string name="open_link">Mở liên kết</string>
+    <string name="open_link_failed">Không thể mở liên kết</string>
 </resources>

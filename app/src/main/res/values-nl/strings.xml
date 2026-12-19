@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">Verwijderen uit de kamer</string>
     <string name="kicked_text">U bent door de host uit de kamer verwijderd.</string>
+    <string name="home_mode_online">Online</string>
+    <string name="home_mode_wifi">Wi-Fi</string>
+    <string name="home_cap_sub">Ondertitels</string>
+    <string name="home_both_short">Film op beide · geen dataverbruik</string>
+    <string name="home_secure_short">Gecodeerd met de kamercode</string>
+    <string name="settings_title">-instellingen</string>
+    <string name="settings_same_version_hint">Voor de beste compatibiliteit moeten alle leden dezelfde app-versie gebruiken.</string>
+    <string name="mini_return_video">Terug naar video</string>
+    <string name="leave_confirm_title">De kamer verlaten?</string>
+    <string name="leave_confirm_text">De kamerverbinding wordt gesloten.</string>
+    <string name="selected_count">%1$d geselecteerd</string>
+    <string name="copy_selected">kopiëren</string>
+    <string name="picker_liked_hint">Films die je leuk vond (door komma\'s gescheiden)</string>
+    <string name="picker_recommend">Aanbevelen</string>
+    <string name="picker_no_results">Kies een genre om suggesties te krijgen.</string>
+    <string name="picker_hint_short">Kies genres en tik op Aanbevelen</string>
+    <string name="picker_hide_filters">Verbergen</string>
+    <string name="picker_show_filters">-filters</string>
+    <string name="copy_title">Titel kopiëren</string>
+    <string name="open_link">Link openen</string>
+    <string name="open_link_failed">Kan de link niet openen</string>
 </resources>

@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">Keluarkan dari bilik</string>
     <string name="kicked_text">Anda telah dialih keluar dari bilik oleh hos.</string>
+    <string name="home_mode_online">Dalam Talian\nWi-Fi</string>
+    <string name="home_mode_wifi">Sarikata</string>
+    <string name="home_cap_sub">Filem</string>
+    <string name="home_both_short">pada kedua-duanya · tiada penggunaan data</string>
+    <string name="home_secure_short">Disulitkan dengan kod bilik\nTetapan</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_same_version_hint">Untuk keserasian terbaik, semua ahli harus menggunakan versi apl yang sama.</string>
+    <string name="mini_return_video">Kembali ke video</string>
+    <string name="leave_confirm_title">Tinggalkan bilik?</string>
+    <string name="leave_confirm_text">Sambungan bilik akan ditutup.</string>
+    <string name="selected_count">%1$d dipilih\nSalinan</string>
+    <string name="copy_selected">Copy</string>
+    <string name="picker_liked_hint">Filem yang anda suka (dipisahkan koma)</string>
+    <string name="picker_recommend">Syor</string>
+    <string name="picker_no_results">Pilih genre untuk mendapatkan cadangan.</string>
+    <string name="picker_hint_short">Pilih genre dan ketik Syor</string>
+    <string name="picker_hide_filters">Sembunyi\nPenapis</string>
+    <string name="picker_show_filters">Filters</string>
+    <string name="copy_title">Salin tajuk</string>
+    <string name="open_link">Buka pautan</string>
+    <string name="open_link_failed">Tidak dapat membuka pautan</string>
 </resources>

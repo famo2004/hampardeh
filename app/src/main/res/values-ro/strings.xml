@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">Scoateți din cameră</string>
     <string name="kicked_text">Ați fost eliminat din cameră de către gazdă.</string>
+    <string name="home_mode_online">Online</string>
+    <string name="home_mode_wifi">Wi-Fi</string>
+    <string name="home_cap_sub">Subtitrări</string>
+    <string name="home_both_short">Film pe ambele · nu se utilizează date</string>
+    <string name="home_secure_short">Criptat cu codul camerei\nSetări</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_same_version_hint">Pentru cea mai bună compatibilitate, toți membrii ar trebui să folosească aceeași versiune a aplicației.</string>
+    <string name="mini_return_video">Reveniți la videoclip</string>
+    <string name="leave_confirm_title">Părăsiți camera?</string>
+    <string name="leave_confirm_text">Conexiunea camerei se va închide.</string>
+    <string name="selected_count">%1$d selectat</string>
+    <string name="copy_selected">Copiere</string>
+    <string name="picker_liked_hint">Filme care ți-au plăcut (separate prin virgulă)</string>
+    <string name="picker_recommend">Recomand</string>
+    <string name="picker_no_results">Alegeți un gen pentru a primi sugestii.</string>
+    <string name="picker_hint_short">Alegeți genurile și atingeți Recomandați</string>
+    <string name="picker_hide_filters">Ascundeți</string>
+    <string name="picker_show_filters">Filtre</string>
+    <string name="copy_title">Copiați titlul</string>
+    <string name="open_link">Deschideți linkul</string>
+    <string name="open_link_failed">Nu s-a putut deschide linkul</string>
 </resources>

@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">Aus dem Raum entfernen</string>
     <string name="kicked_text">Sie wurden vom Gastgeber aus dem Raum entfernt.</string>
+    <string name="home_mode_online">Online</string>
+    <string name="home_mode_wifi">WLAN</string>
+    <string name="home_cap_sub">Untertitel</string>
+    <string name="home_both_short">Film auf beiden · keine Datennutzung</string>
+    <string name="home_secure_short">Verschlüsselt mit dem Zimmercode</string>
+    <string name="settings_title">-Einstellungen</string>
+    <string name="settings_same_version_hint">Für eine optimale Kompatibilität sollten alle Mitglieder dieselbe App-Version verwenden.</string>
+    <string name="mini_return_video">Zurück zum Video</string>
+    <string name="leave_confirm_title">Den Raum verlassen?</string>
+    <string name="leave_confirm_text">Die Raumverbindung wird geschlossen.</string>
+    <string name="selected_count">%1$d ausgewählt</string>
+    <string name="copy_selected">Kopie</string>
+    <string name="picker_liked_hint">Filme, die Ihnen gefallen haben (durch Kommas getrennt)</string>
+    <string name="picker_recommend">Empfehlen</string>
+    <string name="picker_no_results">Wählen Sie ein Genre, um Vorschläge zu erhalten.</string>
+    <string name="picker_hint_short">Wählen Sie Genres aus und tippen Sie auf Empfehlen</string>
+    <string name="picker_hide_filters">Ausblenden</string>
+    <string name="picker_show_filters">Filter</string>
+    <string name="copy_title">Titel kopieren</string>
+    <string name="open_link">Link öffnen</string>
+    <string name="open_link_failed">Der Link konnte nicht geöffnet werden</string>
 </resources>

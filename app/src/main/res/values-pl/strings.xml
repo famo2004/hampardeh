@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">Usuń z pokoju</string>
     <string name="kicked_text">Zostałeś usunięty z pokoju przez gospodarza.</string>
+    <string name="home_mode_online">Online</string>
+    <string name="home_mode_wifi">Wi-Fi</string>
+    <string name="home_cap_sub">Napisy</string>
+    <string name="home_both_short">Film na obu · brak wykorzystania danych</string>
+    <string name="home_secure_short">Zaszyfrowane kodem pokoju\nUstawienia</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_same_version_hint">Aby uzyskać najlepszą kompatybilność, wszyscy członkowie powinni używać tej samej wersji aplikacji.</string>
+    <string name="mini_return_video">Wróć do wideo</string>
+    <string name="leave_confirm_title">Opuścić pokój?</string>
+    <string name="leave_confirm_text">Połączenie z pomieszczeniem zostanie zamknięte.</string>
+    <string name="selected_count">%1$d\nKopia</string>
+    <string name="copy_selected">Copy</string>
+    <string name="picker_liked_hint">Filmy, które Ci się podobały (oddzielone przecinkami)</string>
+    <string name="picker_recommend">Polecam</string>
+    <string name="picker_no_results">Wybierz gatunek, aby uzyskać sugestie.</string>
+    <string name="picker_hint_short">Wybierz gatunki i dotknij opcji Poleć</string>
+    <string name="picker_hide_filters">Ukryj\nFiltry</string>
+    <string name="picker_show_filters">Filters</string>
+    <string name="copy_title">Skopiuj tytuł</string>
+    <string name="open_link">Otwórz łącze</string>
+    <string name="open_link_failed">Nie można otworzyć łącza</string>
 </resources>

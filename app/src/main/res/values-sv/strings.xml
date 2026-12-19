@@ -261,4 +261,25 @@
     <string name="size_mb">%1$s MB</string>
     <string name="kick_member">Ta bort från rummet</string>
     <string name="kicked_text">Du togs bort från rummet av värden.</string>
+    <string name="home_mode_online">Online</string>
+    <string name="home_mode_wifi">Wi-Fi</string>
+    <string name="home_cap_sub">Undertexter</string>
+    <string name="home_both_short">Film på båda · ingen dataanvändning</string>
+    <string name="home_secure_short">Krypterad med rumskoden</string>
+    <string name="settings_title">Inställningar</string>
+    <string name="settings_same_version_hint">För bästa kompatibilitet bör alla medlemmar använda samma appversion.</string>
+    <string name="mini_return_video">Återgå till video</string>
+    <string name="leave_confirm_title">Lämna rummet?</string>
+    <string name="leave_confirm_text">Rumsanslutningen stängs.</string>
+    <string name="selected_count">%1$d har valts</string>
+    <string name="copy_selected">Kopia</string>
+    <string name="picker_liked_hint">Filmer du gillade (kommaseparerad)</string>
+    <string name="picker_recommend">Rekommenderas</string>
+    <string name="picker_no_results">Välj en genre för att få förslag.</string>
+    <string name="picker_hint_short">Välj genrer och tryck på Rekommendera</string>
+    <string name="picker_hide_filters">Göm</string>
+    <string name="picker_show_filters">filter</string>
+    <string name="copy_title">Kopiera titel</string>
+    <string name="open_link">Öppna länk</string>
+    <string name="open_link_failed">Kunde inte öppna länken</string>
 </resources>
